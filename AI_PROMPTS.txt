@@ -573,3 +573,18 @@ in when merged; a placeholder note with PR numbers was removed from the visible 
 docs/m2/ADMIN.md. Checked in Chromium with sample data at 360, 768 and 1440 px; typecheck and build
 pass.
 ================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-13, ACC-14, GEN-02, GEN-05
+
+Prompt summary:
+Build the /admin/moderators page: create a moderator linked to exactly one provider, and list them.
+
+How the output was used:
+Added ModeratorForm (name, email, role, temporary password, client checks, server field errors
+mapped to fields, POST /api/admin/moderators) with ProviderPicker (searchable, ten per page with
+the shared Pagination in callback mode, deactivated providers labelled), and the moderators list by
+role reusing AccountActions. Updated docs/m2/ADMIN.md. Checked in Chromium with sample data at 360,
+768 and 1440 px; a stale field error was found and fixed. typecheck and build pass.
+================================================

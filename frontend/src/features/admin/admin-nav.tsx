@@ -6,6 +6,7 @@ import Link from 'next/link';
  */
 export const adminSections = [
   { href: '/admin/accounts', label: 'Accounts', description: 'Search every account, suspend or reactivate users and moderators, and set temporary passwords.', ids: 'ACC-14, ACC-16, ACC-07a' },
+  { href: '/admin/moderators', label: 'Moderators', description: 'Create airline and hotel moderators linked to one provider, and manage existing ones.', ids: 'ACC-13, ACC-14' },
   { href: '/admin/providers', label: 'Providers', description: 'Every airline and hotel, active or deactivated. Deactivate or reactivate one.', ids: 'ACC-15' },
   { href: '/admin/reports', label: 'Reports', description: 'Review what travelers reported, then dismiss the report or hide or delete the content.', ids: 'GEN-09, GEN-10' },
   { href: '/admin/content', label: 'Content', description: 'Hide, unhide or delete any post, comment, review or public itinerary, with or without a report.', ids: 'GEN-10' },
