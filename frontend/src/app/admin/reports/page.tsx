@@ -19,6 +19,16 @@ const PATH = '/admin/reports';
 const statusTones: Record<ReportStatus, BadgeTone> = { OPEN: 'warning', RESOLVING: 'info', DISMISSED: 'neutral', CONTENT_HIDDEN: 'success', CONTENT_DELETED: 'danger' };
 const reported = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/**
+ * Admin preview routes supplied by the content owners (registry: owners provide permitted
+ * navigation). Itineraries (Kiki, #170): /itineraries/{id} shows any PUBLIC trip to an admin,
+ * hidden ones included, read-only; it answers "not found" if the owner has since made the trip
+ * private (ACC-11). Posts, comments and reviews get a link once their owners confirm a route.
+ */
+function previewHref(report: AdminReport): string | null {
+  return report.targetType === 'ITINERARY' ? `/itineraries/${encodeURIComponent(report.targetId)}` : null;
+}
+
 const columns: DataTableColumn<AdminReport>[] = [
   { id: 'created', header: 'Reported', cell: report => reported.format(new Date(report.createdAt)) },
   {
@@ -26,6 +36,7 @@ const columns: DataTableColumn<AdminReport>[] = [
       <div className="grid gap-1 font-normal">
         <span className="font-semibold">{targetTypeLabels[report.targetType]}</span>
         <code className="text-xs text-muted">{report.targetId}</code>
+        {previewHref(report) && <Link href={previewHref(report)!} className="text-sm">Preview</Link>}
       </div>
     ),
   },
