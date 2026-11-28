@@ -7,6 +7,7 @@ import { CancelReservation } from './cancel-reservation';
 import { count, formatStayDate, guestLine, money, tierLines } from './format';
 import { HoldPanel } from './hold-panel';
 import { LinkButton } from './link-button';
+import { StayReviews } from './stay-reviews';
 import type { HotelBooking } from './types';
 
 /** Shown only once the server has confirmed payment (HTL-17); never before. */
@@ -90,6 +91,7 @@ export function BookingDetails({ booking, serverNow }: { booking: HotelBooking; 
             <p className="m-0 text-muted">This is the policy saved when you made the reservation.</p>
           </Card>
 
+          {booking.status === 'COMPLETED' && <StayReviews hotelBookingId={id} hotelId={booking.hotelId} />}
           {canCancel && <CancelReservation hotelBookingId={id} roomCount={booking.rooms.length} />}
           {booking.status === 'CONFIRMED' && !canCancel && (
             <p className="m-0 text-sm text-muted">The check-in date has arrived, so this reservation can no longer be cancelled here.</p>
