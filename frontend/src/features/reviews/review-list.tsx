@@ -34,9 +34,10 @@ export interface ReviewListProps {
   headingLevel?: 2 | 3;
 }
 
+/** `viewer` is the account the page was read for: what a page holds depends on who reads it (hidden reviews). */
 type State =
   | { kind: 'loading' }
-  | { kind: 'ok'; data: HotelReviewsPage }
+  | { kind: 'ok'; data: HotelReviewsPage; viewer: string | null }
   | { kind: 'error'; message: string };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -55,7 +56,8 @@ function message(error: unknown): string {
  * belong to Lama's moderator UI, through renderReviewAction).
  */
 export function ReviewList({ hotelId, renderReviewAction, refreshKey, headingLevel = 2 }: ReviewListProps) {
-  const { user } = useSession();
+  const { user, loading: sessionLoading } = useSession();
+  const viewer = user?.userId ?? null;
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -72,18 +74,35 @@ export function ReviewList({ hotelId, renderReviewAction, refreshKey, headingLev
     setVersion(v => v + 1);
   }, [refreshKey]);
 
+  // A different account (sign-in, sign-out or a switch in another tab) starts again from page 1 for that viewer.
+  const lastViewer = useRef(viewer);
+  useEffect(() => {
+    if (sessionLoading || lastViewer.current === viewer) return;
+    lastViewer.current = viewer;
+    setState({ kind: 'loading' });
+    setPage(1);
+    setVersion(v => v + 1);
+  }, [viewer, sessionLoading]);
+
   useEffect(() => {
     const controller = new AbortController();
-    setState(current => (current.kind === 'ok' ? current : { kind: 'loading' }));
+    const readFor = viewer;
+    // Keep the rows on screen while the same viewer changes page; never across viewers (see the render below).
+    setState(current => (current.kind === 'ok' && current.viewer === readFor ? current : { kind: 'loading' }));
     void apiClient<HotelReviewsPage>(`/hotels/${encodeURIComponent(hotelId)}/reviews?page=${page}`, { signal: controller.signal })
       .then(data => {
         if (controller.signal.aborted) return;
-        setState({ kind: 'ok', data });
+        setState({ kind: 'ok', data, viewer: readFor });
         if (moved.current) { moved.current = false; heading.current?.focus(); }
       })
       .catch(error => { if (!controller.signal.aborted) setState({ kind: 'error', message: message(error) }); });
     return () => controller.abort();
+    // `viewer` is read through readFor; a viewer change reloads through the effect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotelId, page, version]);
+
+  // Rows read for another account are never drawn, not even for one render after a switch.
+  const shown: State = state.kind === 'ok' && state.viewer !== viewer ? { kind: 'loading' } : state;
 
   const refresh = useCallback(() => setVersion(v => v + 1), []);
 
@@ -95,21 +114,21 @@ export function ReviewList({ hotelId, renderReviewAction, refreshKey, headingLev
   return (
     <section aria-labelledby={`reviews-${hotelId}`} className="grid gap-4">
       <Heading id={`reviews-${hotelId}`} ref={heading} tabIndex={-1} className="m-0 outline-none">Guest reviews</Heading>
-      {state.kind === 'loading' && <LoadingState label="Loading reviews…" />}
-      {state.kind === 'error' && (
+      {shown.kind === 'loading' && <LoadingState label="Loading reviews…" />}
+      {shown.kind === 'error' && (
         <div className="grid gap-3">
-          <ErrorAlert title="We couldn’t load the reviews" message={state.message} />
+          <ErrorAlert title="We couldn’t load the reviews" message={shown.message} />
           <div><Button variant="secondary" onClick={refresh}>Try again</Button></div>
         </div>
       )}
-      {state.kind === 'ok' && (
+      {shown.kind === 'ok' && (
         <>
-          <RatingSummary averageRating={state.data.averageRating} ratingCount={state.data.ratingCount} />
-          {state.data.items.length === 0 ? (
-            <EmptyState title={state.data.total > 0 ? 'No reviews on this page' : 'No reviews yet'} description={state.data.total > 0 ? undefined : 'Guests can review a hotel after a completed stay.'} />
+          <RatingSummary averageRating={shown.data.averageRating} ratingCount={shown.data.ratingCount} />
+          {shown.data.items.length === 0 ? (
+            <EmptyState title={shown.data.total > 0 ? 'No reviews on this page' : 'No reviews yet'} description={shown.data.total > 0 ? undefined : 'Guests can review a hotel after a completed stay.'} />
           ) : (
             <ul className="m-0 grid list-none gap-3 p-0">
-              {state.data.items.map(review => (
+              {shown.data.items.map(review => (
                 <li key={review.reviewId}>
                   <ReviewItem review={review} own={!!user && review.author.userId === user.userId} action={renderReviewAction?.({ review, refresh })} />
                 </li>
@@ -117,10 +136,10 @@ export function ReviewList({ hotelId, renderReviewAction, refreshKey, headingLev
             </ul>
           )}
           <Pagination
-            page={state.data.page}
-            totalPages={pageCount(state.data)}
-            total={state.data.total}
-            pageSize={state.data.pageSize}
+            page={shown.data.page}
+            totalPages={pageCount(shown.data)}
+            total={shown.data.total}
+            pageSize={shown.data.pageSize}
             label="Review pages"
             onPageChange={goTo}
           />
