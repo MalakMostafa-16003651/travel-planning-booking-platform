@@ -65,6 +65,14 @@ export async function loadSelectedRooms(selection: HotelSelection): Promise<Load
   return { kind: 'ok', data: { rooms, missing: selection.roomIds.filter(id => !found.has(id)) } };
 }
 
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
+/** GET /api/hotel-bookings/:id (HTL-20). A malformed id is treated as not found, like another traveler's booking. */
+export async function loadBooking(id: string): Promise<Loaded<HotelBooking>> {
+  if (!OBJECT_ID.test(id)) return { kind: 'not-found' };
+  return load(`/hotel-bookings/${encodeURIComponent(id)}`, 'This reservation could not be loaded. Please try again.');
+}
+
 export function loadBookings(group: HotelBookingGroup, page = 1): Promise<Loaded<HotelBookingPage>> {
   return load(`/hotel-bookings?group=${group}&page=${page}`, 'Your hotel reservations could not be loaded. Please try again.');
 }
