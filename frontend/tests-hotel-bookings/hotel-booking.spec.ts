@@ -191,6 +191,50 @@ test('only verified travelers get the hold button; other roles are denied', asyn
   await expect(main(page).getByRole('heading', { name: 'Access denied' })).toBeVisible();
 });
 
+test('a page opened as traveler A never holds rooms for traveler B (account switch)', async ({ page, context }) => {
+  const hotel = await fixture<Hotel>('hotel', { capacities: '2,3' });
+  await newTraveler(page);
+  const holds = countHolds(page);
+  await page.goto(bookingUrl(hotel, undefined, { adults: 2, childrenAges: [] }));
+  const first = room(page, 1, hotel.rooms[0].name);
+  await first.getByLabel('Adults').fill('2');
+
+  // B signs in from another tab of the same browser; A's tab regains focus.
+  const other = await context.newPage();
+  const b = await fixture<Account>('user');
+  await signIn(other, b);
+  await other.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(main(page).getByText('Your account changed').first()).toBeVisible();
+  await expect(first.getByLabel('Adults')).toHaveValue('1'); // A's guests are cleared.
+  await expect(main(page).getByRole('button', { name: 'Hold rooms and continue to payment' })).toBeDisabled();
+  expect(holds).toHaveLength(0);
+
+  // Reloading shows the page for B, who can hold for themselves.
+  await main(page).getByRole('button', { name: 'Reload for the current account' }).click();
+  await expect(main(page).getByText('Your account changed')).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: 'Hold rooms and continue to payment' })).toBeEnabled();
+});
+
+test('a switch the page has not noticed yet is caught right before the hold is sent', async ({ page }) => {
+  const hotel = await fixture<Hotel>('hotel', { capacities: '2' });
+  const a = await newTraveler(page);
+  const holds = countHolds(page);
+  await page.goto(bookingUrl(hotel, undefined, { adults: 1, childrenAges: [] }));
+  await expect(main(page).getByRole('button', { name: 'Hold rooms and continue to payment' })).toBeEnabled();
+
+  // B's cookies replace A's without a focus event, so the page still shows A's draft.
+  const b = await fixture<Account>('user');
+  expect((await api(page, 'POST', '/auth/login', b)).status).toBe(200);
+  await main(page).getByRole('button', { name: 'Hold rooms and continue to payment' }).click();
+  await expect(main(page).getByText('Your account changed').first()).toBeVisible();
+  expect(holds).toHaveLength(0);
+  expect((await myBookings(page)).total).toBe(0); // B has nothing held,
+  await signIn(page, a);
+  expect((await myBookings(page)).total).toBe(0); // and neither has A.
+});
+
 test('the booking page fits 360, 768, 1024 and 1440 px without sideways scrolling', async ({ page }) => {
   const hotel = await fixture<Hotel>('hotel', { capacities: '2,3' });
   await newTraveler(page);
