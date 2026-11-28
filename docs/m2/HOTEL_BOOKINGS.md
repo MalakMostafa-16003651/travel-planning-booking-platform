@@ -50,7 +50,11 @@ USER has hotel reservations.
 7. **Lost answers.** On a network error or 5xx, the page first looks in `GET /api/hotel-bookings?group=UPCOMING`
    for a PENDING hold of exactly these rooms and dates created during this attempt, and opens its checkout if
    it exists, so a dropped response does not lead to a second attempt.
-8. **Running hold.** If the traveler already has a live PENDING hold for exactly these rooms and dates (its rooms
+8. **Account binding (Malak's review on #175).** The form belongs to the traveler who opened the page. If the
+   signed-in account changes (another tab), the guests are cleared, holding is disabled and the page offers a
+   reload. Right before the POST it re-reads `/api/auth/me` and sends nothing if the account changed. The POST
+   carries `X-Expected-User-Id` for the shared proxy guard.
+9. **Running hold.** If the traveler already has a live PENDING hold for exactly these rooms and dates (its rooms
    look taken because the traveler's own hold blocks them), the page says "You already hold these rooms" and
    links to its checkout instead of offering a second hold.
 
@@ -177,6 +181,11 @@ PR 1, 28 November 2026, student's PC, disposable local MongoDB replica set (neve
 | Browser checks (installed Chrome, real Nest, `playwright.hotel-bookings.config.ts`) | 8/8 PASS |
 | Full backend `npm test` | 933/951 PASS. 18 FAIL, all `read ECONNRESET` in the in-process HTTP test client (16 Swagger reads, 2 uploads); backend code unchanged from `develop`. Over a real socket `/api/docs-json` loads in about 3 s and lists every hotel booking path |
 | Payment with real Stripe test mode | NOT RUN: Stripe test keys still placeholders |
+
+PR 1 follow-up, 28 November 2026 (work log entry 15): account binding added; booking-page browser spec 10/10
+PASS. The ECONNRESET failures were traced to Avast Web Shield blocking 127.0.0.1 on the student's PC. After
+localhost exceptions, a rerun of only the 17 failed backend files gave 359/366: the uploads now pass, and 7
+Swagger and request reads still reset locally (none on Malak's machine).
 
 PR 2, 28 November 2026, same setup. Details in work log entry 14.
 
