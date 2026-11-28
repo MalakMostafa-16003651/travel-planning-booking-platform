@@ -554,3 +554,23 @@ file is untouched so the stacked #155 still merges cleanly. A two-traveler brows
 the problem on the old code and passed on the new code, including switching back and sign-out.
 typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
 ================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-02, GEN-05
+
+Prompt summary:
+While waiting for the team leader's decision on my review endpoint, build the favourites
+bonus from the latest develop: a reusable favourite button for hotels and public
+itineraries, and a favourites page with two tabs, using the existing favourites API
+exactly. Do not mount it in teammates' files; post the mounting steps on the pull request.
+
+How the output was used:
+Added FavoriteButton with a pressed state, sign-in return and one request at a time, backed
+by one shared read of the traveler's saved list because the API has no "is this saved?"
+read. Added /favorites with Hotels and Public itineraries tabs, Remove after confirmation
+and a safe "no longer available" row that never shows hidden content. Six Chrome checks
+pass against a disposable local backend; typecheck and both builds pass. Kiki mounted the
+button on her itinerary pages and confirmed her checks pass.
+================================================
