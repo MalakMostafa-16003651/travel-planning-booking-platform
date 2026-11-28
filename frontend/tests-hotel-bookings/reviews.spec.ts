@@ -77,18 +77,59 @@ test('a completed stay can be rated once, edited and deleted, and the average fo
   expect(remaining.body.total).toBe(0);
 });
 
-test('a second review of the same reservation is refused with a clear message (HTL-23)', async ({ page }) => {
+test('after a reload each of two stays at the same hotel shows its own review, editable and deletable (HTL-23)', async ({ page }) => {
+  await newTraveler(page);
+  const hotel = await fixture<Hotel>('hotel', { capacities: '2', days: '20', nights: '2' });
+  const first = await completedStay(page, hotel);
+  const later = await fixture<Hotel>('hotel', { capacities: '2', days: '40', nights: '2' });
+  // A second stay at the SAME hotel: same hotel and room, other dates.
+  const second = await completedStay(page, { ...hotel, checkIn: later.checkIn, checkOut: later.checkOut });
+  expect((await api(page, 'POST', `/hotel-bookings/${first.id}/review`, { rating: 2, comment: 'First stay: noisy street.' })).status).toBe(201);
+  expect((await api(page, 'POST', `/hotel-bookings/${second.id}/review`, { rating: 5, comment: 'Second stay: perfect.' })).status).toBe(201);
+
+  await page.goto(`/bookings/hotels/${first.id}`);
+  let editor = main(page).getByRole('region', { name: 'Your review of this stay' });
+  await expect(editor.getByText('First stay: noisy street.')).toBeVisible();
+  await expect(editor.getByText('2 out of 5 · Fair')).toBeVisible();
+  await expect(editor.getByText('Second stay: perfect.')).toHaveCount(0);
+
+  await page.goto(`/bookings/hotels/${second.id}`);
+  editor = main(page).getByRole('region', { name: 'Your review of this stay' });
+  await expect(editor.getByText('Second stay: perfect.')).toBeVisible();
+  await expect(editor.getByText('First stay: noisy street.')).toHaveCount(0);
+
+  // Edit the second one after the reload; only that reservation's review changes.
+  await editor.getByRole('button', { name: 'Edit review' }).click();
+  await editor.getByRole('radio', { name: /4 stars/ }).check();
+  await editor.getByRole('button', { name: 'Save changes' }).click();
+  await expect(editor.getByText('Your review was updated.')).toBeVisible();
+  await page.reload();
+  await expect(main(page).getByRole('region', { name: 'Your review of this stay' }).getByText('4 out of 5 · Very good')).toBeVisible();
+  expect((await api<{ rating: number }>(page, 'GET', `/hotel-bookings/${first.id}/review`)).body.rating).toBe(2);
+
+  // Delete the first one after a reload; the second stays.
+  await page.goto(`/bookings/hotels/${first.id}`);
+  editor = main(page).getByRole('region', { name: 'Your review of this stay' });
+  await editor.getByRole('button', { name: 'Delete review' }).click();
+  await page.getByRole('dialog', { name: 'Delete your review?' }).getByRole('button', { name: 'Yes, delete review' }).click();
+  await expect(editor.getByRole('button', { name: 'Publish review' })).toBeVisible();
+  expect((await api(page, 'GET', `/hotel-bookings/${first.id}/review`)).status).toBe(404);
+  expect((await api(page, 'GET', `/hotel-bookings/${second.id}/review`)).status).toBe(200);
+});
+
+test('a review written in another tab is loaded for editing instead of a dead end (HTL-23)', async ({ page }) => {
   await newTraveler(page);
   const { id } = await completedStay(page);
-  expect((await api(page, 'POST', `/hotel-bookings/${id}/review`, { rating: 3 })).status).toBe(201);
-
   await page.goto(`/bookings/hotels/${id}`);
   const editor = main(page).getByRole('region', { name: 'Your review of this stay' });
+  await expect(editor.getByRole('button', { name: 'Publish review' })).toBeVisible();
+  expect((await api(page, 'POST', `/hotel-bookings/${id}/review`, { rating: 3, comment: 'Written in another tab.' })).status).toBe(201);
+
   await editor.getByRole('radio', { name: /2 stars/ }).check();
   await editor.getByRole('button', { name: 'Publish review' }).click();
-  await expect(editor.getByText('You have already reviewed this stay.')).toBeVisible();
-  // Known limit until a "review of this reservation" read exists: no edit or delete after a reload.
-  await expect(editor.getByRole('button', { name: 'Edit review' })).toHaveCount(0);
+  await expect(editor.getByText('This stay already has your review. You can edit or delete it.')).toBeVisible();
+  await expect(editor.getByText('Written in another tab.')).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Edit review' })).toBeVisible();
 });
 
 test('only completed stays show the editor (HTL-23)', async ({ page }) => {
