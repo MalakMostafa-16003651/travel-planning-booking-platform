@@ -119,6 +119,38 @@ test('an expired quote is replaced by a fresh one and nothing is cancelled until
   expect((await booking(page, id)).status).toBe('CANCELLED');
 });
 
+test('a lost cancel answer re-reads the server instead of claiming nothing changed (HTL-21)', async ({ page }) => {
+  await newTraveler(page);
+  const { id } = await confirmedBooking(page);
+  await page.goto(`/bookings/hotels/${id}`);
+
+  // 1. The request never reaches the server (network drop): the page checks and says it is still confirmed.
+  await main(page).getByRole('button', { name: 'Check my refund' }).click();
+  await expect(main(page).getByText('Your refund if you cancel now')).toBeVisible();
+  await page.route(`**/api/hotel-bookings/${id}/cancel`, route => route.abort('connectionreset'), { times: 1 });
+  await main(page).getByRole('button', { name: 'Cancel reservation' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cancel the whole reservation?' });
+  await dialog.getByRole('button', { name: 'Yes, cancel reservation' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('we checked: your reservation is still confirmed');
+  expect((await booking(page, id)).status).toBe('CONFIRMED');
+  await dialog.getByRole('button', { name: 'Keep reservation' }).click();
+
+  // 2. The cancellation commits but its answer is lost (502 after the server answered): the page finds it cancelled.
+  await page.reload();
+  await main(page).getByRole('button', { name: 'Check my refund' }).click();
+  await expect(main(page).getByText('Your refund if you cancel now')).toBeVisible();
+  await page.route(`**/api/hotel-bookings/${id}/cancel`, async route => {
+    await route.fetch(); // The real backend cancels.
+    await route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ statusCode: 502, error: 'Bad Gateway', message: 'Upstream failed' }) });
+  }, { times: 1 });
+  await main(page).getByRole('button', { name: 'Cancel reservation' }).click();
+  await page.getByRole('dialog', { name: 'Cancel the whole reservation?' }).getByRole('button', { name: 'Yes, cancel reservation' }).click();
+  await expect(main(page).getByText('You cancelled this reservation')).toBeVisible();
+  await expect(main(page).getByText(`Refund: ${dollars(TOTAL)}.`)).toBeVisible();
+  await expect(page.getByText('Nothing was changed')).toHaveCount(0);
+  expect((await booking(page, id)).status).toBe('CANCELLED');
+});
+
 test('guests sign in first; another traveler\'s or a malformed reservation is simply not found (ACC-10, ACC-11)', async ({ page }) => {
   await newTraveler(page);
   const hotel = await fixture<Hotel>('hotel');

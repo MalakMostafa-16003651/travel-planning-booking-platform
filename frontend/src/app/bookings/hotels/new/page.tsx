@@ -67,6 +67,8 @@ export default async function NewHotelBookingPage({ searchParams }: { searchPara
   const h = hotel.data;
   return (
     <NewHotelBookingFlow
+      key={user.userId}
+      travelerId={user.userId}
       selection={selection}
       hotel={{ hotelId: h.hotelId, name: h.name, address: h.address, city: h.city, countryCode: h.countryCode, checkInTime: h.checkInTime, checkOutTime: h.checkOutTime, cancellationTiers: h.cancellationTiers }}
       rooms={chosen.data.rooms}

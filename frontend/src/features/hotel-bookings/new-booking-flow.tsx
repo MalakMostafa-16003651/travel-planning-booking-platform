@@ -10,6 +10,7 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { BookingEmailGate } from '@/features/auth/email-verification';
+import { useSession } from '@/features/auth/session-provider';
 import type { AvailableRoom, CancellationTier } from '@/features/hotels/hotel-detail/types';
 import type { HotelSelection } from '@/features/hotels/hotel-search/types';
 import { checkoutPath } from '@/features/payments';
@@ -36,6 +37,11 @@ export interface BookingHotel {
 }
 
 const MAX_RECOVERY_PAGES = 5;
+
+/** The signed-in account is no longer the one that opened the page; nothing was sent. */
+class AccountChangedError extends Error {
+  constructor() { super('You are now signed in with a different account, so nothing was held. The page is reloading for that account.'); }
+}
 const CHILD_AGES = Array.from({ length: 18 }, (_, age) => age);
 
 function bookingSteps(roomsHref: string) {
@@ -60,14 +66,19 @@ async function findHoldFor(selection: HotelSelection, since: number): Promise<Ho
   return undefined;
 }
 
-export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
+export function NewHotelBookingFlow({ selection, hotel, rooms, nights, travelerId }: {
   selection: HotelSelection;
   hotel: BookingHotel;
   /** The chosen rooms with today's price and capacity, in the selection's order. */
   rooms: AvailableRoom[];
   nights: number;
+  /** The traveler who opened this page (server session). The guests entered here belong to that account only. */
+  travelerId: string;
 }) {
   const router = useRouter();
+  const { user, loading: sessionLoading } = useSession();
+  // Another account signed in (or this one signed out) in this browser since the page opened.
+  const accountChanged = !sessionLoading && user?.userId !== travelerId;
   const [drafts, setDrafts] = useState<RoomDraft[]>(() => initialDrafts(rooms, selection.adults, selection.childrenAges));
   const [attempted, setAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState<AllocationErrors>(NO_ERRORS);
@@ -94,6 +105,26 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
     if (failure != null) alertRef.current?.focus();
   }, [failure]);
 
+  // The draft belongs to the traveler who opened the page: when the account changes, clear it at once so the
+  // next account never submits (or sees) guests entered by the previous one.
+  useEffect(() => {
+    if (!accountChanged) return;
+    setDrafts(initialDrafts(rooms, selection.adults, selection.childrenAges));
+    setAttempted(false);
+    setServerErrors(NO_ERRORS);
+    setFailure(null);
+  }, [accountChanged, rooms, selection.adults, selection.childrenAges]);
+
+  /** The account whose cookies will authorize the hold, checked just before sending it. */
+  async function sameTraveler(): Promise<boolean> {
+    try {
+      const current = await apiClient<{ userId: string }>('/auth/me');
+      return current.userId === travelerId;
+    } catch {
+      return false;
+    }
+  }
+
   function update(index: number, change: (draft: RoomDraft) => RoomDraft) {
     setDrafts(current => current.map((draft, position) => (position === index ? change(draft) : draft)));
     setServerErrors(NO_ERRORS);
@@ -119,7 +150,7 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
   }
 
   async function hold() {
-    if (submitting.current || held) return;
+    if (submitting.current || held || accountChanged) return;
     setAttempted(true);
     setFailure(null);
     setServerErrors(NO_ERRORS);
@@ -132,8 +163,19 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
     const startedAt = Date.now();
     const body: CreateHotelBookingRequest = { hotelId: selection.hotelId, checkIn: selection.checkIn, checkOut: selection.checkOut, rooms: toRequestRooms(drafts) };
     try {
-      // ONE request for every room: the backend holds them together or not at all (HTL-18).
-      proceed(await apiClient<HotelBooking>('/hotel-bookings', { method: 'POST', body: JSON.stringify(body) }));
+      // The cookies may belong to another account than the one that opened this page (switched in another tab).
+      if (!(await sameTraveler())) {
+        setFailure(new AccountChangedError());
+        submitting.current = false;
+        setHolding(false);
+        router.refresh();
+        return;
+      }
+      // ONE request for every room: the backend holds them together or not at all (HTL-18). The expected-user
+      // header lets the shared proxy re-check the account at the moment of the write if it guards this route.
+      proceed(await apiClient<HotelBooking>('/hotel-bookings', {
+        method: 'POST', body: JSON.stringify(body), headers: { 'X-Expected-User-Id': travelerId },
+      }));
       return; // Keep the button locked while checkout opens.
     } catch (error) {
       // No answer is not proof that nothing was held. Look before letting the traveler try again.
@@ -176,7 +218,15 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
           </Card>
 
           <div ref={alertRef} tabIndex={-1} className="grid gap-3 outline-none">
-            {failure != null && (conflict ? (
+            {accountChanged && (
+              <div className="grid gap-3">
+                <ErrorAlert title="Your account changed" message="You signed in with a different account, or signed out, after opening this page. The guests entered here were cleared and nothing can be held for the other account from this page." />
+                <div><Button variant="secondary" onClick={() => window.location.reload()}>Reload for the current account</Button></div>
+              </div>
+            )}
+            {failure != null && !accountChanged && (failure instanceof AccountChangedError ? (
+              <ErrorAlert title="Your account changed" message={failure.message} />
+            ) : conflict ? (
               <>
                 <ErrorAlert title="These rooms could not be held" message={`${failure instanceof Error ? failure.message : 'A room is no longer available'}. Nothing was held, so no room is reserved for you. Choose rooms again.`} />
                 <div><LinkButton href={roomsHref} variant="secondary">Choose rooms again</LinkButton></div>
@@ -190,7 +240,7 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
           </div>
 
           <form noValidate onSubmit={event => { event.preventDefault(); void hold(); }} aria-busy={holding} className="grid gap-5">
-            <fieldset disabled={holding || !!held} className="m-0 grid min-w-0 gap-5 border-0 p-0">
+            <fieldset disabled={holding || !!held || accountChanged} className="m-0 grid min-w-0 gap-5 border-0 p-0">
               <legend className="sr-only">Guests in each room</legend>
               {rooms.map((room, index) => (
                 <RoomGuests
@@ -251,7 +301,7 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights }: {
                   {' '}Prices are fixed when you hold, and the total at payment is the hotel&apos;s own. Nothing is charged until you pay.
                 </p>
                 <BookingEmailGate returnTo={here}>
-                  <Button disabled={holding} onClick={() => void hold()} className="w-full">{holding ? 'Holding your rooms…' : 'Hold rooms and continue to payment'}</Button>
+                  <Button disabled={holding || accountChanged} onClick={() => void hold()} className="w-full">{holding ? 'Holding your rooms…' : 'Hold rooms and continue to payment'}</Button>
                 </BookingEmailGate>
               </>
             )}

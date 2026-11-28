@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
+    // Same override as playwright.checkout.config.ts, for a preinstalled Chromium.
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {},
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
