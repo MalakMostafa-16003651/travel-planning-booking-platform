@@ -1,0 +1,23 @@
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+import { loginHref } from '@/config/routes';
+import { BookingDetails } from '@/features/hotel-bookings/booking-details';
+import { LoadFailed, TravelerOnly } from '@/features/hotel-bookings/page-states';
+import { loadBooking } from '@/features/hotel-bookings/server';
+
+// Rendering: dynamic SSR. Status, hold time and refund come from the server on every request and are private
+// to the traveler, so nothing is cached. Also the return page of Hicham's hotel checkout.
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Hotel reservation', robots: { index: false } };
+
+export default async function HotelReservationPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const here = `/bookings/hotels/${encodeURIComponent(id)}`;
+  const result = await loadBooking(id);
+  // ACC-10: a guest signs in and comes back here. ACC-11: another traveler's reservation is simply not found.
+  if (result.kind === 'unauthenticated') redirect(loginHref(here));
+  if (result.kind === 'not-found') notFound();
+  if (result.kind === 'forbidden') return <TravelerOnly />;
+  if (result.kind === 'error') return <LoadFailed title="Hotel reservation" message={result.message} retryHref={here} />;
+  return <BookingDetails booking={result.data} serverNow={new Date().toISOString()} />;
+}
