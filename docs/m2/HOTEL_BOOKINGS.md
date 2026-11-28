@@ -120,6 +120,11 @@ PR 1, 28 November 2026, student's PC, disposable local MongoDB replica set (neve
 | Full backend `npm test` | 933/951 PASS. 18 FAIL, all `read ECONNRESET` in the in-process HTTP test client (16 Swagger reads, 2 uploads); backend code unchanged from `develop`. Over a real socket `/api/docs-json` loads in about 3 s and lists every hotel booking path |
 | Payment with real Stripe test mode | NOT RUN: Stripe test keys still placeholders |
 
+PR 1 follow-up, 28 November 2026 (work log entry 15): account binding added; booking-page browser spec 10/10
+PASS. The ECONNRESET failures were traced to Avast Web Shield blocking 127.0.0.1 on the student's PC. After
+localhost exceptions, a rerun of only the 17 failed backend files gave 359/366: the uploads now pass, and 7
+Swagger and request reads still reset locally (none on Malak's machine).
+
 The browser cases: guest sign-in return; missing and broken selection; Lama's hotel page to two rooms, guests,
 one hold (a double click sends one request) and checkout, with the stored booking checked; inline capacity,
 adult and child-age errors with no request; a rival hold on one room gives 409 and nothing is held; past
