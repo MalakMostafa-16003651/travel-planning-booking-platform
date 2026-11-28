@@ -50,7 +50,11 @@ USER has hotel reservations.
 7. **Lost answers.** On a network error or 5xx, the page first looks in `GET /api/hotel-bookings?group=UPCOMING`
    for a PENDING hold of exactly these rooms and dates created during this attempt, and opens its checkout if
    it exists, so a dropped response does not lead to a second attempt.
-8. **Running hold.** If the traveler already has a live PENDING hold for exactly these rooms and dates (its rooms
+8. **Account binding (Malak's review on #175).** The form belongs to the traveler who opened the page. If the
+   signed-in account changes (another tab), the guests are cleared, holding is disabled and the page offers a
+   reload. Right before the POST it re-reads `/api/auth/me` and sends nothing if the account changed. The POST
+   carries `X-Expected-User-Id` for the shared proxy guard.
+9. **Running hold.** If the traveler already has a live PENDING hold for exactly these rooms and dates (its rooms
    look taken because the traveler's own hold blocks them), the page says "You already hold these rooms" and
    links to its checkout instead of offering a second hold.
 
