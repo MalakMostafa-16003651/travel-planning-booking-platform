@@ -13,10 +13,8 @@ export interface ReviewEditorProps {
   /** Called after a review is created or edited (with it) or deleted (with null), e.g. to refresh a ReviewList. */
   onSaved?: (review: Review | null) => void;
   /**
-   * The reservation's existing review, when the caller knows it. TODO(Osama, backend): the API has no read for
-   * "the review of this reservation" yet (ReviewDto has no hotelBookingId), so after a reload an existing review
-   * is only detected by the 409 on create and cannot be edited or deleted here. Waiting for Malak's decision;
-   * once a read exists, the details page passes the review here.
+   * This reservation's existing review, read by the page from GET /api/hotel-bookings/:id/review (null when it has
+   * none). With it, the traveler can edit or delete the review after a reload.
    */
   initialReview?: Review | null;
 }
@@ -111,7 +109,15 @@ export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: 
         setErrors(server);
         focusError(server);
       } else if (error instanceof ApiError && error.status === 409 && /already has a review/i.test(error.message)) {
-        setMode('already-reviewed');
+        // Written meanwhile (another tab): load that review of this reservation so it can be edited or deleted.
+        const existing = await apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`).catch(() => null);
+        if (existing) {
+          setReview(existing);
+          setMode('saved');
+          setStatus('This stay already has your review. You can edit or delete it.');
+        } else {
+          setMode('already-reviewed');
+        }
       } else if (error instanceof ApiError && error.status === 409 && /completed stay/i.test(error.message)) {
         setMode('not-eligible');
       } else {
