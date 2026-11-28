@@ -503,3 +503,19 @@ the problem on the old code ("4 unread" stayed) and passed on the new code (clea
 and after failure, correct after switching back, none for an account with zero). typecheck and
 build pass. docs/m2/NOTIFICATIONS.md updated.
 ================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01
+
+Prompt summary:
+Fix the team leader's second review finding on #154: the /notifications inbox kept the previous
+account's notices after another account signed in.
+
+How the output was used:
+Added InboxOwnerGuard and app/notifications/layout.tsx: the server passes the loading user's ID,
+and when the session changes the guard hides the inbox and refreshes the server render. The page
+file is untouched so the stacked #155 still merges cleanly. A two-traveler browser check reproduced
+the problem on the old code and passed on the new code, including switching back and sign-out.
+typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
+================================================
