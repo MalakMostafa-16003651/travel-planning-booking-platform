@@ -486,3 +486,18 @@ private itinerary route. Extended the browser coverage for staff and guest
 visibility and traveler access at 360 px. Typecheck, production build and five
 focused Chrome checks passed using a disposable local backend and database.
 ================================================
+
+Date: 2026-11-28
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: HTL-23, HTL-26, PAY-01
+
+Prompt summary:
+Check the latest M2 pull requests, act on cleared work, and follow up on
+Osama's hotel review and checkout handoffs.
+
+How the output was used:
+Recorded the approved owner-only reservation review lookup for #179. Corrected
+the hotel moderator reply methods and the Stripe environment file paths after
+checking the controller, service, backend configuration, and frontend setup.
+================================================
