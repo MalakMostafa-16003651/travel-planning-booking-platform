@@ -1,0 +1,113 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Heart } from 'lucide-react';
+import { loginHref } from '@/config/routes';
+import { useSession } from '@/features/auth/session-provider';
+import { ApiError, apiClient } from '@/lib/api/client';
+import { clearFavorites, ensureFavorites, markRemoved, markSaved, reloadFavorites, useFavoritesSnapshot } from './favorites-store';
+import { targetKey, type CreateFavoriteRequest, type Favorite, type FavoriteTarget } from './types';
+
+export interface FavoriteButtonProps {
+  target: FavoriteTarget;
+  /** Called after a successful add (true) or remove (false), for example to refresh a list. */
+  onChanged?: (saved: boolean) => void;
+  /** What is being saved, for the accessible name, e.g. the hotel name: "Save Nile View to favourites". */
+  name?: string;
+}
+
+/**
+ * BON-02: save or remove a hotel or a public itinerary. Travelers only (the API is USER-only): guests are sent to
+ * sign in and come back to the same page; other roles see nothing. The pressed state comes from the traveler's real
+ * saved list, and a click runs one request at a time.
+ */
+export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps) {
+  const { user, loading } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const favorites = useFavoritesSnapshot();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const running = useRef(false);
+  const userId = user?.role === 'USER' ? user.userId : undefined;
+
+  useEffect(() => {
+    if (userId) ensureFavorites(userId);
+    else if (!loading) clearFavorites();
+  }, [userId, loading]);
+
+  if (user && user.role !== 'USER') return null;
+
+  const known = !!userId && favorites.userId === userId && favorites.status === 'ready';
+  const favoriteId = known ? favorites.saved.get(targetKey(target)) : undefined;
+  const pressed = !!favoriteId;
+  const thing = name ?? (target.type === 'hotel' ? 'this hotel' : 'this itinerary');
+
+  async function toggle() {
+    if (running.current) return;
+    if (!userId) {
+      const here = pathname + (search.size ? `?${search}` : '');
+      router.push(loginHref(here));
+      return;
+    }
+    if (!known) return;
+    running.current = true;
+    setBusy(true);
+    setNote('');
+    try {
+      if (favoriteId) {
+        await apiClient<void>(`/favorites/${encodeURIComponent(favoriteId)}`, { method: 'DELETE' });
+        markRemoved(target);
+        setNote('Removed from your favourites.');
+        onChanged?.(false);
+      } else {
+        const body: CreateFavoriteRequest = target.type === 'hotel' ? { hotelId: target.id } : { itineraryId: target.id };
+        const created = await apiClient<Favorite>('/favorites', { method: 'POST', body: JSON.stringify(body) });
+        markSaved(target, created.favoriteId);
+        setNote('Saved to your favourites.');
+        onChanged?.(true);
+      }
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 409 || (error.status === 404 && favoriteId))) {
+        // Saved or removed elsewhere (another tab, an older page): read the real state again.
+        reloadFavorites(userId);
+        setNote(error.status === 409 ? 'Already in your favourites.' : 'It was already removed.');
+      } else if (error instanceof ApiError && error.status === 404) {
+        setNote(`${target.type === 'hotel' ? 'This hotel' : 'This itinerary'} is no longer available to save.`);
+      } else if (error instanceof ApiError && error.status === 401) {
+        setNote('Your session has ended. Sign in again to save favourites.');
+      } else if (error instanceof ApiError && error.status === 429) {
+        setNote('Too many attempts. Please wait a moment.');
+      } else {
+        setNote('That did not work. Please try again.');
+      }
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+
+  const label = pressed ? 'Saved' : 'Save';
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        aria-pressed={userId ? pressed : undefined}
+        aria-label={`${pressed ? 'Saved:' : 'Save'} ${thing}${pressed ? ' (in your favourites; press to remove)' : ' to favourites'}`}
+        aria-busy={busy || (!!userId && !known)}
+        disabled={busy || loading || (!!userId && !known && favorites.status !== 'error')}
+        onClick={() => void toggle()}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${pressed ? 'border-primary bg-primary/10 text-ink' : 'border-border bg-card text-ink hover:border-primary'}`}
+      >
+        <Heart size={16} aria-hidden="true" fill={pressed ? 'currentColor' : 'none'} className={pressed ? 'text-primary' : 'text-muted'} />
+        {label}
+      </button>
+      {favorites.status === 'error' && userId && favorites.userId === userId && (
+        <button type="button" className="text-sm underline" onClick={() => reloadFavorites(userId)}>Retry loading favourites</button>
+      )}
+      <span role="status" className="text-sm text-muted empty:hidden">{note}</span>
+    </span>
+  );
+}
