@@ -102,7 +102,7 @@ npm --prefix ../backend run build
 npx playwright test -c playwright.itineraries.config.ts
 ```
 
-The suite (16 journeys, all passing on the real backend) starts the compiled Nest app on a disposable Mongo replica
+The suite (17 journeys, all passing on the real backend once #173 is merged) starts the compiled Nest app on a disposable Mongo replica
 set with the official catalog, airports, an airline, flights and bookable hotels (port 3120), and the production Next
 build (port 3121). Only the external FXRatesAPI client is replaced (always unavailable) and the backend's own rate
 cache is seeded, so the real cache, stale and 503 logic runs. Real hotel and flight holds are created through the
@@ -118,7 +118,8 @@ length/sort and an invalid range; sign in to clone, independent private copy wit
 ITN-25 stop dates, validation, reload and hand-off; ITN-26 trip-date defaults, infant rule, matching returns only
 and the exact `FlightSelection`; ITN-27 covered days only, budget once, owner-only, unlink; ITN-28 real `%PDF`
 download and error states; an expired session mid-edit (message, unsaved text kept, recovery after sign-in); a
-100-character unbroken title at 360 px on every page; reporting once and the owner not seeing it; shared pagination
+100-character unbroken title at 360 px on every page; reporting once and the owner not seeing it; a guest signing in to report and returning, and a second account signing in
+in another tab discarding the first traveler's open report draft; shared pagination
 by URL; admin preview routes and their limits. No horizontal overflow at 360/768/1024/1440. Teammates' suites still
 pass with this code (on 2026-11-28: login/account 29/29, flight bookings 34/34).
 
@@ -128,7 +129,8 @@ pass with this code (on 2026-11-28: login/account 29/29, flight bookings 34/34).
   `/bookings/hotels/[id]` is on develop (one-line change in `linked-bookings-editor.tsx`).
 - **Favourites (BON-02).** Osama's `FavoriteButton` is not on develop yet; it goes next to Clone/Report on public
   trips.
-- **Report button account switch.** Arwa is resetting the shared `ReportAction` when the signed-in user changes;
-  #170 is re-checked with two traveler accounts once her fix lands.
+- **Report button account switch.** Arwa's fix is #173. The browser test "another account signing in discards the
+  open draft" fails on the current develop component and passes with #173 (checked 2026-11-28), so #173 must merge
+  before #170.
 - **Not verified here:** the team's shared Atlas database, the real FXRatesAPI and real Stripe payments before
   linking (the disposable backend covers the same code paths), and the browser print dialog (headless).

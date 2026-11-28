@@ -579,3 +579,17 @@ file is untouched so the stacked #155 still merges cleanly. A two-traveler brows
 the problem on the old code and passed on the new code, including switching back and sign-out.
 typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
 ================================================
+================================================
+Date: 2026-11-28
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-09, BON-02 (itinerary integration), ACC-10
+
+Prompt:
+do you remember milestone 1 this is milestone2 i have started milestone 2 and finished most requirements
+can you continue please im kiki person 7 (with the M2 eight-person split PDF attached)
+
+How the output was used:
+Merged develop into the itinerary branch, added a two-traveler report test that proves Arwa's #173 fix
+(fails without it, passes with it), and prepared the FavoriteButton mount for public trips against
+Osama's #181. Details: docs/work-logs/16001313.md, last entry of 2026-11-28.

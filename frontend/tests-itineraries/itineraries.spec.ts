@@ -691,6 +691,46 @@ test('GEN-09: other travelers can report a public itinerary once; the owner cann
   await reader.close();
 });
 
+test('GEN-09: a guest signs in to report and returns; another account signing in discards the open draft', async ({ page, browser }) => {
+  await newTraveler(page, 'Switch Author');
+  const id = await seedTrip(page, 'Account switch trip', ['EG'], ['Cairo'], 'PUBLIC');
+
+  // Guest: Report sends them to sign in and back to the same itinerary (ACC-10).
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  await first.goto(`/explore/itineraries/${id}`);
+  await first.getByRole('button', { name: 'Report this itinerary' }).click();
+  await expect(first).toHaveURL(/\/login\?returnTo=%2Fexplore%2Fitineraries%2F/);
+  const one = await fixture<Account>('user', { name: 'First Reader' });
+  await first.getByLabel('Email').fill(one.email);
+  await first.getByLabel('Password').fill(one.password);
+  await first.getByRole('button', { name: /sign in/i }).click();
+  await expect(first).toHaveURL(new RegExp(`/explore/itineraries/${id}$`));
+
+  // First traveler opens the dialog and types a draft, but does not send it.
+  await first.getByRole('button', { name: 'Report this itinerary' }).click();
+  const dialog = first.getByRole('dialog', { name: 'Report this itinerary' });
+  await dialog.getByLabel('Reason').fill('Draft written by the first traveler.');
+
+  // A second traveler signs in in another tab of the same browser (the session cookie is replaced).
+  const second = await context.newPage();
+  await newTraveler(second, 'Second Reader');
+  await second.close();
+
+  // Back on the first tab: the session refreshes on focus and the previous account's draft is gone.
+  await first.bringToFront();
+  await first.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(dialog).toHaveCount(0);
+  await first.getByRole('button', { name: 'Report this itinerary' }).click();
+  await expect(first.getByRole('dialog', { name: 'Report this itinerary' }).getByLabel('Reason')).toHaveValue('');
+
+  // The second traveler can now send their own report.
+  await first.getByRole('dialog', { name: 'Report this itinerary' }).getByLabel('Reason').fill('Sent by the second traveler.');
+  await first.getByRole('dialog', { name: 'Report this itinerary' }).getByRole('button', { name: 'Send report' }).click();
+  await expect(first.getByRole('main').getByText('Reported. Thank you.')).toBeVisible();
+  await context.close();
+});
+
 test('GEN-05: the shared Pagination pages the own-itinerary list by URL', async ({ page }) => {
   await newTraveler(page, 'Many Trips');
   for (let index = 1; index <= 11; index += 1) await seedTrip(page, `Paged trip ${String(index).padStart(2, '0')}`, ['EG'], ['Cairo'], 'PRIVATE');
