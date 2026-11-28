@@ -190,6 +190,40 @@ test('hidden reviews, deleted users, hotel replies and reporting follow the back
   await authorPage.close();
 });
 
+test('a hidden review shown to its author disappears at once when another traveler signs in (two viewers)', async ({ page, context, browser }) => {
+  const hotel = await fixture<Hotel>('hotel', { capacities: '2,2' });
+  // A writes a review that a moderator hides.
+  await newTraveler(page);
+  const stayA = await completedStay(page, { ...hotel, rooms: [hotel.rooms[0]] });
+  const hidden = await api<Review>(page, 'POST', `/hotel-bookings/${stayA.id}/review`, { rating: 1, comment: 'Private complaint by A' });
+  await fixture('hide-review', { review: hidden.body.reviewId });
+  // C, in a separate browser, writes a visible review of the same hotel.
+  const cContext = await browser.newContext();
+  const cPage = await cContext.newPage();
+  await newTraveler(cPage);
+  const stayC = await completedStay(cPage, { ...hotel, rooms: [hotel.rooms[1]] });
+  expect((await api(cPage, 'POST', `/hotel-bookings/${stayC.id}/review`, { rating: 5, comment: 'Visible praise by C' })).status).toBe(201);
+  await cContext.close();
+
+  // A sees their hidden review, marked.
+  await page.goto(`/bookings/hotels/${stayA.id}`);
+  const list = main(page).getByRole('region', { name: 'Guest reviews' });
+  await expect(list.getByText('Private complaint by A')).toBeVisible();
+  await expect(list.getByText('Visible praise by C')).toBeVisible();
+
+  // B signs in from another tab of the same browser; A's tab regains focus.
+  const other = await context.newPage();
+  await signIn(other, await fixture<Account>('user'));
+  await other.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  // The private row is gone and the list is read again for B: only the visible review remains.
+  await expect(list.getByText('Private complaint by A')).toHaveCount(0);
+  await expect(list.getByText('Visible praise by C')).toBeVisible();
+  await expect(list.getByText('Hidden by a moderator')).toHaveCount(0);
+  await expect(list.getByText('Your review')).toHaveCount(0);
+});
+
 test('reviews come in the backend\'s pages of ten, newest first (HTL-24, GEN-05)', async ({ page }) => {
   await newTraveler(page);
   const { hotel, id } = await completedStay(page);
