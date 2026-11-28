@@ -247,6 +247,24 @@ PR 2 follow-up, 28 November 2026 (work log entry 16): a lost cancel answer now r
 its real status. Hotel browser suite 19/19 PASS. A rerun of only the 9 failed backend files (with the Avast
 localhost exceptions) gave 161/165; 4 Swagger reads still reset locally.
 
+PR 3, 28 November 2026 (work log entry 17).
+
+| Check | Result |
+| --- | --- |
+| Frontend typecheck (before every commit) and build; backend build and test build | PASS |
+| New backend e2e `hotel-review-by-booking.e2e.test.ts` (two stays at one hotel, another traveler 404, no review 404, hidden, guards, Swagger) | 5/5 PASS |
+| Full backend `npm test` (before the develop merge) | 944/956 PASS; 12 FAIL, all `read ECONNRESET` (cause: Avast Web Shield on the student's PC) |
+| Rerun of only the 9 failed files, after the Avast localhost exceptions | 201/205 PASS; 4 Swagger `/api/docs-json` reads still reset locally |
+| After merging #176: review, hotel-booking and admin-provider backend files | 90/92 PASS (2 Swagger reads reset) |
+| Hotel browser suite on this branch (booking page, reservations, reviews) | 27/27 PASS |
+| Real Stripe test-mode payment | NOT RUN: Stripe access pending |
+
+The review browser cases: rate once, then edit and delete with the average following; inline errors with no
+request; two stays at the same hotel each show their own review after a reload (edit and delete per
+reservation); a review written in another tab is loaded for editing; only completed stays show the editor;
+hidden review, "Deleted user", hotel reply and reporting; a hidden row disappears when a second traveler signs
+in; pages of ten, newest first; 360-1440 px.
+
 The PR 1 browser cases: guest sign-in return; missing and broken selection; Lama's hotel page to two rooms, guests,
 one hold (a double click sends one request) and checkout, with the stored booking checked; inline capacity,
 adult and child-age errors with no request; a rival hold on one room gives 409 and nothing is held; past
