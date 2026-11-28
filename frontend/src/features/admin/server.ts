@@ -6,6 +6,7 @@ import { authCookies, backendUrl } from '@/lib/api/upstream';
 import { getServerSession } from '@/lib/api/server-session';
 import type { AuthenticatedUser } from '@/types/auth';
 import type { ReportPage, ReportStatus, TargetType } from './moderation-types';
+import type { AdminProvider, ProviderStatus, ProviderType } from './provider-types';
 import type { AdminBooking, AuditAction, AuditEntry, AuditTarget, BookingStatus, BookingType, Page } from './records-types';
 import type { AccountFilters, AdminAccountPage, Loaded } from './types';
 
@@ -84,4 +85,13 @@ export function loadAuditLogs(filters: { page: number; action?: AuditAction; tar
   if (filters.targetType) query.set('targetType', filters.targetType);
   setRange(query, filters.from, filters.to);
   return adminGet<Page<AuditEntry>>(`/api/admin/audit-logs${query.size ? `?${query}` : ''}`, returnTo);
+}
+
+/** ACC-13/ACC-15: GET /api/admin/providers (PR #177), active and deactivated, newest first, 10 per page. */
+export function loadProviders(filters: { type: ProviderType; page: number; search?: string; status?: ProviderStatus }, returnTo: string): Promise<Loaded<Page<AdminProvider>>> {
+  const query = new URLSearchParams({ type: filters.type });
+  if (filters.page > 1) query.set('page', String(filters.page));
+  if (filters.search) query.set('search', filters.search);
+  if (filters.status) query.set('status', filters.status);
+  return adminGet<Page<AdminProvider>>(`/api/admin/providers?${query}`, returnTo);
 }
