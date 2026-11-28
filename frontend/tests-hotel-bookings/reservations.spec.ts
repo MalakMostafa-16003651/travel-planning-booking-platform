@@ -131,9 +131,11 @@ test('guests sign in first; another traveler\'s or a malformed reservation is si
 
   await newTraveler(page);
   for (const path of [`/bookings/hotels/${id}`, '/bookings/hotels/not-an-id']) {
-    const response = await page.goto(path);
-    expect(response?.status()).toBe(404);
+    // The status is 200, not 404: Ismail's app/bookings/loading.tsx streams the page before notFound() runs.
+    // The not-found page and its noindex tag are what the traveler and crawlers get.
+    await page.goto(path);
     await expect(main(page).getByRole('heading', { name: 'Reservation not found' })).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
     await expect(main(page).getByText(hotel.hotelName)).toHaveCount(0);
   }
 
@@ -144,6 +146,7 @@ test('guests sign in first; another traveler\'s or a malformed reservation is si
 });
 
 test('Upcoming, Past and Cancelled list each reservation with its details, and Expired is under Cancelled (HTL-20)', async ({ page }) => {
+  test.setTimeout(150_000);
   await newTraveler(page);
   const { id: confirmedId } = await confirmedBooking(page);
   const confirmedRef = (await booking(page, confirmedId)).bookingReference!;
@@ -173,6 +176,8 @@ test('Upcoming, Past and Cancelled list each reservation with its details, and E
   await expect(main(page).getByRole('article')).toContainText(pastHotel.hotelName);
   await expect(main(page).getByRole('article')).toContainText('Completed');
 
+  // The backend lists an ended hold under Cancelled once its one-minute expiry sweep marks it EXPIRED.
+  await expect.poll(async () => (await booking(page, expiredId)).status, { timeout: 90_000, intervals: [5_000] }).toBe('EXPIRED');
   await main(page).getByRole('link', { name: 'Cancelled' }).click();
   await expect(page).toHaveURL(/group=CANCELLED/);
   await expect(main(page).getByRole('article').filter({ hasText: expiredHotel.hotelName })).toContainText('Expired');
