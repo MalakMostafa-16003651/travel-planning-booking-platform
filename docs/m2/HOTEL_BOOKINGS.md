@@ -59,6 +59,58 @@ date-only helpers; Ismail's `BookingStepper`; Hicham's `checkoutPath` and `forma
 `apiClient`/`ApiError`, `BookingEmailGate`, `loginHref` and base UI. `HoldTimer` is not shown on this page
 because there is no hold yet; checkout and the reservation page (PR 2) show it.
 
+## `/bookings/hotels/[id]` (PR 2)
+
+The reservation as `GET /api/hotel-bookings/:id` returns it. It is also Hicham's checkout return page.
+
+- **Header:** hotel name, Ismail's `BookingStatusBadge` and `BookingLifecycle`, built from `effectiveStatus`, so a
+  PENDING hold whose time is up already reads Expired.
+- **PENDING:** `HoldTimer` with the server's `holdExpiresAt` and the server render time as `serverNow`, plus
+  "Continue to payment · total" to `/checkout/hotel/{id}` inside `BookingEmailGate`. When the timer ends, the
+  page re-reads the server and offers to choose rooms again.
+- **CONFIRMED:** "Your reservation is confirmed" and the booking reference (`HTL-` + 16 hexadecimal characters).
+  The reference is shown only once the server has confirmed payment (CONFIRMED, COMPLETED, or CANCELLED after
+  payment). Before that the page says "Given once your payment is confirmed".
+- **Rooms:** each room with its guests (children's ages), nights × frozen price and subtotal, then the total.
+  The cancellation policy shown is the snapshot saved with the reservation (`policy`).
+- **Payment and refund:** Hicham's `PaymentRefundStatus` with the reservation's real `paymentId` and `refundId`.
+  A cancelled reservation shows who cancelled (traveler or hotel), when, and the refund amount. If the refund
+  request is still being retried (`refundStatus` PENDING without a `refundId`), the page says so.
+- **Cancel (HTL-21):** only for CONFIRMED before the check-in date (server UTC date). "Check my refund" reads
+  `GET /api/hotel-bookings/:id/cancellation-quote` and shows the refund, its percentage of the total and the days
+  left. Malak's `ConfirmDialog` then sends `POST …/cancel` with exactly `{ confirmed: true, quoteToken }`, once,
+  and the page refreshes from the server. The whole reservation is cancelled; there is no partial cancellation.
+  If the backend says the quote expired or changed (409), the page fetches a fresh quote, shows it and asks the
+  traveler to confirm the new amount. Nothing is cancelled at an amount the traveler has not seen.
+- **Access:** guests sign in and come back. Another traveler's reservation, or a malformed id, gets the
+  "Reservation not found" page with a 404 status (ACC-11). Other roles see Access denied.
+
+## `/bookings/hotels` (PR 2)
+
+Tabs Upcoming, Past and Cancelled (`?group=PAST|CANCELLED`, Upcoming by default) and `?page=`, both in the URL.
+Each tab is one server page of 10 from `GET /api/hotel-bookings?group=&page=`. The backend's groups are used
+as they are: Upcoming has pending and confirmed stays whose check-out is after today; Past has completed
+stays and confirmed ones whose check-out has arrived; Cancelled has cancelled and expired reservations. Each
+row shows the status in words, the reference (only after confirmation), hotel, dates and nights, rooms, guests
+and total, with a link to the details. Pages use Arwa's `Pagination` and `pageCount` (the list has no
+`totalPages`, so it comes from `total`/`pageSize`). An empty tab and a page past the end each have their own
+message.
+
+## `HotelBookingsSummary` for Ismail's `/bookings` hub (PR 2)
+
+```tsx
+import { HotelBookingsSummary } from '@/features/hotel-bookings/summary';
+
+<HotelBookingsSummary />            // optional: headingLevel={3}
+```
+
+An async Server Component (`server-only`): it reads Upcoming, Past and Cancelled with the traveler's cookies,
+never cached. It shows the next stay (status, reference once confirmed, dates, rooms, guests, total, link) and
+the three counts, each linking to `/bookings/hotels`. Mount it from a Server Component page that has already
+checked the session and the USER role, as the hub does. If loading fails it shows an inline error with a link
+to the list instead of breaking the hub. Development preview: `/dev/ui/hotel-bookings` (signed-in traveler,
+`next dev` only). It is not mounted on `/bookings` by this PR; that route is Ismail's.
+
 ## APIs and units
 
 | Endpoint | Used for | Units |
@@ -67,13 +119,23 @@ because there is no hold yet; checkout and the reservation page (PR 2) show it.
 | `GET /api/hotels/:id/rooms/available` | Chosen rooms with `capacity`, `pricePerNight`, `currency` | Minor units (cents) |
 | `POST /api/hotel-bookings` | The one hold; returns `HotelBookingDto` (`hotelBookingId`, `totalPrice`, `holdExpiresAt`) | Minor units |
 | `GET /api/hotel-bookings?group=UPCOMING&page=` | Running hold and lost-answer recovery; no `totalPages`, derived from `total`/`pageSize` | Minor units |
+| `GET /api/hotel-bookings?group=UPCOMING\|PAST\|CANCELLED&page=` | The list and the hub summary | Minor units |
+| `GET /api/hotel-bookings/:id` | Details: `totalPrice`, `rooms[].pricePerNight`, `rooms[].subtotal`, `refundAmount`, `policy`, `holdExpiresAt`, `paymentId`, `refundId`, `refundStatus` | Minor units |
+| `GET /api/hotel-bookings/:id/cancellation-quote` | `totalPrice`, `refundAmount`, `refundPercentage`, `daysBeforeCheckIn`, `quoteToken` (5 minutes) | Minor units |
+| `POST /api/hotel-bookings/:id/cancel` | Body `{ confirmed: true, quoteToken }`; returns the cancelled reservation | Minor units |
+| `GET /api/payments/:id`, `GET /api/refunds/:id` | Read by Hicham's `PaymentRefundStatus` | Major units (dollars), formatted by his component |
 
 ## Contracts
 
 | With | Contract | State |
 | --- | --- | --- |
 | Lama, room selection | `/bookings/hotels/new?selection=` with `HotelSelection` (her default `bookingHref`) | Joined: the browser test starts on her hotel page, checks two rooms and continues here |
-| Hicham, checkout | Links to `/checkout/hotel/{hotelBookingId}`; his return page is `/bookings/hotels/{id}` (PR 2) | Link verified by test; the return page arrives in PR 2 |
+| Hicham, checkout | Links to `/checkout/hotel/{hotelBookingId}`; his return page is `/bookings/hotels/{id}` | Link verified by test (PR 1); return page built in PR 2 |
+| Hicham, status | `PaymentRefundStatus({ paymentId, refundId, currency })` on the details page | Mounted (PR 2); paid and refund states checked through the real endpoints and a signed webhook |
+| Ismail | `HoldTimer`, `BookingStatusBadge`, `BookingLifecycle`, `effectiveStatus` | Used (PR 2) |
+| Ismail, hub | `HotelBookingsSummary` from `@/features/hotel-bookings/summary` | Ready (PR 2); Ismail mounts it on `/bookings` |
+| Arwa | `Pagination`, `pageCount`, `readPage` from `@/components/data-table` | Used (PR 2) |
+| Kiki, ITN-27 | Hotel links can point to `/bookings/hotels/{hotelBookingId}` | Ready (PR 2); her file not edited |
 | Ismail | `BookingStepper` from `@/components/booking/booking-stepper` | Used |
 | Malak | `BookingEmailGate` around the hold | Used and tested with an unverified traveler |
 
@@ -126,7 +188,10 @@ without sideways scrolling, and keyboard order.
 
 - Payment itself is Hicham's checkout. With the Stripe test keys still placeholders on the student's machine,
   paying was NOT RUN by hand; the browser tests stop at the checkout URL.
-- The hold expiry (HTL-18) is shown by `HoldTimer` on checkout and on the reservation page (PR 2), not here.
+- The hold expiry (HTL-18) is shown by `HoldTimer` on checkout and on the reservation page, not on the
+  booking form, because there is no hold yet there.
+- The hub summary is not mounted on `/bookings` until Ismail adds it; its browser check runs on the reservations
+  list instead (same data, same links), and the summary itself was looked at on the development preview only.
 - The running-hold and lost-answer searches read at most 5 pages (50) of upcoming reservations.
 - Lama's hotel page asks for available rooms with the whole party size as `guests`, which the backend applies
   to each room's capacity. A party bigger than every single room therefore sees no rooms there, although two
