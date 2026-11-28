@@ -85,7 +85,9 @@ The reservation as `GET /api/hotel-bookings/:id` returns it. It is also Hicham's
   left. Malak's `ConfirmDialog` then sends `POST …/cancel` with exactly `{ confirmed: true, quoteToken }`, once,
   and the page refreshes from the server. The whole reservation is cancelled; there is no partial cancellation.
   If the backend says the quote expired or changed (409), the page fetches a fresh quote, shows it and asks the
-  traveler to confirm the new amount. Nothing is cancelled at an amount the traveler has not seen.
+  traveler to confirm the new amount. Nothing is cancelled at an amount the traveler has not seen. If the
+  answer is lost (network error or 5xx), the page re-reads the reservation before saying anything. A
+  cancellation that went through is then shown as cancelled; otherwise the page states the status it found.
 - **Access:** guests sign in and come back. Another traveler's reservation, or a malformed id, gets the
   "Reservation not found" page with a 404 status (ACC-11). Other roles see Access denied.
 
@@ -197,6 +199,10 @@ PR 2, 28 November 2026, same setup. Details in work log entry 14.
 | Hub summary on `/dev/ui/hotel-bookings` (`next dev`, real backend) | Checked by hand: next stay and counts shown |
 | Full backend `npm test` | 940/951 PASS. 11 FAIL, all the same local `read ECONNRESET`; backend code unchanged |
 | Real Stripe test-mode payment and refund | NOT RUN: Stripe test keys still placeholders |
+
+PR 2 follow-up, 28 November 2026 (work log entry 16): a lost cancel answer now re-reads the reservation and shows
+its real status. Hotel browser suite 19/19 PASS. A rerun of only the 9 failed backend files (with the Avast
+localhost exceptions) gave 161/165; 4 Swagger reads still reset locally.
 
 The PR 1 browser cases: guest sign-in return; missing and broken selection; Lama's hotel page to two rooms, guests,
 one hold (a double click sends one request) and checkout, with the stored booking checked; inline capacity,
