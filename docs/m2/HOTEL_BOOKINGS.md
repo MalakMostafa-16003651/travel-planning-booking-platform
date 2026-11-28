@@ -190,8 +190,15 @@ without sideways scrolling, and keyboard order.
   paying was NOT RUN by hand; the browser tests stop at the checkout URL.
 - The hold expiry (HTL-18) is shown by `HoldTimer` on checkout and on the reservation page, not on the
   booking form, because there is no hold yet there.
-- The hub summary is not mounted on `/bookings` until Ismail adds it; its browser check runs on the reservations
-  list instead (same data, same links), and the summary itself was looked at on the development preview only.
+- The hub summary is not mounted on `/bookings` until Ismail adds it. Its automated browser check runs on the
+  reservations list (same data, same links). The summary itself was checked by hand on the development preview
+  with `next dev`, the real backend and two holds (next stay and counts 2 / 0 / 0 shown).
+- "Reservation not found" is answered with HTTP 200 and a `noindex` tag rather than 404, because the `/bookings`
+  segment's `loading.tsx` (Ismail's) starts streaming before `notFound()` runs. The traveler sees the right
+  page and nothing about the reservation leaks.
+- A hold whose time is up but that the backend's one-minute expiry sweep has not marked EXPIRED yet is in no
+  list for up to a minute: Upcoming already leaves it out and Cancelled lists it only once it is EXPIRED. The
+  details page already shows it as Expired.
 - The running-hold and lost-answer searches read at most 5 pages (50) of upcoming reservations.
 - Lama's hotel page asks for available rooms with the whole party size as `guests`, which the backend applies
   to each room's capacity. A party bigger than every single room therefore sees no rooms there, although two
