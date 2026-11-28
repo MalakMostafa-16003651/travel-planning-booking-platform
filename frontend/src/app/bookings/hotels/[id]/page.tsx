@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { loginHref } from '@/config/routes';
 import { BookingDetails } from '@/features/hotel-bookings/booking-details';
 import { LoadFailed, TravelerOnly } from '@/features/hotel-bookings/page-states';
-import { loadBooking } from '@/features/hotel-bookings/server';
+import { loadBooking, loadOwnReview } from '@/features/hotel-bookings/server';
 
 // Rendering: dynamic SSR. Status, hold time and refund come from the server on every request and are private
 // to the traveler, so nothing is cached. Also the return page of Hicham's hotel checkout.
@@ -19,5 +19,8 @@ export default async function HotelReservationPage({ params }: { params: Promise
   if (result.kind === 'not-found') notFound();
   if (result.kind === 'forbidden') return <TravelerOnly />;
   if (result.kind === 'error') return <LoadFailed title="Hotel reservation" message={result.message} retryHref={here} />;
-  return <BookingDetails booking={result.data} serverNow={new Date().toISOString()} />;
+  // HTL-23: a completed stay shows its own review so it can be edited or deleted after a reload. If that read fails,
+  // the editor still works and explains a duplicate on save.
+  const review = result.data.status === 'COMPLETED' ? await loadOwnReview(id) : null;
+  return <BookingDetails booking={result.data} serverNow={new Date().toISOString()} review={review?.kind === 'ok' ? review.data : null} />;
 }
