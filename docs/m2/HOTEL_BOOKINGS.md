@@ -178,7 +178,18 @@ PR 1, 28 November 2026, student's PC, disposable local MongoDB replica set (neve
 | Full backend `npm test` | 933/951 PASS. 18 FAIL, all `read ECONNRESET` in the in-process HTTP test client (16 Swagger reads, 2 uploads); backend code unchanged from `develop`. Over a real socket `/api/docs-json` loads in about 3 s and lists every hotel booking path |
 | Payment with real Stripe test mode | NOT RUN: Stripe test keys still placeholders |
 
-The browser cases: guest sign-in return; missing and broken selection; Lama's hotel page to two rooms, guests,
+PR 2, 28 November 2026, same setup. Details in work log entry 14.
+
+| Check | Result |
+| --- | --- |
+| Frontend typecheck and build; backend build and test build | PASS |
+| Browser checks, `reservations.spec.ts` | 8/8 PASS (after two test-only fixes; see known limits) |
+| Browser checks, `hotel-booking.spec.ts` (PR 1 page, same build) | 8/8 PASS |
+| Hub summary on `/dev/ui/hotel-bookings` (`next dev`, real backend) | Checked by hand: next stay and counts shown |
+| Full backend `npm test` | 940/951 PASS. 11 FAIL, all the same local `read ECONNRESET`; backend code unchanged |
+| Real Stripe test-mode payment and refund | NOT RUN: Stripe test keys still placeholders |
+
+The PR 1 browser cases: guest sign-in return; missing and broken selection; Lama's hotel page to two rooms, guests,
 one hold (a double click sends one request) and checkout, with the stored booking checked; inline capacity,
 adult and child-age errors with no request; a rival hold on one room gives 409 and nothing is held; past
 check-in, unknown hotel and closed room; unverified email and a non-traveler role; 360, 768, 1024 and 1440 px
