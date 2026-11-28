@@ -76,8 +76,17 @@ export function CancelReservation({ hotelBookingId, roomCount }: { hotelBookingI
           : 'Your refund quote had expired. Check your refund again before cancelling.');
         throw new Error('The refund quote expired. Nothing was cancelled. Check the current refund and confirm again.');
       }
+      if (cause instanceof ApiError && (cause.status === 0 || cause.status >= 500)) {
+        // A lost answer is not proof that nothing changed: the cancellation may have committed. Read the server.
+        const current = await apiClient<HotelBooking>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}`).catch(() => null);
+        router.refresh();
+        if (current?.status === 'CANCELLED') return; // It went through; the page now shows the cancellation and refund.
+        throw new Error(current
+          ? `We did not get an answer, so we checked: your reservation is still ${current.status === 'CONFIRMED' ? 'confirmed' : current.status.toLowerCase()}. You can try again.`
+          : 'We did not get an answer and could not check the reservation. Reload this page to see its current status before trying again.');
+      }
       if (cause instanceof ApiError && cause.status === 409) router.refresh();
-      throw new Error(friendly(cause, 'The reservation could not be cancelled. Nothing was changed. Please try again.'));
+      throw new Error(friendly(cause, 'The reservation could not be cancelled. Please try again.'));
     } finally {
       cancelling.current = false;
     }
