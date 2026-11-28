@@ -486,3 +486,20 @@ private itinerary route. Extended the browser coverage for staff and guest
 visibility and traveler access at 360 px. Typecheck, production build and five
 focused Chrome checks passed using a disposable local backend and database.
 ================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-13, ACC-15, GEN-05
+
+Prompt summary:
+Build the admin providers list the team leader approved in #156, with the tests she asked for.
+
+How the output was used:
+Added GET /api/admin/providers?type=airline|hotel&page=&search=&status= to the admin module
+(ADMIN only, read-only, active and inactive providers, newest first with an _id tie-break, ten per
+page with totalPages, literal case-insensitive search on name plus airline code or hotel city).
+providerId matches POST /api/admin/moderators and the deactivate/reactivate routes. Added
+test/admin-providers-list.e2e.test.ts covering admin-only access, type/search/status filters,
+deactivated rows, stable paging, moderator creation with a listed ID, validation and Swagger. The
+backend and tests compile; I ran the e2e tests locally.
+================================================
