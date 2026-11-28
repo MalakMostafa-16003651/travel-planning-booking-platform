@@ -46,6 +46,7 @@ currency catalogs are cached, for 5 minutes. Hicham's blog makes the same choice
 | Hotels / flights from a trip (ITN-25, ITN-26) | `GET /api/itineraries/:id/hotels`, `GET /api/itineraries/:id/flights` | The backend derives city and dates; results use Lama's `HotelCard` and Gamila's `FlightCard`; flight selections go to Ismail's `/bookings/flights/new` as `FlightSelection` |
 | Linked bookings (ITN-27) | `POST /api/itineraries/:id/bookings`, `DELETE …/bookings/:linkedBookingId`; candidates from `GET /api/flight-bookings` and `GET /api/hotel-bookings` | Only own CONFIRMED/COMPLETED bookings on covered days (hotel nights; flight local departure date). Owner-only: never in public views or clones |
 | PDF (ITN-28) | `GET /api/itineraries/:itineraryId/pdf` | Signed-in users, same visibility as viewing; streamed through the proxy with progress |
+| Favourites (BON-02) | Osama's `FavoriteButton` → `POST/DELETE /api/favorites` | Public trips, non-owners, both read routes. Saved state comes from the traveler's real favourites; when a trip goes private the favourite stays but `/favorites` shows only an unavailable row |
 | Reports (GEN-09) | Arwa's `ReportAction` → `POST /api/reports` | Public trips, non-owners, once per person |
 
 **Money units (PAY-04).** Itinerary activity costs, budget entries, transport costs, budget summaries and the
@@ -102,7 +103,7 @@ npm --prefix ../backend run build
 npx playwright test -c playwright.itineraries.config.ts
 ```
 
-The suite (17 journeys, all passing on the real backend once #173 is merged) starts the compiled Nest app on a disposable Mongo replica
+The suite (18 journeys, all passing on the real backend once #173 is merged) starts the compiled Nest app on a disposable Mongo replica
 set with the official catalog, airports, an airline, flights and bookable hotels (port 3120), and the production Next
 build (port 3121). Only the external FXRatesAPI client is replaced (always unavailable) and the backend's own rate
 cache is seeded, so the real cache, stale and 503 logic runs. Real hotel and flight holds are created through the
@@ -118,7 +119,8 @@ length/sort and an invalid range; sign in to clone, independent private copy wit
 ITN-25 stop dates, validation, reload and hand-off; ITN-26 trip-date defaults, infant rule, matching returns only
 and the exact `FlightSelection`; ITN-27 covered days only, budget once, owner-only, unlink; ITN-28 real `%PDF`
 download and error states; an expired session mid-edit (message, unsaved text kept, recovery after sign-in); a
-100-character unbroken title at 360 px on every page; reporting once and the owner not seeing it; a guest signing in to report and returning, and a second account signing in
+100-character unbroken title at 360 px on every page; saving a public trip to favourites (guest sign-in return, pressed state after reload, unavailable row once private, remove);
+reporting once and the owner not seeing it; a guest signing in to report and returning, and a second account signing in
 in another tab discarding the first traveler's open report draft; shared pagination
 by URL; admin preview routes and their limits. No horizontal overflow at 360/768/1024/1440. Teammates' suites still
 pass with this code (on 2026-11-28: login/account 29/29, flight bookings 34/34).
@@ -127,8 +129,6 @@ pass with this code (on 2026-11-28: login/account 29/29, flight bookings 34/34).
 
 - **Hotel booking detail link.** Linked hotel bookings link to the `/bookings` hub until Osama's
   `/bookings/hotels/[id]` is on develop (one-line change in `linked-bookings-editor.tsx`).
-- **Favourites (BON-02).** Osama's `FavoriteButton` is not on develop yet; it goes next to Clone/Report on public
-  trips.
 - **Report button account switch.** Arwa's fix is #173. The browser test "another account signing in discards the
   open draft" fails on the current develop component and passes with #173 (checked 2026-11-28), so #173 must merge
   before #170.
