@@ -87,6 +87,31 @@ reference catalog seeded. It never reads `.env` or touches Atlas, mail or Stripe
 production build (3171). The button runs on the development preview with `next dev` (3172), because no production
 page mounts it until Lama and Kiki add it. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome.
 
+## Checks
+
+28 November 2026, student's PC, disposable local MongoDB replica set (never Atlas), after merging `develop`
+`c97f1ec`. Details in `docs/work-logs/16005523.md` entry 18.
+
+| Check | Result |
+| --- | --- |
+| Frontend `npm run typecheck` (before every commit) and `npm run build` | PASS |
+| Backend `npm run build` and `npm run build:test` (no backend change in this PR) | PASS |
+| Browser checks, `npx playwright test -c playwright.favorites.config.ts` (installed Chrome) | **6/6 PASS** |
+| Whole backend `npm test` | NOT RUN: no backend change in this PR |
+| Peer check by Kiki (public itineraries, button mounted on her two read routes) | Reported on #181: her itinerary browser test and this suite 6/6 passed with the mount |
+
+Browser cases:
+- save and remove a hotel and an itinerary with `aria-pressed`, one request on a double click, state kept after a
+  reload, and keyboard toggle;
+- a guest is sent to sign in and back; a hotel moderator sees no button; a target saved in another tab corrects
+  itself after the 409;
+- tabs, links and Remove after confirmation;
+- a deactivated hotel, a private itinerary, a hidden itinerary and an itinerary whose author was deactivated
+  each show only "no longer available" and no names in the page;
+- 11 saved hotels over two pages, with the page in the URL and a page past the end;
+- guest sign-in return and admin denied on `/favorites`;
+- 360-1440 px without sideways scrolling.
+
 ## Known limits
 
 - No type filter and no "is this saved?" read in the API (see above). The cost is a few extra list reads
