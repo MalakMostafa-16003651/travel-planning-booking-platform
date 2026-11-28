@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
@@ -32,7 +32,9 @@ interface RawHotelResponse {
   createdAt: string;
 }
 
-const emptyAmenity = "";
+type Field = "name" | "city" | "address";
+type FieldErrors = Partial<Record<Field, string>>;
+const fields: Field[] = ["name", "city", "address"];
 
 export function HotelCreateForm({ onCreated }: HotelCreateFormProps) {
   const { cities, loading: loadingCities, error: destinationsError } = useDestinations();
@@ -44,6 +46,8 @@ export function HotelCreateForm({ onCreated }: HotelCreateFormProps) {
   const [amenities, setAmenities] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const submitting = useRef(false);
 
   function reset() {
     setName("");
@@ -56,8 +60,23 @@ export function HotelCreateForm({ onCreated }: HotelCreateFormProps) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true);
+    if (submitting.current) return;
+    const form = event.currentTarget;
+
+    const validation: FieldErrors = {};
+    if (!name.trim()) validation.name = "Enter the hotel name.";
+    if (!city) validation.city = "Choose a city.";
+    if (!address.trim()) validation.address = "Enter the hotel address.";
     setError("");
+    setErrors(validation);
+    const firstInvalid = fields.find(field => validation[field]);
+    if (firstInvalid) {
+      (form.elements.namedItem(firstInvalid) as HTMLInputElement | null)?.focus();
+      return;
+    }
+
+    submitting.current = true;
+    setSaving(true);
     try {
       const created = await apiClient<RawHotelResponse>("/hotels", {
         method: "POST",
@@ -66,8 +85,21 @@ export function HotelCreateForm({ onCreated }: HotelCreateFormProps) {
       await onCreated({ id: created._id, name: created.name, city: created.city, isActive: created.isActive, createdAt: created.createdAt });
       reset();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Could not create this hotel.");
+      if (cause instanceof ApiError) {
+        const fieldErrors: FieldErrors = {};
+        for (const field of fields) {
+          const message = cause.fields[field]?.[0];
+          if (message) fieldErrors[field] = message;
+        }
+        setErrors(fieldErrors);
+        const first = fields.find(field => fieldErrors[field]);
+        if (first) (form.elements.namedItem(first) as HTMLInputElement | null)?.focus();
+        else setError(cause.message);
+      } else {
+        setError("Could not create this hotel.");
+      }
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -77,14 +109,18 @@ export function HotelCreateForm({ onCreated }: HotelCreateFormProps) {
       {destinationsError && <ErrorAlert message={destinationsError} title="Destinations unavailable" />}
       {error && <ErrorAlert message={error} title="Could not create hotel" />}
       <div className="grid gap-4 md:grid-cols-2">
-        <FormField id="hcf-name" label="Hotel name"><Input value={name} onChange={e => setName(e.target.value)} required /></FormField>
-        <FormField id="hcf-city" label="City">
-          <Select value={city} disabled={loadingCities} onChange={e => setCity(e.target.value)} required>
+        <FormField id="hcf-name" label="Hotel name" error={errors.name}>
+          <Input name="name" value={name} onChange={e => setName(e.target.value)} />
+        </FormField>
+        <FormField id="hcf-city" label="City" error={errors.city}>
+          <Select name="city" value={city} disabled={loadingCities} onChange={e => setCity(e.target.value)}>
             <option value="">{loadingCities ? "Loading destinations…" : "Select a city"}</option>
             {cities.map(c => <option key={c.cityId} value={c.name}>{c.name}</option>)}
           </Select>
         </FormField>
-        <FormField id="hcf-address" label="Address"><Input value={address} onChange={e => setAddress(e.target.value)} required /></FormField>
+        <FormField id="hcf-address" label="Address" error={errors.address}>
+          <Input name="address" value={address} onChange={e => setAddress(e.target.value)} />
+        </FormField>
         <FormField id="hcf-star" label="Star class">
           <Select value={starClass} onChange={e => setStarClass(Number(e.target.value))}>
             {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} star{n === 1 ? "" : "s"}</option>)}
@@ -106,18 +142,19 @@ export function HotelCreateForm({ onCreated }: HotelCreateFormProps) {
         {amenities.map((amenity, index) => (
           <div key={index} className="flex items-center gap-2">
             <Input
+              aria-label={`Amenity ${index + 1}`}
               value={amenity}
               onChange={e => setAmenities(current => current.map((value, i) => (i === index ? e.target.value : value)))}
               maxLength={100}
             />
-            <button type="button" onClick={() => setAmenities(current => current.filter((_, i) => i !== index))} aria-label={`Remove ${amenity || "amenity"}`} className="text-muted hover:text-danger">
+            <button type="button" onClick={() => setAmenities(current => current.filter((_, i) => i !== index))} aria-label={`Remove amenity ${index + 1}${amenity ? `: ${amenity}` : ""}`} className="text-muted hover:text-danger">
               <Trash2 size={16} aria-hidden="true" />
             </button>
           </div>
         ))}
-        <Button type="button" variant="secondary" onClick={() => setAmenities(current => [...current, emptyAmenity])}><Plus size={16} aria-hidden="true" />Add amenity</Button>
+        <Button type="button" variant="secondary" onClick={() => setAmenities(current => [...current, ""])}><Plus size={16} aria-hidden="true" />Add amenity</Button>
       </div>
-      <div><Button type="submit" disabled={saving || !city}>{saving ? "Creating…" : "Create hotel"}</Button></div>
+      <div><Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create hotel"}</Button></div>
     </form>
   );
 }
