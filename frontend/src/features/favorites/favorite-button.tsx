@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { loginHref } from '@/config/routes';
 import { useSession } from '@/features/auth/session-provider';
@@ -25,8 +25,6 @@ export interface FavoriteButtonProps {
 export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps) {
   const { user, loading } = useSession();
   const router = useRouter();
-  const pathname = usePathname();
-  const search = useSearchParams();
   const favorites = useFavoritesSnapshot();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -48,7 +46,8 @@ export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps)
   async function toggle() {
     if (running.current) return;
     if (!userId) {
-      const here = pathname + (search.size ? `?${search}` : '');
+      // Read at click time, so mounting the button never needs a Suspense boundary for useSearchParams.
+      const here = `${window.location.pathname}${window.location.search}`;
       router.push(loginHref(here));
       return;
     }
