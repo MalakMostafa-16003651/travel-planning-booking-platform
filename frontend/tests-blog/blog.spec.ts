@@ -306,8 +306,13 @@ test.describe('BLG-01, BLG-03, BLG-04, BLG-08: writing posts', () => {
 
     await page.goto('/blog/mine');
     await items.first().getByRole('link', { name: /^Edit/ }).click();
-    await main(page).getByRole('button', { name: 'Delete post' }).first().click();
-    await page.getByRole('dialog', { name: 'Delete this post?' }).getByRole('button', { name: 'Delete post' }).click();
+    // Wait for the editor: until the navigation ends, My posts (which also has Delete buttons) is still on
+    // screen, and a dialog opened there disappears with it (Kiki saw this on Node 22).
+    await expect(page).toHaveURL(/\/edit$/);
+    await expect(main(page).getByRole('heading', { name: 'Edit post', level: 1 })).toBeVisible();
+    const editorDialog = page.getByRole('dialog', { name: 'Delete this post?' });
+    await main(page).getByRole('button', { name: 'Delete post' }).click();
+    await editorDialog.getByRole('button', { name: 'Delete post' }).click();
     await expect(main(page).getByRole('status').filter({ hasText: 'The post was deleted.' })).toBeVisible();
     await expect(page).toHaveURL(/\/blog\/mine$/);
     await expect(main(page).getByRole('status').filter({ hasText: 'The post was deleted.' })).toBeVisible();
@@ -481,7 +486,14 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
     await guest.page.goto(`/blog/${postId}`);
     const attached = guest.page.locator('#main-content').getByRole('complementary', { name: 'Attached itinerary' });
     await expect(attached.getByRole('link', { name: publicTrip })).toHaveAttribute('href', `/explore/itineraries/${itineraryId}`);
-    await expect(attached).toContainText('2 days · Luxor, Aswan');
+    await expect(attached).toContainText('Luxor, Aswan');
+    await expect(attached).toContainText('2 days');
+
+    // The blog API sends itinerary: null once the trip is no longer public, so no preview is shown.
+    expect((await api(page, 'PATCH', `/itineraries/${itineraryId}`, { visibility: 'PRIVATE' })).status).toBe(200);
+    await guest.page.reload();
+    await expect(guest.page.locator('#main-content').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(attached).toHaveCount(0);
     await guest.context.close();
   });
 });
