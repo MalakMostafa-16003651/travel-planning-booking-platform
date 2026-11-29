@@ -19,6 +19,20 @@ const PATH = '/admin/reports';
 const statusTones: Record<ReportStatus, BadgeTone> = { OPEN: 'warning', RESOLVING: 'info', DISMISSED: 'neutral', CONTENT_HIDDEN: 'success', CONTENT_DELETED: 'danger' };
 const reported = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/**
+ * Admin preview routes supplied by the content owners (registry: owners provide permitted
+ * navigation). Itineraries (Kiki, #170): /itineraries/{id} shows any PUBLIC trip to an admin,
+ * hidden ones included, read-only; it answers "not found" if the owner has since made the trip
+ * private (ACC-11). Blog posts (Malak): /blog/{id} shows hidden posts to admins. Comments and
+ * reviews have no page of their own, so they are shown by type and ID only.
+ */
+function previewHref(report: AdminReport): string | null {
+  const id = encodeURIComponent(report.targetId);
+  if (report.targetType === 'ITINERARY') return `/itineraries/${id}`;
+  if (report.targetType === 'POST') return `/blog/${id}`;
+  return null;
+}
+
 const columns: DataTableColumn<AdminReport>[] = [
   { id: 'created', header: 'Reported', cell: report => reported.format(new Date(report.createdAt)) },
   {
@@ -26,6 +40,7 @@ const columns: DataTableColumn<AdminReport>[] = [
       <div className="grid gap-1 font-normal">
         <span className="font-semibold">{targetTypeLabels[report.targetType]}</span>
         <code className="text-xs text-muted">{report.targetId}</code>
+        {previewHref(report) && <Link href={previewHref(report)!} className="text-sm">Preview</Link>}
       </div>
     ),
   },
