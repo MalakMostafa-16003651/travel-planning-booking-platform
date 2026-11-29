@@ -50,9 +50,9 @@ not exist yet.
   or without a report. The ID is checked before sending; Enter does nothing, so nothing happens
   without a click; delete asks again. 404 explains that the ID or type is wrong or that the
   itinerary is private (private itineraries are never moderated, ACC-11).
-- Content preview links: the registry says content owners supply permitted navigation
-  (Hicham `/blog/[id]`, Kiki `/explore/itineraries/[id]`, Osama reviews). The list shows the type
-  and ID until those routes are agreed; no links are guessed.
+- Content preview links come from the content owners: itineraries open `/itineraries/{id}`
+  (Kiki) and blog posts open `/blog/{id}` (Malak confirmed admins can view hidden posts there).
+  Comments and reviews have no page of their own, so they show type and ID only.
 
 ## Bookings and audit log (ACC-17, GEN-07)
 
