@@ -23,12 +23,8 @@ const reported = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
  * Admin preview routes supplied by the content owners (registry: owners provide permitted
  * navigation). Itineraries (Kiki, #170): /itineraries/{id} shows any PUBLIC trip to an admin,
  * hidden ones included, read-only; it answers "not found" if the owner has since made the trip
- * private (ACC-11). Posts, comments and reviews get a link once their owners confirm a route.
- */
-/**
- * Where an admin can open the reported item. Itineraries and blog posts have their own pages
- * (admins can view hidden posts at /blog/{id}); comments and reviews have no page of their own,
- * so they are shown by type and ID only.
+ * private (ACC-11). Blog posts (Malak): /blog/{id} shows hidden posts to admins. Comments and
+ * reviews have no page of their own, so they are shown by type and ID only.
  */
 function previewHref(report: AdminReport): string | null {
   const id = encodeURIComponent(report.targetId);

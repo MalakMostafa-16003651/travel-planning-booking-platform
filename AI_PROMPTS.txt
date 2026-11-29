@@ -663,3 +663,22 @@ first, click-only actions, delete confirmation, clear 404 message). No content p
 because content owners supply them per the registry. Updated docs/m2/ADMIN.md. Checked in
 Chromium with sample data at 360, 768 and 1440 px; typecheck and build pass.
 ================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, GEN-07
+
+Prompt summary:
+Add the blog post preview link the team leader confirmed for reported posts on #157, and write
+the real-backend browser proof for reports and direct moderation with the disposable fixture.
+
+How the output was used:
+Reported posts now link to /blog/{id} (admins can view hidden posts there); comments and reviews
+still show type and ID, as Osama confirmed for reviews. Added frontend/tests/admin-moderation.spec.ts
+(5 Playwright tests, each creating its own travelers, posts and reports): dismiss one report, hide a
+reported post (all its reports close, only the author and admins see it, unhide from Content),
+delete a reported comment, direct moderation without a report, and the admin-only guard. I ran it
+locally with Chrome against the fixture. The first runs failed on two wrong labels in the test
+itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
+5 passed.
+================================================
