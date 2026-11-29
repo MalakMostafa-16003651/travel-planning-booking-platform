@@ -168,3 +168,43 @@ test('admin role guard: /admin pages are for administrators only, and administra
     await admin.close();
   }
 });
+
+test('account switch: a loaded admin page and its actions disappear when another account signs in in this browser', async ({ browser }) => {
+  const admin = await adminPage(browser);
+  const page = admin.page;
+  // Switch the cookies of this browser without focusing the tab, as a sign-in in a second tab would.
+  const switchTo = async (email: string) => {
+    const response = await page.request.post('/api/auth/login', { headers: { Origin: frontendOrigin }, data: { email, password: fixturePassword } });
+    expect(response.status()).toBe(200);
+  };
+  const regainFocus = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  try {
+    await page.goto('/admin/accounts');
+    const table = page.getByRole('table', { name: 'Accounts' });
+    await expect(table.locator('tbody tr').first()).toBeVisible();
+    await page.getByRole('button', { name: /^Suspend / }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    // A traveler signs in: the admin data, the action buttons and the open dialog go away, and the
+    // page is rendered again for the traveler, who is not allowed to see it.
+    await switchTo('smoke-traveler@example.test');
+    await regainFocus();
+    await expect(table).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^(Suspend|Reactivate|Reset password) / })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
+
+    // The administrator signs in again: the page shows the admin view again.
+    await switchTo('smoke-administrator@example.test');
+    await regainFocus();
+    await expect(table.locator('tbody tr').first()).toBeVisible();
+
+    // Signed out elsewhere: the page is hidden and the visitor is sent to sign in.
+    expect((await page.request.post('/api/auth/logout', { headers: { Origin: frontendOrigin } })).status()).toBeLessThan(300);
+    await regainFocus();
+    await expect(page).toHaveURL(/\/login\?/);
+    await expect(table).toHaveCount(0);
+  } finally {
+    await admin.close();
+  }
+});
