@@ -578,6 +578,30 @@ and when the session changes the guard hides the inbox and refreshes the server 
 file is untouched so the stacked #155 still merges cleanly. A two-traveler browser check reproduced
 the problem on the old code and passed on the new code, including switching back and sign-out.
 typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-16, HTL-18, ACC-10
+
+Prompt summary:
+Check my new account and local setup first, read the M2 docs, the optimized split,
+the team contracts and my real hotel-booking backend, then build my first M2 page:
+/bookings/hotels/new from Lama's room selection, with guests per room, the price
+summary and one hold for all rooms before Hicham's checkout. Only use shared code
+that is merged, keep the pull request a draft, make small commits and test against
+a disposable local database, never Atlas.
+
+How the output was used:
+Added the hotel-bookings feature folder and the thin /bookings/hotels/new route. It
+checks Lama's selection, reads the hotel and the chosen rooms fresh, assigns adults
+and children (0-17) per room with inline capacity and adult errors, shows nights x
+price per room in cents through Hicham's helper, and sends one POST /api/hotel-bookings
+inside Malak's BookingEmailGate, then opens /checkout/hotel/{id}. A 409 says nothing
+was held and links back to the hotel; guests sign in and return. Added a disposable
+test backend and eight Chrome checks, all passing; typecheck and both builds pass.
+The full backend suite had 18 ECONNRESET failures in its in-process HTTP client on
+this PC with unchanged backend code; recorded in my work log.
 ================================================
 
 Date: 2026-11-28
