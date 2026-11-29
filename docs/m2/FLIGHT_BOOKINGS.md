@@ -27,8 +27,9 @@ denied; another traveler's booking is Not found (ACC-11).
 | Gamila, selection | `/bookings/flights/new?selection=<encoded JSON>` with `{ segments: [{ flightId, cabinId }], adults, children, infants }` (issue #131) | Joined and tested with the merged results page: search, selection, sign-in return, family round trip and sell-out |
 | Gamila, search | `searchHref` builds `/flights?…` with her `criteriaToParams`, so Back to flights and Search flights again restore the trip and travelers | Ready |
 | Gamila, SeatSelector | `SeatSelectorProps` in `seat-selection.tsx`: her proposed props, presentation only. `SeatSelection` loads the map and saves | Data layer ready; not mounted until her component exists |
-| Hicham, checkout | Links to `/checkout/flight/{flightBookingId}` and `/checkout/flight-change/{flightBookingChangeId}`. After payment send the traveler to `/bookings/flights/{id}/ticket` or the change page | Links ready; route pending |
-| Hicham, refund status | `refund-status.tsx` shows the booking's own refund until `PaymentRefundStatus` exists | Pending |
+| Hicham, checkout | Links to `/checkout/flight/{flightBookingId}` and `/checkout/flight-change/{flightBookingChangeId}`. After payment send the traveler to `/bookings/flights/{id}/ticket` or the change page | Integrated (#159); joined journeys checked in the #159 peer review |
+| Hicham, refund status | `PaymentRefundStatus` shows the payment on booking details and a lower-fare change refund. A cancellation keeps the booking's own refund total, because after a paid fare difference it covers two Stripe refunds | Integrated |
+| Arwa, pagination | Shared `Pagination` with page links on `/bookings/flights` | Integrated |
 | Osama, Hicham | `BookingStepper`, `HoldTimer`, `BookingStatusBadge`, `BookingLifecycle` from `@/components/booking` | Ready, examples at `/dev/ui/booking` |
 | Osama, hub | `<HotelBookingsSummary />` from `@/features/hotel-bookings/summary` below the flight groups on `/bookings`, after the session and role checks | Mounted; needs #176 on `develop` |
 | Malak | `BookingEmailGate` around hold, payment and change actions (issue #127) | Integrated |
@@ -69,13 +70,16 @@ Co-verifiers: Osama (hotel holds) and Hicham (payments and refunds).
 
 | Transition | Trigger | Flight UI | Flight proof | Hotel (Osama) | Payment (Hicham) |
 | --- | --- | --- | --- | --- | --- |
-| new to Pending Payment | Hold created | Timer and payment link | Browser test | Pending | Not applicable |
-| Pending to Confirmed | Verified webhook only | Ticket page appears by itself | Browser test with a signed webhook | Pending | Browser test (checkout suite): result page confirms only after the signed webhook, from the booking status; flight, hotel and flight-change |
-| Pending to Expired | 10 minutes without payment | Timer ends, payment link removed, seats released | Browser test | Pending | Browser test: expired hold blocks paying; a success webhook after expiry is refunded in full and never shown as confirmed |
-| Confirmed to Cancelled (traveler) | Confirmed before departure | Quote, confirmation, refund status | Browser test | Pending | Browser test: an old result link shows paid-then-cancelled with the refund. `PaymentRefundStatus` ready to mount in place of `refund-status.tsx` |
+| new to Pending Payment | Hold created | Timer and payment link | Browser test | Browser test: one hold for every room (two rooms), 10-minute `holdExpiresAt`, timer and checkout link | Not applicable |
+| Pending to Confirmed | Verified webhook only | Ticket page appears by itself | Browser test with a signed webhook | Browser test: confirmed only after the signed webhook, then the `HTL-…` reference | Browser test (checkout suite): result page confirms only after the signed webhook, from the booking status; flight, hotel and flight-change |
+| Pending to Expired | 10 minutes without payment | Timer ends, payment link removed, seats released | Browser test | Browser test: timer ends, payment link removed, under Cancelled after the sweep. A room conflict is a 409 with nothing held | Browser test: expired hold blocks paying; a success webhook after expiry is refunded in full and never shown as confirmed |
+| Confirmed to Cancelled (traveler) | Confirmed before departure | Quote, confirmation, refund status | Browser test | Browser test: the whole reservation before check-in, from the server quote sent once; an expired quote is refreshed; refund shown | Browser test: an old result link shows paid-then-cancelled with the refund. `PaymentRefundStatus` shows the payment and a lower-fare change refund (#171) |
 | Confirmed to Cancelled (airline) | Gamila's FLT-06 | "The airline cancelled this flight" and refund | Backend test only | Not applicable | Backend test only (M1 refunds suite, 100% refund) |
-| Confirmed to Completed | Last flight departed | Moves to Past, ticket stays | Backend test only | Pending | Not applicable |
-| Any other change | Not allowed | Actions hidden, server refuses | Browser test after departure | Pending | Browser test: checkout shows already paid / cancelled and the server refuses a second payment |
+| Confirmed to Completed | Last flight departed | Moves to Past, ticket stays | Backend test only | Browser test: listed under Past (status set by the fixture); the sweep is backend-tested | Not applicable |
+| Any other change | Not allowed | Actions hidden, server refuses | Browser test after departure | Browser test: no cancellation after check-in or for a stay that is not confirmed; the server answers 409 | Browser test: checkout shows already paid / cancelled and the server refuses a second payment |
+
+The hotel column is Osama's evidence from his browser tests in #175 and #176 (real Nest app,
+disposable MongoDB, signed test webhook). It is final once those PRs merge.
 
 Since 25 November the airline cancellation (through the real moderator endpoint, with the
 full refund) and the move to Completed also have flight browser tests in
@@ -109,9 +113,7 @@ signed and verified.
 
 ## Known limits
 
-- The payment pages are Hicham's. Until they are merged, the payment links lead to Not found.
 - A pending change has no "find my change" endpoint. Its id is kept in the URL and in this
   tab. If both are lost, the replacement hold ends by itself within 10 minutes.
 - Flight, airport and selection types and the airport-time formatters come from Gamila's
   `lib/flights`. `features/flight-bookings/types.ts` keeps only the booking responses.
-- Arwa's shared pagination will replace the previous/next links.
