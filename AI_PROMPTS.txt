@@ -695,3 +695,16 @@ first, resolving one AI_PROMPTS.txt conflict.
 (notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
 last check). No test/debug files or credentials committed.
 ================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: BLG-13 (peer check of ItineraryPicker/ItineraryPreview use), BON-02
+
+Prompt:
+check if it merges / what is still left / do 1
+
+How the output was used:
+Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
+(picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
+locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
