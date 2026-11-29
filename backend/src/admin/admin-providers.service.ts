@@ -9,8 +9,18 @@ import { HotelBookingsService } from '../hotel-bookings/hotel-bookings.service';
 import { Hotel, HotelDocument } from '../hotels/schemas/hotel.schema';
 import { NotificationType } from '../notifications/notification-type.enum';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ListProvidersQueryDto } from './dto/list-providers-query.dto';
+import { ProviderListItemDto, ProviderPageDto } from './dto/provider-list-response.dto';
 import { ProviderType } from './dto/provider-params.dto';
 import { ProviderStatusDto } from './dto/provider-status-response.dto';
+
+/** GEN-05: every list uses page size 10. */
+export const PROVIDERS_PAGE_SIZE = 10;
+
+/** Escapes user input so it is matched literally inside a regular expression. */
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 @Injectable()
 export class AdminProvidersService {
@@ -24,6 +34,43 @@ export class AdminProvidersService {
     private readonly notifications: NotificationsService,
     private readonly hotelBookings: HotelBookingsService,
   ) {}
+
+  /**
+   * ACC-13 / ACC-15: read-only admin list of airlines or hotels, active and deactivated, newest
+   * first with a stable tie-break, 10 per page. Used to choose a moderator's provider and to
+   * deactivate or reactivate one; providerId is the same ID those operations take.
+   */
+  async list(query: ListProvidersQueryDto): Promise<ProviderPageDto> {
+    const page = query.page ?? 1;
+    const filter: Record<string, unknown> = {};
+    if (query.status) filter.isActive = query.status === 'ACTIVE';
+    const search = query.search?.trim();
+    if (search) {
+      const pattern = new RegExp(escapeRegex(search), 'i');
+      filter.$or = query.type === 'airline' ? [{ name: pattern }, { code: pattern }] : [{ name: pattern }, { city: pattern }];
+    }
+    const model = (query.type === 'airline' ? this.airlines : this.hotels) as unknown as Model<AirlineDocument>;
+    const projection = query.type === 'airline'
+      ? { name: 1, code: 1, isActive: 1, createdAt: 1 }
+      : { name: 1, city: 1, countryCode: 1, isActive: 1, createdAt: 1 };
+    const [rows, total] = await Promise.all([
+      model.find(filter, projection).sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * PROVIDERS_PAGE_SIZE).limit(PROVIDERS_PAGE_SIZE).lean().exec(),
+      model.countDocuments(filter).exec(),
+    ]);
+    const items = rows.map((row): ProviderListItemDto => {
+      const doc = row as unknown as { _id: Types.ObjectId; name: string; code?: string; city?: string; countryCode?: string; isActive?: boolean; createdAt?: Date };
+      return {
+        type: query.type,
+        providerId: doc._id.toString(),
+        name: doc.name,
+        ...(query.type === 'airline' ? { code: doc.code } : { city: doc.city, countryCode: doc.countryCode }),
+        isActive: doc.isActive !== false,
+        ...(doc.createdAt ? { createdAt: doc.createdAt } : {}),
+      };
+    });
+    return { items, page, pageSize: PROVIDERS_PAGE_SIZE, total, totalPages: Math.ceil(total / PROVIDERS_PAGE_SIZE) };
+  }
 
   /**
    * ACC-15: a deactivated airline or hotel is hidden from search and cannot be booked
