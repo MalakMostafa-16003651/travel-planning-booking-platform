@@ -95,6 +95,21 @@ not exist yet.
 - Below the form, existing airline or hotel moderators (tabs) come from the accounts list filtered by
   role, with search, status filter and the same Suspend / Reactivate / Reset password actions.
 
+## Analytics (BON-01, bonus)
+
+`/admin/analytics` reads `GET /api/admin/analytics?from&to&type&page` (backend from M1). It shows
+paid bookings, gross revenue, refunds and net revenue per airline and hotel, ten per page, highest
+net revenue first. Amounts are cents in the API and are shown with `formatMoneyMinorUnits` and the
+row's currency.
+
+- The period is the confirmation date in UTC. Without dates in the URL it shows the last 30 days.
+  A "from" after "to", or more than 366 days, is explained without a request.
+- An optional type filter shows only airlines or only hotels. Dates, type and page live in the URL.
+- There is no grand total: a booking with two airlines counts for each airline, so counts do not
+  add up. A short "How these figures are calculated" note says this in plain words.
+- Empty period, past-the-end page, invalid period (400) and the backend's 503 for inconsistent
+  financial records (its message is shown, no partial table) are covered.
+
 ## Landing route
 
 `roleWorkspaces.ADMIN` in `frontend/src/config/routes.ts` (Malak's file) still points to
