@@ -30,7 +30,7 @@ denied; another traveler's booking is Not found (ACC-11).
 | Hicham, checkout | Links to `/checkout/flight/{flightBookingId}` and `/checkout/flight-change/{flightBookingChangeId}`. After payment send the traveler to `/bookings/flights/{id}/ticket` or the change page | Links ready; route pending |
 | Hicham, refund status | `refund-status.tsx` shows the booking's own refund until `PaymentRefundStatus` exists | Pending |
 | Osama, Hicham | `BookingStepper`, `HoldTimer`, `BookingStatusBadge`, `BookingLifecycle` from `@/components/booking` | Ready, examples at `/dev/ui/booking` |
-| Osama, hub | Hotel summary below the flight groups on `/bookings` | Pending |
+| Osama, hub | `<HotelBookingsSummary />` from `@/features/hotel-bookings/summary` below the flight groups on `/bookings`, after the session and role checks | Mounted; needs #176 on `develop` |
 | Malak | `BookingEmailGate` around hold, payment and change actions (issue #127) | Integrated |
 
 **Why seats are saved by the booking page:** `PUT /flight-bookings/:id/seats` replaces the
