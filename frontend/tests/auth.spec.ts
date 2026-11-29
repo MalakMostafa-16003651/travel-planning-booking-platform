@@ -291,3 +291,38 @@ test('proxy preserves backend CSRF rejection and validation errors', async ({ re
   expect(body.errors.email).toBeInstanceOf(Array);
   expect(body.errors.password).toBeInstanceOf(Array);
 });
+
+test('the proxy protects a hotel hold draft when a different traveler signs in', async ({ page, context }) => {
+  await page.goto('/login');
+  await signIn(page, 'traveler');
+  await expect(page).toHaveURL('/workspace/traveler');
+  const original = await currentIdentity(page);
+  expect(original.status).toBe(200);
+
+  const secondTab = await context.newPage();
+  await secondTab.goto('/login');
+  await signIn(secondTab, 'profile-edit');
+  await expect(secondTab).toHaveURL('/workspace/traveler');
+  const current = await currentIdentity(page);
+  expect(current.status).toBe(200);
+  expect(current.body.userId).not.toBe(original.body.userId);
+
+  const results = await page.evaluate(async ({ originalUserId, currentUserId }) => {
+    const requestHold = (expectedUserId: string) => fetch('/api/hotel-bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Expected-User-Id': expectedUserId },
+      body: '{}',
+    });
+    const staleDraft = await requestHold(originalUserId);
+    const currentDraft = await requestHold(currentUserId);
+    return {
+      staleStatus: staleDraft.status,
+      staleMessage: (await staleDraft.json()).message,
+      currentStatus: currentDraft.status,
+    };
+  }, { originalUserId: original.body.userId, currentUserId: current.body.userId });
+
+  expect(results.staleStatus).toBe(409);
+  expect(results.staleMessage).toContain('Your account changed');
+  expect(results.currentStatus).toBe(400);
+});

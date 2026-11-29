@@ -176,6 +176,20 @@ Fixed the two flight-change departure guards from issue #143 with three regressi
 and, on a second branch, joined the booking pages with the merged flight search and added
 browser tests. Details: docs/work-logs/16002979.md sections 5 and 6.
 ================================================
+Date: 2026-11-28
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-25, FLT-26, PAY-03, GEN-05
+
+Prompt:
+okay whats left for me ... Yes, do both ... and remind gamila about the seat selector in issues
+
+How the output was used:
+Booking pages now use Hicham's PaymentRefundStatus and Arwa's shared Pagination; a
+cancelled booking keeps its own refund total, which covers two Stripe refunds after a paid
+change. Resolved issues were closed and Gamila was reminded on #131. Details:
+docs/work-logs/16002979.md section 7.
+================================================
 Date: 2026-11-20
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -578,6 +592,30 @@ and when the session changes the guard hides the inbox and refreshes the server 
 file is untouched so the stacked #155 still merges cleanly. A two-traveler browser check reproduced
 the problem on the old code and passed on the new code, including switching back and sign-out.
 typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-16, HTL-18, ACC-10
+
+Prompt summary:
+Check my new account and local setup first, read the M2 docs, the optimized split,
+the team contracts and my real hotel-booking backend, then build my first M2 page:
+/bookings/hotels/new from Lama's room selection, with guests per room, the price
+summary and one hold for all rooms before Hicham's checkout. Only use shared code
+that is merged, keep the pull request a draft, make small commits and test against
+a disposable local database, never Atlas.
+
+How the output was used:
+Added the hotel-bookings feature folder and the thin /bookings/hotels/new route. It
+checks Lama's selection, reads the hotel and the chosen rooms fresh, assigns adults
+and children (0-17) per room with inline capacity and adult errors, shows nights x
+price per room in cents through Hicham's helper, and sends one POST /api/hotel-bookings
+inside Malak's BookingEmailGate, then opens /checkout/hotel/{id}. A 409 says nothing
+was held and links back to the hotel; guests sign in and return. Added a disposable
+test backend and eight Chrome checks, all passing; typecheck and both builds pass.
+The full backend suite had 18 ECONNRESET failures in its in-process HTTP client on
+this PC with unchanged backend code; recorded in my work log.
 ================================================
 
 Date: 2026-11-28
@@ -610,6 +648,52 @@ How the output was used:
 Merged develop into the itinerary branch, added a two-traveler report test that proves Arwa's #173 fix
 (fails without it, passes with it), and prepared the FavoriteButton mount for public trips against
 Osama's #181. Details: docs/work-logs/16001313.md, last entry of 2026-11-28.
+
+Date: 2026-11-29
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, HTL-18
+
+Prompt summary:
+Review the latest M2 pushes and team handoffs. Check the shared proxy
+contract for Osama's traveler-bound hotel hold.
+
+How the output was used:
+Reused the proxy's expected-user check for hotel hold creation. Added a
+two-traveler regression and checked that the current traveler still receives
+the backend validation response. The production build and three focused
+Chrome checks passed with compiled Nest and disposable MongoDB.
+================================================
+Date: 2026-11-29
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-15 (guests/capacity bug), ACC-15 (#164 review fixes)
+
+Prompt summary:
+Osama (peer-checking #175) reported directly to the student that /hotels/[id] passes the
+whole party size as `guests`, and the backend checks that against EACH room's capacity, so
+a party needing multiple rooms sees none; asked for the peer-check result on #175. Also:
+check whether issue #147 was closed (it was, by the student) and catch up on GitHub state.
+
+How the output was used:
+Confirmed the bug against the actual backend code (hotels.service.ts's getAvailableRooms:
+filter.capacity = { $gte: query.guests }) and reproduced it live (created a hotel with two
+2-person rooms, guests=4 returned availableRooms: []). Fixed by no longer sending `guests`
+to GET /api/hotels/:id at all - party size stays a local prefill, never a room filter -
+since HTL-15's room list is meant to be combined across several rooms via RoomSelector, not
+satisfied by one room alone. Verified the fix the same way. PR #183.
+Read Osama's actual selection.ts/server.ts/allocation.ts from his branch (GitHub API,
+read-only) to do the peer check properly rather than just replying about the bug: his own
+loadSelectedRooms() already omits `guests` from the rooms/available call with a comment
+explaining why, so his code was never affected; his hotelHref() round-trip back to
+/hotels/:id is safe once #183 lands. Posted the full peer-check result on #175.
+Separately, went back to #164 (HotelCreateForm) and addressed Malak's still-open review:
+field-level errors (matching register-form.tsx's established pattern) and accessible
+amenity-input labels, verified in the browser; merged latest develop (60 commits ahead)
+first, resolving one AI_PROMPTS.txt conflict.
+`npm run typecheck`/`build` pass clean on both PRs against the much-larger merged app
+(notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
+last check). No test/debug files or credentials committed.
 ================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
