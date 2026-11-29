@@ -782,3 +782,16 @@ locally with Chrome against the fixture. The first runs failed on two wrong labe
 itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
 5 passed.
 ================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-09, GEN-10, ACC-11 (itinerary side of Arwa's /admin/reports and /admin/content)
+
+Prompt:
+here is arwas handoff (Person 2 M2 handoff PDF), then: ok
+
+How the output was used:
+Confirmed the two-traveler report check was already done, and added a browser test for the
+report -> admin preview -> hide/unhide -> private path against Arwa's #157 (passes, itinerary
+suite 18/18, her admin specs 9/9). Answered on #157. Details: docs/work-logs/16001313.md.
