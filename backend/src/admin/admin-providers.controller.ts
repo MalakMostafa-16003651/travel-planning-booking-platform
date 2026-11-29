@@ -1,4 +1,4 @@
-import { Controller, HttpCode, Param, Patch, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AuthenticatedRequest, AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -6,6 +6,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ApiErrorDto } from '../common/dto/api-error.dto';
 import { UserRole } from '../common/enums/user-role.enum';
 import { AdminProvidersService } from './admin-providers.service';
+import { ListProvidersQueryDto } from './dto/list-providers-query.dto';
+import { ProviderPageDto } from './dto/provider-list-response.dto';
 import { ProviderParamsDto } from './dto/provider-params.dto';
 import { ProviderStatusDto } from './dto/provider-status-response.dto';
 
@@ -21,6 +23,17 @@ import { ProviderStatusDto } from './dto/provider-status-response.dto';
 @Controller('admin/providers')
 export class AdminProvidersController {
   constructor(private readonly providers: AdminProvidersService) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'ACC-13/ACC-15: list airlines or hotels for administrators',
+    description: 'ADMIN only, read-only. type=airline or type=hotel; active and deactivated providers, newest first, 10 per page (GEN-05). Optional search (name, airline code or hotel city) and status (ACTIVE or INACTIVE). providerId is the ID used by POST /api/admin/moderators and by the deactivate/reactivate routes.',
+  })
+  @ApiOkResponse({ type: ProviderPageDto })
+  list(@Query() query: ListProvidersQueryDto): Promise<ProviderPageDto> {
+    return this.providers.list(query);
+  }
 
   @Patch(':type/:id/deactivate')
   @HttpCode(200)
