@@ -40,6 +40,15 @@ server's message and the time in the viewer's time zone. After a change the page
 server and the bell updates. Empty, all-caught-up, past-the-end and load-error states are
 covered.
 
+## Account switch
+
+`app/notifications/layout.tsx` reads the session on the server and wraps the inbox in
+`InboxOwnerGuard` with that `userId`. If the browser's session changes to another account (for
+example a sign-in in a second tab, noticed when this tab regains focus), the guard hides the previous
+inbox and its Mark buttons at once, shows "Loading your notifications…" and re-renders the page on
+the server with the new cookies. A sign-out re-renders too, which sends the visitor to sign in. The
+page file itself is unchanged.
+
 ## Deep links
 
 `NotificationDto` has no target ID or link (`notificationId`, `type`, `message`, `isRead`,
@@ -48,6 +57,12 @@ are not clickable. If an event owner adds a target field to the backend, the inb
 after that change is agreed.
 
 ## Checked
+
+Inbox account switch (review on #154): traveler A opened the inbox, traveler B signed in and
+the tab regained focus: A's notices and buttons disappeared at once, then only B's notice showed;
+switching back showed A's inbox; signing out went to /login. The previous code kept A's notices and
+buttons on screen for B.
+
 
 Account switch (review on #154): signed in with 4 unread, switched to an account whose count
 request fails: the badge cleared while the request was pending and stayed clear after it failed;
