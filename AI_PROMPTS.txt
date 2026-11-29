@@ -717,3 +717,17 @@ first, resolving one AI_PROMPTS.txt conflict.
 (notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
 last check). No test/debug files or credentials committed.
 ================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-27, ITN-05/07 (editor state), GEN-16 (back recovery)
+
+Prompt:
+start doing what is remaining
+
+How the output was used:
+A new View booking -> Back browser step found that the itinerary editor restored its first-rendered copy
+after Back. Fixed with router.refresh() after each saved change (checked against the Next 16 docs in
+node_modules), and extended the ITN-27 test. It fails without the fix and the suite passes 17/17 with it.
+Details: docs/work-logs/16001313.md.
