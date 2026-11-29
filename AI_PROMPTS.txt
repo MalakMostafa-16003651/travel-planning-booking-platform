@@ -630,3 +630,18 @@ dialog; 409 asks the admin to reload. Wrote docs/m2/ADMIN.md. Checked in Chromiu
 data at 360, 768, 1024 and 1440 px; a stretched menu on short pages was found and fixed.
 typecheck and build pass.
 ================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-07a, ACC-16, GEN-07, GEN-01
+
+Prompt summary:
+Write the real-backend browser proof the team leader asked for on #155, using the repository's
+disposable Nest/Mongo fixture and its seeded administrator.
+
+How the output was used:
+Added frontend/tests/admin-accounts.spec.ts (3 Playwright tests, each registering its own traveler):
+temporary password set in /admin/accounts then the forced change at sign-in; suspend, refused
+sign-in, reactivate, with audit entries and inbox notifications; and the admin-only guard. I ran it
+locally with Chrome against the fixture: 3 passed.
+================================================
