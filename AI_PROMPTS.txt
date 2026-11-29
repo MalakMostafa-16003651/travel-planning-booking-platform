@@ -626,3 +626,34 @@ two-traveler regression and checked that the current traveler still receives
 the backend validation response. The production build and three focused
 Chrome checks passed with compiled Nest and disposable MongoDB.
 ================================================
+Date: 2026-11-29
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-15 (guests/capacity bug), ACC-15 (#164 review fixes)
+
+Prompt summary:
+Osama (peer-checking #175) reported directly to the student that /hotels/[id] passes the
+whole party size as `guests`, and the backend checks that against EACH room's capacity, so
+a party needing multiple rooms sees none; asked for the peer-check result on #175. Also:
+check whether issue #147 was closed (it was, by the student) and catch up on GitHub state.
+
+How the output was used:
+Confirmed the bug against the actual backend code (hotels.service.ts's getAvailableRooms:
+filter.capacity = { $gte: query.guests }) and reproduced it live (created a hotel with two
+2-person rooms, guests=4 returned availableRooms: []). Fixed by no longer sending `guests`
+to GET /api/hotels/:id at all - party size stays a local prefill, never a room filter -
+since HTL-15's room list is meant to be combined across several rooms via RoomSelector, not
+satisfied by one room alone. Verified the fix the same way. PR #183.
+Read Osama's actual selection.ts/server.ts/allocation.ts from his branch (GitHub API,
+read-only) to do the peer check properly rather than just replying about the bug: his own
+loadSelectedRooms() already omits `guests` from the rooms/available call with a comment
+explaining why, so his code was never affected; his hotelHref() round-trip back to
+/hotels/:id is safe once #183 lands. Posted the full peer-check result on #175.
+Separately, went back to #164 (HotelCreateForm) and addressed Malak's still-open review:
+field-level errors (matching register-form.tsx's established pattern) and accessible
+amenity-input labels, verified in the browser; merged latest develop (60 commits ahead)
+first, resolving one AI_PROMPTS.txt conflict.
+`npm run typecheck`/`build` pass clean on both PRs against the much-larger merged app
+(notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
+last check). No test/debug files or credentials committed.
+================================================
