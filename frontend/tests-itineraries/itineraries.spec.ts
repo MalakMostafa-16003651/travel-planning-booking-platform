@@ -731,6 +731,25 @@ test('GEN-09: a guest signs in to report and returns; another account signing in
   await context.close();
 });
 
+test('the editor is rendered with country names (no code flash) and Clone keeps its own width at 768 px', async ({ page, browser }) => {
+  await newTraveler(page, 'Polish Author');
+  const id = await seedTrip(page, 'Polished Cairo', ['EG'], ['Cairo'], 'PUBLIC');
+  // The server-rendered editor HTML already names the country, before any client catalog request.
+  const html = await (await page.request.get(`/itineraries/${id}/edit`)).text();
+  expect(html).toContain('Egypt');
+  expect(html).not.toMatch(/>EG<!-- -->/);
+
+  const context = await browser.newContext({ viewport: { width: 768, height: 900 } });
+  const reader = await context.newPage();
+  await newTraveler(reader, 'Polish Reader');
+  await reader.goto(`/explore/itineraries/${id}`);
+  const clone = reader.getByRole('button', { name: 'Clone to my itineraries' });
+  await expect(clone).toBeVisible();
+  const width = (await clone.boundingBox())!.width;
+  expect(width, 'Clone button width at 768 px').toBeLessThan(260);
+  await context.close();
+});
+
 test('GEN-05: the shared Pagination pages the own-itinerary list by URL', async ({ page }) => {
   await newTraveler(page, 'Many Trips');
   for (let index = 1; index <= 11; index += 1) await seedTrip(page, `Paged trip ${String(index).padStart(2, '0')}`, ['EG'], ['Cairo'], 'PRIVATE');

@@ -4,7 +4,7 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { loginHref } from '@/config/routes';
 import { getServerSession } from '@/lib/api/server-session';
 import { ItineraryEditor } from '@/features/itineraries/itinerary-editor';
-import { loadItinerary } from '@/features/itineraries/server';
+import { loadCountryNames, loadItinerary } from '@/features/itineraries/server';
 
 // Rendering: dynamic SSR shell with the owner's current itinerary, then a Client Component
 // editor for the interactive mutations. Never cached; only the owner may edit (ACC-11).
@@ -18,7 +18,7 @@ export default async function EditItineraryPage({ params, searchParams }: { para
   const here = `/itineraries/${encodeURIComponent(id)}/edit`;
   const viewer = await getServerSession().catch(() => null);
   if (!viewer) redirect(loginHref(here));
-  const result = await loadItinerary(id);
+  const [result, countryNames] = await Promise.all([loadItinerary(id), loadCountryNames()]);
   if (result.kind === 'unauthenticated') redirect(loginHref(here));
   if (result.kind === 'not-found' || result.kind === 'forbidden') notFound();
   if (result.kind === 'error') {
@@ -26,5 +26,5 @@ export default async function EditItineraryPage({ params, searchParams }: { para
   }
   // A public itinerary is readable by others, but only its owner may edit it.
   if (result.data.userId !== viewer.userId) notFound();
-  return <ItineraryEditor initial={result.data} notice={notice} />;
+  return <ItineraryEditor initial={result.data} notice={notice} initialCountryNames={countryNames} />;
 }
