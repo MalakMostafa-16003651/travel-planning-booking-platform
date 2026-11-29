@@ -95,6 +95,16 @@ not exist yet.
 - Below the form, existing airline or hotel moderators (tabs) come from the accounts list filtered by
   role, with search, status filter and the same Suspend / Reactivate / Reset password actions.
 
+## Account switch
+
+`app/admin/layout.tsx` reads the session on the server and wraps every admin page in
+`AdminOwnerGuard` with that `userId` (the same pattern as the notifications inbox). If the browser's
+session changes to another account, for example a sign-in in a second tab that this tab notices when
+it regains focus, the loaded page, its data, its action buttons and any open dialog are hidden at
+once ("Checking your access…") and the page is rendered again on the server with the new cookies:
+a traveler sees "Access denied", another admin sees their own view, and a signed-out visitor is
+sent to sign in. The backend's role check stays the real protection.
+
 ## Landing route
 
 `roleWorkspaces.ADMIN` in `frontend/src/config/routes.ts` (Malak's file) still points to
