@@ -732,3 +732,53 @@ How the output was used:
 Kept the Clone button at its natural width and passed server-rendered country names to the editor.
 Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
 docs/work-logs/16001313.md.
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-16, ACC-07a, ACC-14
+
+Prompt summary:
+Build the /admin landing page and the account actions on the accounts list, using only the
+existing backend endpoints and rules.
+
+How the output was used:
+Added /admin (cards and a menu that only lists built sections) and an Actions column on
+/admin/accounts: Suspend and Reactivate with an optional 3-500 character audit reason, and
+Reset password with a temporary password checked against the shared password rule. No actions
+for administrators; deactivated accounts can only get a temporary password. A shared admin
+ActionDialog confirms each action, blocks double submission and keeps server errors in the
+dialog; 409 asks the admin to reload. Wrote docs/m2/ADMIN.md. Checked in Chromium with sample
+data at 360, 768, 1024 and 1440 px; a stretched menu on short pages was found and fixed.
+typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-07a, ACC-16, GEN-07, GEN-01
+
+Prompt summary:
+Write the real-backend browser proof the team leader asked for on #155, using the repository's
+disposable Nest/Mongo fixture and its seeded administrator.
+
+How the output was used:
+Added frontend/tests/admin-accounts.spec.ts (3 Playwright tests, each registering its own traveler):
+temporary password set in /admin/accounts then the forced change at sign-in; suspend, refused
+sign-in, reactivate, with audit entries and inbox notifications; and the admin-only guard. I ran it
+locally with Chrome against the fixture: 3 passed.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-14, ACC-16, ACC-10
+
+Prompt summary:
+Fix the team leader's blocker on #155: after a traveler signed in from a second tab, an already
+loaded /admin/accounts page and its actions stayed visible in the first tab.
+
+How the output was used:
+Added app/admin/layout.tsx and AdminOwnerGuard (the same pattern as the notifications inbox): when
+the signed-in account changes, every admin page hides its data, buttons and open dialogs and is
+rendered again on the server for the new account. Added a two-account regression to
+frontend/tests/admin-accounts.spec.ts (admin -> traveler -> admin -> signed out). I reproduced the
+problem on the previous code with sample data before checking the fix.
+================================================
