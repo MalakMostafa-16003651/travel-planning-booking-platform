@@ -40,9 +40,10 @@ export function CloneButton({ itineraryId, returnTo }: { itineraryId: string; re
   }
 
   return (
-    <div className="grid gap-2">
+    // justify-items-start keeps the button its own width; the hint wraps under it instead of stretching it.
+    <div className="grid justify-items-start gap-2">
       <Button onClick={clone} disabled={pending}>{pending ? 'Cloning…' : 'Clone to my itineraries'}</Button>
-      <p className="m-0 text-xs text-muted">Creates your own private copy with days, activities and budgets.</p>
+      <p className="m-0 max-w-xs text-xs text-muted">Creates your own private copy with days, activities and budgets.</p>
       {error && <ErrorAlert message={error} />}
     </div>
   );

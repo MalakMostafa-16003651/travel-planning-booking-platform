@@ -695,6 +695,43 @@ first, resolving one AI_PROMPTS.txt conflict.
 (notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
 last check). No test/debug files or credentials committed.
 ================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-27, ITN-05/07 (editor state), GEN-16 (back recovery)
+
+Prompt:
+start doing what is remaining
+
+How the output was used:
+A new View booking -> Back browser step found that the itinerary editor restored its first-rendered copy
+after Back. Fixed with router.refresh() after each saved change (checked against the Next 16 docs in
+node_modules), and extended the ITN-27 test. It fails without the fix and the suite passes 17/17 with it.
+Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-25, ITN-27, ITN-28, BON-02, GEN-09, GEN-14/16 (verification only)
+
+Prompt:
+you do the checks / yes please
+
+How the output was used:
+Ran the checks I had listed for the student, on develop combined with the pending Person 7 branches:
+paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
+screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
+in a separate PR. Details: docs/work-logs/16001313.md.
+Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
+
+Prompt:
+yes please (fix the two cosmetic issues from the checks in a separate PR)
+
+How the output was used:
+Kept the Clone button at its natural width and passed server-rendered country names to the editor.
+Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
+docs/work-logs/16001313.md.
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
