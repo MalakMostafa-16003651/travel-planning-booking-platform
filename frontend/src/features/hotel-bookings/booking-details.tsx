@@ -101,7 +101,9 @@ export function BookingDetails({ booking, serverNow }: { booking: HotelBooking; 
             <StatusSummary booking={booking} status={status} rebook={rebook} serverNow={serverNow} />
             {(booking.paymentId || booking.refundId) && (
               <div className="grid gap-2 border-t border-border pt-4">
-                <h2 className="m-0 text-base">Payment and refund</h2>
+                {/* Hicham's component shows its own visible "Payment"/"Refund" (h3) headings; this h2 is for
+                    screen readers only, so the outline stays in order without a duplicate visible heading. */}
+                <h2 className="sr-only">Payment and refund</h2>
                 <PaymentRefundStatus paymentId={booking.paymentId} refundId={booking.refundId} currency={booking.currency} />
               </div>
             )}
