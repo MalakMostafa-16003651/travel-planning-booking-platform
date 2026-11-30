@@ -553,6 +553,18 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   await expect(form.getByLabel('Itinerary day').locator('option')).toHaveText([/^Day 1 ·/]);
   await form.getByRole('button', { name: 'Link booking' }).click();
   await expect(grandTotal(page)).toHaveText('$330.00');
+  // View booking opens Ismail's detail for this booking; Back shows the saved links, not the page as first
+  // rendered (Next's client cache would otherwise restore "No bookings linked yet" next to a $330 budget).
+  const flightRow = linked.getByRole('listitem').filter({ hasText: 'MS777' });
+  await expect(flightRow.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/flights/${trip.flightBookingId}`);
+  await flightRow.getByRole('link', { name: 'View booking' }).click();
+  await expect(page).toHaveURL(new RegExp(`/bookings/flights/${trip.flightBookingId}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/itineraries/${id}/edit$`));
+  await expect(linked.getByRole('listitem')).toHaveCount(2);
+  await expect(linked.getByText('No bookings linked yet', { exact: false })).toHaveCount(0);
+  await expect(grandTotal(page)).toHaveText('$330.00');
   // Already-linked bookings are not offered twice.
   await linked.getByRole('button', { name: 'Link a booking' }).click();
   await expect(form.getByText(/Already linked/).first()).toBeVisible();
@@ -728,6 +740,25 @@ test('GEN-09: a guest signs in to report and returns; another account signing in
   await first.getByRole('dialog', { name: 'Report this itinerary' }).getByLabel('Reason').fill('Sent by the second traveler.');
   await first.getByRole('dialog', { name: 'Report this itinerary' }).getByRole('button', { name: 'Send report' }).click();
   await expect(first.getByRole('main').getByText('Reported. Thank you.')).toBeVisible();
+  await context.close();
+});
+
+test('the editor is rendered with country names (no code flash) and Clone keeps its own width at 768 px', async ({ page, browser }) => {
+  await newTraveler(page, 'Polish Author');
+  const id = await seedTrip(page, 'Polished Cairo', ['EG'], ['Cairo'], 'PUBLIC');
+  // The server-rendered editor HTML already names the country, before any client catalog request.
+  const html = await (await page.request.get(`/itineraries/${id}/edit`)).text();
+  expect(html).toContain('Egypt');
+  expect(html).not.toMatch(/>EG<!-- -->/);
+
+  const context = await browser.newContext({ viewport: { width: 768, height: 900 } });
+  const reader = await context.newPage();
+  await newTraveler(reader, 'Polish Reader');
+  await reader.goto(`/explore/itineraries/${id}`);
+  const clone = reader.getByRole('button', { name: 'Clone to my itineraries' });
+  await expect(clone).toBeVisible();
+  const width = (await clone.boundingBox())!.width;
+  expect(width, 'Clone button width at 768 px').toBeLessThan(260);
   await context.close();
 });
 
