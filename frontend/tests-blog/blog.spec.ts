@@ -496,6 +496,64 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
     await expect(attached).toHaveCount(0);
     await guest.context.close();
   });
+
+  test('detach an itinerary, and a trip that turns private before saving is refused with a clear message', async ({ page, browser }) => {
+    const author = await newUser(page);
+    const trip = unique('Changing trip ');
+    const { itineraryId } = await fixture<{ itineraryId: string }>('itinerary', { author: author.userId, title: trip });
+    const [postId] = await seedPosts(author.userId, { title: unique('Detach post ') });
+    const picker = main(page).getByRole('group', { name: 'Attach an itinerary (optional)' });
+    const save = main(page).getByRole('button', { name: 'Save changes' });
+    const saved = main(page).getByRole('status').filter({ hasText: 'Your changes are published.' });
+    const guest = await otherPerson(browser);
+    const attached = guest.page.locator('#main-content').getByRole('complementary', { name: 'Attached itinerary' });
+
+    await page.goto(`/blog/${postId}/edit`);
+    await picker.getByRole('radio', { name: new RegExp(trip) }).check();
+    await save.click();
+    await expect(saved).toBeVisible();
+    await guest.page.goto(`/blog/${postId}`);
+    await expect(attached.getByRole('link', { name: trip })).toBeVisible();
+
+    // Detach: "No itinerary" sends itineraryId: null and the preview is gone.
+    await picker.getByRole('radio', { name: 'No itinerary' }).check();
+    await save.click();
+    await expect(saved).toBeVisible();
+    await guest.page.reload();
+    await expect(guest.page.locator('#main-content').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(attached).toHaveCount(0);
+
+    // The trip turns private after the editor loaded: the backend's 400 shows on the picker, nothing is attached,
+    // and the picker re-reads its page so the trip can no longer be chosen.
+    await picker.getByRole('radio', { name: new RegExp(trip) }).check();
+    expect((await api(page, 'PATCH', `/itineraries/${itineraryId}`, { visibility: 'PRIVATE' })).status).toBe(200);
+    await save.click();
+    await expect(picker.getByRole('alert')).toHaveText('Attach one of your own public itineraries');
+    await expect(picker.getByRole('radio', { name: new RegExp(trip) })).toBeDisabled();
+    await guest.page.reload();
+    await expect(guest.page.locator('#main-content').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(attached).toHaveCount(0);
+    await guest.context.close();
+  });
+
+  test('a trip picked on another page keeps its name before saving', async ({ page }) => {
+    const author = await newUser(page);
+    for (let index = 1; index <= 11; index += 1) await fixture('itinerary', { author: author.userId, title: `Paged trip ${index}` });
+    const [postId] = await seedPosts(author.userId, { title: unique('Paged post ') });
+    await page.goto(`/blog/${postId}/edit`);
+    const picker = main(page).getByRole('group', { name: 'Attach an itinerary (optional)' });
+    await expect(picker.getByText('Page 1 of 2')).toBeVisible();
+    await picker.getByRole('button', { name: 'Next' }).click();
+    await expect(picker.getByText('Page 2 of 2')).toBeVisible();
+    const choice = picker.getByRole('radio', { name: /Paged trip/ }).first();
+    const name = (await choice.locator('xpath=..').innerText()).split('\n')[0].trim();
+    await choice.check();
+    await picker.getByRole('button', { name: 'Previous' }).click();
+    await expect(picker.getByText('Page 1 of 2')).toBeVisible();
+    // Kiki's "current choice" row names the unsaved pick instead of a generic label.
+    await expect(picker.getByText('Current choice, on another page', { exact: false })).toBeVisible();
+    await expect(picker.getByText(name, { exact: true })).toBeVisible();
+  });
 });
 
 test.describe('GEN-09: reporting posts and comments (Arwa\'s ReportAction)', () => {

@@ -13,7 +13,7 @@ import { MediaUploader, type MediaItem } from '@/features/media/media-uploader';
 import { ApiError, apiClient, uploadFile } from '@/lib/api/client';
 import { useDropQueryParam } from './flash-notice';
 import { postHref } from './format';
-import { BLOG_LIMITS, type Post, type PostStatus } from './types';
+import { BLOG_LIMITS, type ItinerarySummary, type Post, type PostStatus } from './types';
 
 type Errors = Partial<Record<'title' | 'content' | 'tags' | 'itineraryId' | 'form', string>>;
 
@@ -57,6 +57,8 @@ export function PostEditor({ post, notice }: { post?: Post; notice?: string }) {
   const [tags, setTags] = useState<string[]>(post?.tags ?? []);
   const [tagInput, setTagInput] = useState('');
   const [itineraryId, setItineraryId] = useState(post?.itinerary?.itineraryId ?? '');
+  // The summary of the current choice, so the picker can still name it when it is on another page.
+  const [chosenItinerary, setChosenItinerary] = useState<ItinerarySummary | null>(post?.itinerary ?? null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState<PostStatus | null>(null);
   const [message, setMessage] = useState(notice ?? '');
@@ -113,6 +115,7 @@ export function PostEditor({ post, notice }: { post?: Post; notice?: string }) {
       }
       setSaved(result);
       setItineraryId(result.itinerary?.itineraryId ?? '');
+      setChosenItinerary(result.itinerary);
       setMessage(result.status === 'PUBLISHED' ? 'Your changes are published.' : 'Saved as a draft. Only you can see it.');
       router.refresh();
     } catch (cause) {
@@ -210,9 +213,13 @@ export function PostEditor({ post, notice }: { post?: Post; notice?: string }) {
       {/* BLG-13 (bonus): Kiki's shared picker lists the author's own itineraries; only public ones can be chosen. */}
       <ItineraryPicker
         value={itineraryId || null}
-        selected={saved?.itinerary ?? null}
+        selected={chosenItinerary}
         error={errors.itineraryId}
-        onChange={next => { setItineraryId(next ?? ''); setErrors(current => ({ ...current, itineraryId: undefined })); }}
+        onChange={(next, summary) => {
+          setItineraryId(next ?? '');
+          setChosenItinerary(summary);
+          setErrors(current => ({ ...current, itineraryId: undefined }));
+        }}
         disabled={busy}
       />
 

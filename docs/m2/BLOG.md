@@ -112,7 +112,7 @@ every journey runs through the browser, the Next proxy and the real API. If mong
 download MongoDB, set `MONGOMS_SYSTEM_BINARY` to a local `mongod`. If Playwright's browser download is
 unavailable, set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium (or `PLAYWRIGHT_CHANNEL=chrome`).
 
-Covered (20 tests): guest browsing with tag filter and pages of ten, clickable tags; keyword search by title,
+Covered (22 tests): guest browsing with tag filter and pages of ten, clickable tags; keyword search by title,
 tag and author name with interaction ordering and "No results"; guest like/comment/write sent to sign in and
 returned; draft only in My posts and not in search or its tag page, publish puts it in both;
 pasted tag list split; `?saved=` removed after showing; field errors; 6th tag and 31-character tag refused,
@@ -121,7 +121,7 @@ write; delete with confirmation and cancel; deleting the only post on page 2 ret
 `?deleted=` is removed after showing; like once (409 on a second like, and a like from another tab re-reads
 the count) and unlike; comments in order, 501 characters refused, edit and delete own, and edit/delete of a
 comment deleted in another tab; comment pages of ten; PNG upload, display and removal; a GIF refused by the
-uploader in the browser and a fake PNG refused by the server with its own message; attach a public itinerary with the shared picker (private ones disabled, saved choice still checked after a reload); reporting a post and a comment (author sees no report button on their own post, guest sent to sign in and back); author page with posts and public itineraries
+uploader in the browser and a fake PNG refused by the server with its own message; attach a public itinerary with the shared picker (private ones disabled, saved choice still checked after a reload, an unsaved pick on another page keeps its name); detaching; a trip turned private before saving refused with the backend's message on the picker; reporting a post and a comment (author sees no report button on their own post, guest sent to sign in and back); author page with posts and public itineraries
 only; hidden post only for its author, "Deleted user" comments, deactivated author's page and post gone; `/blog` and a tag page drop a post on the next request after hiding and after deactivating;
 no sideways scroll at 360, 768, 1024 and 1440 px on the list, post, author page and My posts, with a
 90-character unbroken title, a 300-character unbroken word in the body, a 400-character unbroken comment and
