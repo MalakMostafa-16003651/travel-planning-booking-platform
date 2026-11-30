@@ -120,7 +120,7 @@ function StatusSummary({ booking, status, rebook, serverNow }: { booking: HotelB
     return (
       <div className="grid gap-3">
         <p className="m-0 font-semibold text-ink">Your hold ended</p>
-        <p className="m-0 text-sm text-muted">Payment did not arrive within 10 minutes, so every room was released and nothing was charged.</p>
+        <p className="m-0 text-sm text-muted">Payment did not arrive within 10 minutes, so every room was released. If a payment went through at the last moment, it is refunded in full automatically.</p>
         <LinkButton href={rebook}>Choose rooms again</LinkButton>
       </div>
     );
