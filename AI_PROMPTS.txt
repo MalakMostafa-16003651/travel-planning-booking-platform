@@ -723,3 +723,12 @@ Ran the checks I had listed for the student, on develop combined with the pendin
 paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
 screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
 in a separate PR. Details: docs/work-logs/16001313.md.
+Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
+
+Prompt:
+yes please (fix the two cosmetic issues from the checks in a separate PR)
+
+How the output was used:
+Kept the Clone button at its natural width and passed server-rendered country names to the editor.
+Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
+docs/work-logs/16001313.md.

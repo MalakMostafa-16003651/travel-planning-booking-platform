@@ -40,7 +40,7 @@ function describe(error: unknown): { message: string; conflict: boolean } {
  * ITN-01/05/07/08/09/20 owner editor. The server is the only source of day numbers, dates
  * and city groups: each mutation response replaces local state, so nothing is recomputed here.
  */
-export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notice?: string }) {
+export function ItineraryEditor({ initial, notice, initialCountryNames = {} }: { initial: Itinerary; notice?: string; initialCountryNames?: Record<string, string> }) {
   const router = useRouter();
   const { cities, countries, error: catalogError } = useDestinations();
   const [itinerary, setItinerary] = useState(initial);
@@ -52,7 +52,8 @@ export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notic
   const cityIdOf = (name: string, countryCode?: string) => cities.find(city => city.name === name && (!countryCode || city.countryCode === countryCode))?.cityId;
   const running = useRef(false);
   const busy = state.kind === 'saving';
-  const countryNames = Object.fromEntries(countries.map(country => [country.code, country.name]));
+  // Server-rendered names first (no country-code flash), then the client catalog once it loads.
+  const countryNames: Record<string, string> = { ...initialCountryNames, ...Object.fromEntries(countries.map(country => [country.code, country.name])) };
   const usedCountries = [...new Set(itinerary.days.map(day => day.countryCode).filter((code): code is string => Boolean(code)))];
 
   /**
