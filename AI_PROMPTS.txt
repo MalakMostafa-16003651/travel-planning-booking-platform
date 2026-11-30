@@ -176,6 +176,20 @@ Fixed the two flight-change departure guards from issue #143 with three regressi
 and, on a second branch, joined the booking pages with the merged flight search and added
 browser tests. Details: docs/work-logs/16002979.md sections 5 and 6.
 ================================================
+Date: 2026-11-28
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-25, FLT-26, PAY-03, GEN-05
+
+Prompt:
+okay whats left for me ... Yes, do both ... and remind gamila about the seat selector in issues
+
+How the output was used:
+Booking pages now use Hicham's PaymentRefundStatus and Arwa's shared Pagination; a
+cancelled booking keeps its own refund total, which covers two Stripe refunds after a paid
+change. Resolved issues were closed and Gamila was reminded on #131. Details:
+docs/work-logs/16002979.md section 7.
+================================================
 Date: 2026-11-20
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -578,6 +592,30 @@ and when the session changes the guard hides the inbox and refreshes the server 
 file is untouched so the stacked #155 still merges cleanly. A two-traveler browser check reproduced
 the problem on the old code and passed on the new code, including switching back and sign-out.
 typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-16, HTL-18, ACC-10
+
+Prompt summary:
+Check my new account and local setup first, read the M2 docs, the optimized split,
+the team contracts and my real hotel-booking backend, then build my first M2 page:
+/bookings/hotels/new from Lama's room selection, with guests per room, the price
+summary and one hold for all rooms before Hicham's checkout. Only use shared code
+that is merged, keep the pull request a draft, make small commits and test against
+a disposable local database, never Atlas.
+
+How the output was used:
+Added the hotel-bookings feature folder and the thin /bookings/hotels/new route. It
+checks Lama's selection, reads the hotel and the chosen rooms fresh, assigns adults
+and children (0-17) per room with inline capacity and adult errors, shows nights x
+price per room in cents through Hicham's helper, and sends one POST /api/hotel-bookings
+inside Malak's BookingEmailGate, then opens /checkout/hotel/{id}. A 409 says nothing
+was held and links back to the hotel; guests sign in and return. Added a disposable
+test backend and eight Chrome checks, all passing; typecheck and both builds pass.
+The full backend suite had 18 ECONNRESET failures in its in-process HTTP client on
+this PC with unchanged backend code; recorded in my work log.
 ================================================
 
 Date: 2026-11-28
@@ -630,3 +668,174 @@ How the output was used:
 Merged develop into the itinerary branch, added a two-traveler report test that proves Arwa's #173 fix
 (fails without it, passes with it), and prepared the FavoriteButton mount for public trips against
 Osama's #181. Details: docs/work-logs/16001313.md, last entry of 2026-11-28.
+
+Date: 2026-11-29
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, HTL-18
+
+Prompt summary:
+Review the latest M2 pushes and team handoffs. Check the shared proxy
+contract for Osama's traveler-bound hotel hold.
+
+How the output was used:
+Reused the proxy's expected-user check for hotel hold creation. Added a
+two-traveler regression and checked that the current traveler still receives
+the backend validation response. The production build and three focused
+Chrome checks passed with compiled Nest and disposable MongoDB.
+================================================
+Date: 2026-11-29
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-15 (guests/capacity bug), ACC-15 (#164 review fixes)
+
+Prompt summary:
+Osama (peer-checking #175) reported directly to the student that /hotels/[id] passes the
+whole party size as `guests`, and the backend checks that against EACH room's capacity, so
+a party needing multiple rooms sees none; asked for the peer-check result on #175. Also:
+check whether issue #147 was closed (it was, by the student) and catch up on GitHub state.
+
+How the output was used:
+Confirmed the bug against the actual backend code (hotels.service.ts's getAvailableRooms:
+filter.capacity = { $gte: query.guests }) and reproduced it live (created a hotel with two
+2-person rooms, guests=4 returned availableRooms: []). Fixed by no longer sending `guests`
+to GET /api/hotels/:id at all - party size stays a local prefill, never a room filter -
+since HTL-15's room list is meant to be combined across several rooms via RoomSelector, not
+satisfied by one room alone. Verified the fix the same way. PR #183.
+Read Osama's actual selection.ts/server.ts/allocation.ts from his branch (GitHub API,
+read-only) to do the peer check properly rather than just replying about the bug: his own
+loadSelectedRooms() already omits `guests` from the rooms/available call with a comment
+explaining why, so his code was never affected; his hotelHref() round-trip back to
+/hotels/:id is safe once #183 lands. Posted the full peer-check result on #175.
+Separately, went back to #164 (HotelCreateForm) and addressed Malak's still-open review:
+field-level errors (matching register-form.tsx's established pattern) and accessible
+amenity-input labels, verified in the browser; merged latest develop (60 commits ahead)
+first, resolving one AI_PROMPTS.txt conflict.
+`npm run typecheck`/`build` pass clean on both PRs against the much-larger merged app
+(notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
+last check). No test/debug files or credentials committed.
+================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-27, ITN-05/07 (editor state), GEN-16 (back recovery)
+
+Prompt:
+start doing what is remaining
+
+How the output was used:
+A new View booking -> Back browser step found that the itinerary editor restored its first-rendered copy
+after Back. Fixed with router.refresh() after each saved change (checked against the Next 16 docs in
+node_modules), and extended the ITN-27 test. It fails without the fix and the suite passes 17/17 with it.
+Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-25, ITN-27, ITN-28, BON-02, GEN-09, GEN-14/16 (verification only)
+
+Prompt:
+you do the checks / yes please
+
+How the output was used:
+Ran the checks I had listed for the student, on develop combined with the pending Person 7 branches:
+paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
+screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
+in a separate PR. Details: docs/work-logs/16001313.md.
+Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
+
+Prompt:
+yes please (fix the two cosmetic issues from the checks in a separate PR)
+
+How the output was used:
+Kept the Clone button at its natural width and passed server-rendered country names to the editor.
+Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
+docs/work-logs/16001313.md.
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-16, ACC-07a, ACC-14
+
+Prompt summary:
+Build the /admin landing page and the account actions on the accounts list, using only the
+existing backend endpoints and rules.
+
+How the output was used:
+Added /admin (cards and a menu that only lists built sections) and an Actions column on
+/admin/accounts: Suspend and Reactivate with an optional 3-500 character audit reason, and
+Reset password with a temporary password checked against the shared password rule. No actions
+for administrators; deactivated accounts can only get a temporary password. A shared admin
+ActionDialog confirms each action, blocks double submission and keeps server errors in the
+dialog; 409 asks the admin to reload. Wrote docs/m2/ADMIN.md. Checked in Chromium with sample
+data at 360, 768, 1024 and 1440 px; a stretched menu on short pages was found and fixed.
+typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-07a, ACC-16, GEN-07, GEN-01
+
+Prompt summary:
+Write the real-backend browser proof the team leader asked for on #155, using the repository's
+disposable Nest/Mongo fixture and its seeded administrator.
+
+How the output was used:
+Added frontend/tests/admin-accounts.spec.ts (3 Playwright tests, each registering its own traveler):
+temporary password set in /admin/accounts then the forced change at sign-in; suspend, refused
+sign-in, reactivate, with audit entries and inbox notifications; and the admin-only guard. I ran it
+locally with Chrome against the fixture: 3 passed.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-14, ACC-16, ACC-10
+
+Prompt summary:
+Fix the team leader's blocker on #155: after a traveler signed in from a second tab, an already
+loaded /admin/accounts page and its actions stayed visible in the first tab.
+
+How the output was used:
+Added app/admin/layout.tsx and AdminOwnerGuard (the same pattern as the notifications inbox): when
+the signed-in account changes, every admin page hides its data, buttons and open dialogs and is
+rendered again on the server for the new account. Added a two-account regression to
+frontend/tests/admin-accounts.spec.ts (admin -> traveler -> admin -> signed out). I reproduced the
+problem on the previous code with sample data before checking the fix.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, ACC-13, ACC-15
+
+Prompt summary:
+Continue with the moderator page. When the assistant found that no admin endpoint lists
+airlines and hotels, I chose to ask the team leader first (issue #156) and build the reports
+and content moderation pages meanwhile.
+
+How the output was used:
+Added /admin/reports (open by default, status and type filters in the URL, Dismiss, Hide and
+Delete with confirmations, 409 handling, "Moderate directly" link) and /admin/content (hide,
+unhide or delete any post, comment, review or public itinerary by type and ID, ID checked
+first, click-only actions, delete confirmation, clear 404 message). No content preview links,
+because content owners supply them per the registry. Updated docs/m2/ADMIN.md. Checked in
+Chromium with sample data at 360, 768 and 1440 px; typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, GEN-07
+
+Prompt summary:
+Add the blog post preview link the team leader confirmed for reported posts on #157, and write
+the real-backend browser proof for reports and direct moderation with the disposable fixture.
+
+How the output was used:
+Reported posts now link to /blog/{id} (admins can view hidden posts there); comments and reviews
+still show type and ID, as Osama confirmed for reviews. Added frontend/tests/admin-moderation.spec.ts
+(5 Playwright tests, each creating its own travelers, posts and reports): dismiss one report, hide a
+reported post (all its reports close, only the author and admins see it, unhide from Content),
+delete a reported comment, direct moderation without a report, and the admin-only guard. I ran it
+locally with Chrome against the fixture. The first runs failed on two wrong labels in the test
+itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
+5 passed.
+================================================

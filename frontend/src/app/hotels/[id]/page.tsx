@@ -27,7 +27,7 @@ export default async function HotelDetailPage({
   const checkOut = one(raw.checkOut) ?? "";
   const guests = Math.max(1, Number(one(raw.guests)) || 1);
 
-  const hotel = await getHotelDetail(id, { checkIn: checkIn || undefined, checkOut: checkOut || undefined, guests });
+  const hotel = await getHotelDetail(id, { checkIn: checkIn || undefined, checkOut: checkOut || undefined });
   if (!hotel) notFound();
 
   const hasStay = Boolean(checkIn && checkOut);
