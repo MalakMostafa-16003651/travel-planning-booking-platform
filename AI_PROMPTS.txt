@@ -819,3 +819,18 @@ locally with Chrome against the fixture. The first runs failed on two wrong labe
 itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
 5 passed.
 ================================================
+
+Date: 2026-11-30
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, GEN-15
+
+Prompt summary:
+Switch the administrator's default sign-in destination to the merged admin dashboard.
+
+How the output was used:
+Updated the shared role landing and account menu destination to /admin. Kept
+existing admin workspace bookmarks and explicit return paths. Updated the test
+expectations and team docs. The production build and nine automated Chrome
+checks passed with compiled Nest and disposable MongoDB.
+================================================

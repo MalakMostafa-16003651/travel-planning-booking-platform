@@ -26,11 +26,10 @@ the other owner routes for their respective implementations.
 
 The development-only component gallery belongs to Malak at `/dev/ui`. Do not add
 domain pages or duplicate fetching logic to make navigation appear complete.
-Hotel moderators land on Lama's dashboard at `/moderator/hotel`. Bookmarks to
-`/workspace/hotel` still work, and a valid explicit return path takes precedence
-at sign-in. The other role landing destinations are the shared integration
-shells at `/workspace/traveler` (USER), `/workspace/admin` (ADMIN), and
-`/workspace/airline` (AIRLINE_MODERATOR). Backend guards enforce role access.
+Hotel moderators land on `/moderator/hotel`, and administrators land on `/admin`.
+Valid explicit return paths take precedence, including the `/workspace/hotel` and
+`/workspace/admin` bookmarks. Travelers land on `/workspace/traveler`, and airline
+moderators land on `/workspace/airline`. Backend guards enforce role access.
 
 `/admin/providers` has one page owner: Arwa. Gamila supplies the airline-create
 form/API adapter and Lama supplies the hotel-create form/API adapter; Arwa hosts
