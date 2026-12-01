@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PhotoGallery } from "@/features/hotels/hotel-detail/PhotoGallery";
-import { ReviewsSection } from "@/features/hotels/hotel-detail/ReviewsSection";
 import { RoomSelector } from "@/features/hotels/hotel-detail/RoomSelector";
 import { StayCheckForm } from "@/features/hotels/hotel-detail/StayCheckForm";
 import { getHotelDetail } from "@/features/hotels/hotel-detail/server-fetch";
+import { HotelReviews } from "@/features/review-replies";
 
 // Rendering: dynamic. Profile is mostly public, but availableRooms/reviews are
 // request-specific (stay dates, and a signed-in moderator/admin sees more).
@@ -83,7 +83,7 @@ export default async function HotelDetailPage({
         )}
       </section>
 
-      {hotel.reviews && <ReviewsSection hotelId={hotel.hotelId} initialPage={hotel.reviews} />}
+      <HotelReviews hotelId={hotel.hotelId} />
     </div>
   );
 }
