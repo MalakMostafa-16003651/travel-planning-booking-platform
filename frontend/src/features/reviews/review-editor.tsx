@@ -87,8 +87,8 @@ export function ReviewEditor({ hotelBookingId, ownerId, onSaved, initialReview =
     submitting.current = false;
     if (viewer !== ownerId) { setMode('new'); return; }
     setMode('loading');
-    const controller = new AbortController();
-    apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`, { signal: controller.signal })
+    // Not aborted on re-run: this effect re-runs when `account` changes; the epoch alone drops a stale answer.
+    apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`)
       .then(found => {
         if (epoch.current !== started) return;
         setReview(found);
@@ -97,11 +97,10 @@ export function ReviewEditor({ hotelBookingId, ownerId, onSaved, initialReview =
         setMode('saved');
       })
       .catch(error => {
-        if (epoch.current !== started || controller.signal.aborted) return;
+        if (epoch.current !== started) return;
         if (!(error instanceof ApiError && error.status === 404)) setFailure(friendly(error));
         setMode('new');
       });
-    return () => controller.abort();
   }, [viewer, sessionLoading, account, ownerId, hotelBookingId]);
 
   function startEditing() {
