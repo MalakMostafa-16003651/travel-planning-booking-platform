@@ -2,7 +2,7 @@ import type { UserRole } from '@/types/auth';
 
 export const roleWorkspaces: Record<UserRole, string> = {
   USER: '/workspace/traveler',
-  ADMIN: '/workspace/admin',
+  ADMIN: '/admin',
   AIRLINE_MODERATOR: '/workspace/airline',
   HOTEL_MODERATOR: '/moderator/hotel',
 };
