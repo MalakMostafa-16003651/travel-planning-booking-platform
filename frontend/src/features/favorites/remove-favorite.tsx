@@ -1,14 +1,19 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useSession } from '@/features/auth/session-provider';
 import { ApiError, apiClient } from '@/lib/api/client';
 import { markRemoved } from './favorites-store';
 import type { FavoriteTarget } from './types';
 
 /** Removes one saved reference (DELETE /api/favorites/:favoriteId). The hotel or itinerary itself is never changed. */
-export function RemoveFavorite({ favoriteId, target, name }: { favoriteId: string; target: FavoriteTarget | null; name: string }) {
+export function RemoveFavorite({ favoriteId, target, name, ownerId }: { favoriteId: string; target: FavoriteTarget | null; name: string; ownerId: string }) {
   const router = useRouter();
+  const { user } = useSession();
+  const viewer = useRef(user?.userId);
+  useEffect(() => { viewer.current = user?.userId; }, [user?.userId]);
 
   async function remove() {
     try {
@@ -21,7 +26,9 @@ export function RemoveFavorite({ favoriteId, target, name }: { favoriteId: strin
           : 'It could not be removed. Please try again.');
       }
     }
-    if (target) markRemoved(target);
+    // The list belongs to ownerId: after an account switch the answer is dropped (ViewerBound reloads the page).
+    if (target) markRemoved(ownerId, target);
+    if (viewer.current !== ownerId) return;
     router.refresh();
   }
 
