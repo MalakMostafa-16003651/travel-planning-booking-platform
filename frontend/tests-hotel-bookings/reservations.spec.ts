@@ -240,6 +240,50 @@ test('more than ten reservations use real server pages with the page in the URL 
   await expect(main(page).getByText('Nothing cancelled')).toBeVisible();
 });
 
+test('the reservation page hides the previous traveler\'s booking and a late refund quote when another traveler signs in (two viewers)', async ({ page, context }) => {
+  const hotel = await fixture<Hotel>('hotel');
+  await newTraveler(page);
+  const id = await hold(page, hotel);
+  await pay(page, id);
+  await expect.poll(async () => (await booking(page, id)).status).toBe('CONFIRMED');
+  const reference = (await booking(page, id)).bookingReference!;
+
+  // A sees their confirmed reservation with its actions.
+  await page.goto(`/bookings/hotels/${id}`);
+  await expect(main(page).getByRole('heading', { level: 1, name: hotel.hotelName })).toBeVisible();
+  await expect(main(page).getByText(reference)).toBeVisible();
+  await expect(main(page).getByText('Paid and confirmed')).toBeVisible();
+
+  // A asks for a refund quote; it is sent at once, as A, but the answer is held until after the switch.
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/hotel-bookings/*/cancellation-quote', async route => {
+    const response = await route.fetch();
+    await gate;
+    await route.fulfill({ response });
+  });
+  const quoted = page.waitForResponse(response => response.url().includes('/cancellation-quote'));
+  await main(page).getByRole('button', { name: 'Check my refund' }).click();
+
+  // B signs in from another tab of the same browser; A's tab regains focus.
+  const other = await context.newPage();
+  await signIn(other, await fixture<Account>('user'));
+  await other.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Reservation not found' })).toBeVisible();
+
+  // The held quote for A arrives and changes nothing.
+  release();
+  await quoted;
+  await page.waitForTimeout(500);
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Reservation not found' })).toBeVisible();
+  for (const text of [hotel.hotelName, reference, hotel.rooms[0].name, hotel.rooms[1].name, dollars(TOTAL), 'Paid and confirmed', 'Your refund if you cancel now', 'Cancellation policy for this reservation']) {
+    await expect(main(page).getByText(text)).toHaveCount(0);
+  }
+  await expect(main(page).getByRole('button', { name: /Check my refund|Cancel reservation|Keep reservation/ })).toHaveCount(0);
+});
+
 test('details and list fit 360, 768, 1024 and 1440 px without sideways scrolling', async ({ page }) => {
   await newTraveler(page);
   const { id } = await confirmedBooking(page);
