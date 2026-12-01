@@ -92,7 +92,7 @@ export function BookingDetails({ booking, serverNow, review = null }: { booking:
             <p className="m-0 text-muted">This is the policy saved when you made the reservation.</p>
           </Card>
 
-          {booking.status === 'COMPLETED' && <StayReviews hotelBookingId={id} hotelId={booking.hotelId} review={review} />}
+          {booking.status === 'COMPLETED' && <StayReviews hotelBookingId={id} hotelId={booking.hotelId} ownerId={booking.userId} review={review} />}
           {canCancel && <CancelReservation hotelBookingId={id} roomCount={booking.rooms.length} />}
           {booking.status === 'CONFIRMED' && !canCancel && (
             <p className="m-0 text-sm text-muted">The check-in date has arrived, so this reservation can no longer be cancelled here.</p>
