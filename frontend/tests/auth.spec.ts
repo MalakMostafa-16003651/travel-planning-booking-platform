@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 const smokePassword = 'M2SmokeOnly2026';
 const roles = [
   { key: 'traveler', role: 'USER', landing: '/workspace/traveler', heading: 'Your workspace' },
-  { key: 'administrator', role: 'ADMIN', landing: '/workspace/admin', heading: 'Your workspace' },
+  { key: 'administrator', role: 'ADMIN', landing: '/admin', heading: 'Welcome, M2 administrator fixture' },
   { key: 'airline', role: 'AIRLINE_MODERATOR', landing: '/workspace/airline', heading: 'Your workspace' },
   { key: 'hotel', role: 'HOTEL_MODERATOR', landing: '/moderator/hotel', heading: 'Your hotel' },
 ] as const;
@@ -92,6 +92,15 @@ test('a hotel moderator returns to a bookmarked workspace after sign-in', async 
   await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
 });
 
+test('an administrator returns to a bookmarked workspace after sign-in', async ({ page }) => {
+  const bookmark = '/workspace/admin?from=bookmark';
+  await page.goto(bookmark);
+  await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === bookmark);
+  await signIn(page, 'administrator');
+  await expect(page).toHaveURL(bookmark);
+  await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
+});
+
 test('a traveler cannot read administrator or hotel moderator pages', async ({ page }) => {
   await page.goto('/login');
   await signIn(page, 'traveler');
@@ -105,6 +114,8 @@ test('a traveler cannot read administrator or hotel moderator pages', async ({ p
   });
   expect(adminResponse.status).toBe(403);
   expect(adminResponse.body).not.toHaveProperty('items');
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
   await page.goto('/moderator/hotel');
   await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
 });
@@ -290,4 +301,39 @@ test('proxy preserves backend CSRF rejection and validation errors', async ({ re
   expect(body.statusCode).toBe(400);
   expect(body.errors.email).toBeInstanceOf(Array);
   expect(body.errors.password).toBeInstanceOf(Array);
+});
+
+test('the proxy protects a hotel hold draft when a different traveler signs in', async ({ page, context }) => {
+  await page.goto('/login');
+  await signIn(page, 'traveler');
+  await expect(page).toHaveURL('/workspace/traveler');
+  const original = await currentIdentity(page);
+  expect(original.status).toBe(200);
+
+  const secondTab = await context.newPage();
+  await secondTab.goto('/login');
+  await signIn(secondTab, 'profile-edit');
+  await expect(secondTab).toHaveURL('/workspace/traveler');
+  const current = await currentIdentity(page);
+  expect(current.status).toBe(200);
+  expect(current.body.userId).not.toBe(original.body.userId);
+
+  const results = await page.evaluate(async ({ originalUserId, currentUserId }) => {
+    const requestHold = (expectedUserId: string) => fetch('/api/hotel-bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Expected-User-Id': expectedUserId },
+      body: '{}',
+    });
+    const staleDraft = await requestHold(originalUserId);
+    const currentDraft = await requestHold(currentUserId);
+    return {
+      staleStatus: staleDraft.status,
+      staleMessage: (await staleDraft.json()).message,
+      currentStatus: currentDraft.status,
+    };
+  }, { originalUserId: original.body.userId, currentUserId: current.body.userId });
+
+  expect(results.staleStatus).toBe(409);
+  expect(results.staleMessage).toContain('Your account changed');
+  expect(results.currentStatus).toBe(400);
 });
