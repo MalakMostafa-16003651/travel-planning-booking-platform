@@ -87,6 +87,18 @@ export class CommentsService {
     return this.blog.postExists(comment.postId.toString());
   }
 
+  /**
+   * For Arwa's /admin/reports (GEN-09/GEN-10): which post each comment belongs to, so a COMMENT report can
+   * link to /blog/{postId}#comments. Read-only, one query. Hidden comments are included (admins still need
+   * to preview them); deleted comments and invalid ids are simply missing from the map.
+   */
+  async postIdsForComments(commentIds: string[]): Promise<Map<string, string>> {
+    const ids = [...new Set(commentIds.filter(id => isValidObjectId(id)))];
+    if (ids.length === 0) return new Map();
+    const found = await this.comments.find({ _id: { $in: ids.map(id => new Types.ObjectId(id)) } }, { postId: 1 }).lean().exec();
+    return new Map(found.map(comment => [comment._id.toString(), comment.postId.toString()]));
+  }
+
   private async getOwnedComment(commentId: string, viewer: Viewer): Promise<CommentDocument> {
     const comment = await this.comments.findById(commentId).exec();
     if (!comment) throw new NotFoundException('Comment not found');

@@ -11,6 +11,7 @@ import { LinkButton } from '@/features/flight-bookings/link-button';
 import { LoadFailed, TravelerOnly } from '@/features/flight-bookings/page-states';
 import { loadAirports, loadBookings, settle } from '@/features/flight-bookings/server';
 import type { Airport, FlightBooking } from '@/features/flight-bookings/types';
+import { HotelBookingsSummary } from '@/features/hotel-bookings/summary';
 import { getServerSession } from '@/lib/api/server-session';
 
 // Rendering: dynamic SSR. Private to the signed-in traveler, read fresh on every request and never cached.
@@ -66,7 +67,8 @@ export default async function BookingsHubPage() {
           ))}
         </ul>
       </nav>
-      {/* Osama's hotel booking summary joins this hub here. */}
+      {/* Osama's hotel reservations (HTL-20). It reads with the traveler's cookies, so it stays after the checks above. */}
+      <HotelBookingsSummary />
     </div>
   );
 }
