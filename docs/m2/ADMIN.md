@@ -8,6 +8,7 @@ send guests to sign in and back, and show "Access denied" to other roles. The ba
 | --- | --- | --- |
 | `/admin` | Admin landing | Session only. Cards for each built section (`features/admin/admin-nav.tsx`) |
 | `/admin/accounts` | ACC-14, ACC-16, ACC-07a | `GET /api/admin/accounts`, `PATCH /api/admin/accounts/:id/suspend` and `/reactivate`, `POST /api/admin/users/:userId/reset-password` |
+| `/admin/moderators` | ACC-13, ACC-14 | `POST /api/admin/moderators`, `GET /api/admin/providers` (picker), `GET /api/admin/accounts?role=` (list) |
 | `/admin/providers` | ACC-15 | `GET /api/admin/providers?type=&page=&search=&status=` (PR #177), `PATCH /api/admin/providers/:type/:id/deactivate` and `/reactivate` |
 | `/admin/reports` | GEN-09, GEN-10 | `GET /api/admin/reports?page=&status=&targetType=`, `PATCH /api/admin/reports/:id` `{ action }` |
 | `/admin/content` | GEN-10 | `PATCH /api/admin/content/:type/:id/hide` and `/unhide`, `DELETE /api/admin/content/:type/:id` |
@@ -82,9 +83,17 @@ not exist yet.
   entry point.
 - Needs the backend list from PR #177 at runtime.
 
-## Moderators
+## Moderators (ACC-13, ACC-14)
 
-`/admin/moderators` comes next and uses the same provider list to pick the airline or hotel.
+- Create form: name (max 120), email, role (airline or hotel moderator), exactly one provider chosen
+  in a searchable picker (ten per page from the admin provider list; deactivated providers can be
+  chosen, as the backend allows, and are labelled) and a temporary password checked with the shared
+  rule. Changing the role clears the chosen provider. Each field's error clears when it is edited.
+- The backend returns no password. Success says the moderator manages the provider and that the
+  temporary password must be given privately and changed at first sign-in. A duplicate email
+  shows the server's 409 message under the email field.
+- Below the form, existing airline or hotel moderators (tabs) come from the accounts list filtered by
+  role, with search, status filter and the same Suspend / Reactivate / Reset password actions.
 
 ## Account switch
 
@@ -103,6 +112,12 @@ sent to sign in. The backend's role check stays the real protection.
 (issue #127).
 
 ## Checked
+
+Moderators, in Chromium with sample data: empty submit shows every field error without a request,
+picker search and paging, deactivated label, weak password caught, create sends the expected body
+and refreshes the list, duplicate email on the field, role switch clears the provider, hotel tab,
+travelers denied, no sideways scroll at 360 and 768 px.
+
 
 Providers, in Chromium with sample data: 10 of 12 airlines, a deactivated row with Reactivate,
 deactivate with the notified count, reactivate, search keeps the type, Hotels tab with city and
