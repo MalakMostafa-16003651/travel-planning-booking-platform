@@ -12,6 +12,7 @@ export const adminSections = [
   { href: '/admin/content', label: 'Content', description: 'Hide, unhide or delete any post, comment, review or public itinerary, with or without a report.', ids: 'GEN-10' },
   { href: '/admin/bookings', label: 'Bookings', description: 'Read-only list of every flight and hotel booking, with type, status and travel-date filters.', ids: 'ACC-17' },
   { href: '/admin/audit-logs', label: 'Audit log', description: 'Every recorded admin action: who did what, to which record, and when.', ids: 'GEN-07' },
+  { href: '/admin/analytics', label: 'Analytics', description: 'Paid bookings, revenue and refunds per airline and hotel for a date range.', ids: 'BON-01' },
 ] as const;
 
 export function AdminNav({ current }: { current?: string }) {

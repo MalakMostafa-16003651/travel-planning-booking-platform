@@ -889,3 +889,36 @@ the shared Pagination in callback mode, deactivated providers labelled), and the
 role reusing AccountActions. Updated docs/m2/ADMIN.md. Checked in Chromium with sample data at 360,
 768 and 1440 px; a stale field error was found and fixed. typecheck and build pass.
 ================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-01 (bonus)
+
+Prompt summary:
+Build the /admin/analytics page from my M2 split on the existing GET /api/admin/analytics API:
+bookings and revenue per provider for a period, with empty and error states.
+
+How the output was used:
+Added app/admin/analytics/page.tsx, the analytics types and loader, and the Analytics entry in the
+admin navigation. The period defaults to the last 30 days, the range is checked before sending,
+amounts use the shared cents formatter, and there is no grand total because airline counts are not
+additive. The 503 message for inconsistent records is shown instead of a partial table. Checked in
+Chromium with sample data (pages, type filter, empty, invalid range, 503, guest and traveler, no
+sideways scroll at 360 px); typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01-B (bonus)
+
+Prompt summary:
+Explain how to produce the GEN-01-B email evidence with my Mailtrap test inbox, including how an
+administrator account is created (seed command, not the register page).
+
+How the output was used:
+I created an administrator with npm run seed:admin, created an airline moderator in
+/admin/moderators, and suspended and reactivated a test traveler in /admin/accounts. The
+invitation, suspension and reactivation emails arrived in Mailtrap within about 20 seconds; the
+invitation does not contain the password. I recorded the result in docs/m2/NOTIFICATIONS.md and
+attached the screenshots to PR #188. No code changed.
+================================================

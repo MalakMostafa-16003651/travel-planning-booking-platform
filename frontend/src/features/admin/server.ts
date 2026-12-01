@@ -5,6 +5,7 @@ import { loginHref } from '@/config/routes';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
 import { getServerSession } from '@/lib/api/server-session';
 import type { AuthenticatedUser } from '@/types/auth';
+import type { AnalyticsPage, AnalyticsProviderType } from './analytics-types';
 import type { ReportPage, ReportStatus, TargetType } from './moderation-types';
 import type { AdminProvider, ProviderStatus, ProviderType } from './provider-types';
 import type { AdminBooking, AuditAction, AuditEntry, AuditTarget, BookingStatus, BookingType, Page } from './records-types';
@@ -37,6 +38,11 @@ async function adminGet<T>(path: string, returnTo: string): Promise<Loaded<T>> {
   if (response.status === 400) {
     const body = await response.json().catch(() => null) as { message?: string } | null;
     return { kind: 'invalid', message: body?.message || 'Those filters are not valid.' };
+  }
+  if (response.status === 503) {
+    // For example BON-01 refuses a partial report when financial records disagree; show its reason.
+    const body = await response.json().catch(() => null) as { message?: string } | null;
+    return { kind: 'error', message: body?.message || 'The service is unavailable. Try again in a moment.' };
   }
   if (!response.ok) return { kind: 'error', message: 'The list could not be loaded. Try again in a moment.' };
   return { kind: 'ok', data: await response.json() as T };
@@ -94,4 +100,11 @@ export function loadProviders(filters: { type: ProviderType; page: number; searc
   if (filters.search) query.set('search', filters.search);
   if (filters.status) query.set('status', filters.status);
   return adminGet<Page<AdminProvider>>(`/api/admin/providers?${query}`, returnTo);
+}
+
+/** BON-01: GET /api/admin/analytics, bookings and revenue per provider for a confirmation-date range, 10 per page. */
+export function loadAnalytics(filters: { from: string; to: string; type?: AnalyticsProviderType; page: number }, returnTo: string): Promise<Loaded<AnalyticsPage>> {
+  const query = new URLSearchParams({ from: filters.from, to: filters.to, page: String(filters.page) });
+  if (filters.type) query.set('type', filters.type);
+  return adminGet<AnalyticsPage>(`/api/admin/analytics?${query}`, returnTo);
 }
