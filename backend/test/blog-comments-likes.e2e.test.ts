@@ -159,6 +159,19 @@ describe('BLG-05/06/07 comments and likes', { concurrency: false }, () => {
     await assert.rejects(comments.adminDeleteComment(commentId), { status: 404 });
   });
 
+  it('GEN-09: maps reported comments to their post for the admin reports page', async () => {
+    const comments = fixture.app.get(CommentsService);
+    const visible = (await comment('Map me').expect(201)).body.commentId as string;
+    const hidden = (await comment('Hidden but mapped').expect(201)).body.commentId as string;
+    const gone = (await comment('Deleted soon').expect(201)).body.commentId as string;
+    await comments.setCommentHidden(hidden, true);
+    await comments.adminDeleteComment(gone);
+
+    const map = await comments.postIdsForComments([visible, hidden, gone, visible, 'not-an-id', new Types.ObjectId().toString()]);
+    assert.deepEqual([...map.entries()].sort(), [[visible, postId], [hidden, postId]].sort());
+    assert.equal((await comments.postIdsForComments([])).size, 0);
+  });
+
   it('lists every endpoint in Swagger with its requirement ID', async () => {
     const document = (await fixture.http().get('/api/docs-json').expect(200)).body;
     const operations: [string, string, RegExp][] = [

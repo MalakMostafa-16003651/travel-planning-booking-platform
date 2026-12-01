@@ -242,6 +242,12 @@ test.describe('FLT-23 and FLT-25: ticket and lists', () => {
     await page.goto('/bookings');
     await expect(page.getByRole('heading', { name: 'Next flight' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Flight bookings by group' })).toContainText('12');
+    // Osama's hotel summary sits below the flights, with its own groups (no hotel stays here).
+    const hotels = main(page).getByRole('region', { name: 'Hotels' });
+    await expect(hotels.getByText('No upcoming hotel stays')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Hotel reservations by group' })).toBeVisible();
+    await hotels.getByRole('link', { name: 'All hotel reservations' }).click();
+    await expect(page).toHaveURL(/\/bookings\/hotels$/);
   });
 });
 
