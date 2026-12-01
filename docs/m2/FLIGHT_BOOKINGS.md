@@ -26,7 +26,7 @@ denied; another traveler's booking is Not found (ACC-11).
 | --- | --- | --- |
 | Gamila, selection | `/bookings/flights/new?selection=<encoded JSON>` with `{ segments: [{ flightId, cabinId }], adults, children, infants }` (issue #131) | Joined and tested with the merged results page: search, selection, sign-in return, family round trip and sell-out |
 | Gamila, search | `searchHref` builds `/flights?…` with her `criteriaToParams`, so Back to flights and Search flights again restore the trip and travelers | Ready |
-| Gamila, SeatSelector | `SeatSelectorProps` in `seat-selection.tsx`: her proposed props, presentation only. `SeatSelection` loads the map and saves | Data layer ready; not mounted until her component exists |
+| Gamila, SeatSelector | `SeatSelectorProps` in `seat-selection.tsx`; her `SeatSelector` (#193) shows one flight and `SeatSelection` loads the map and saves every flight in one PUT. Mounted in `seats-card.tsx` on `/bookings/flights/[id]` for a live hold or a Confirmed booking with a flight still ahead | Mounted; needs #193 on `develop` |
 | Hicham, checkout | Links to `/checkout/flight/{flightBookingId}` and `/checkout/flight-change/{flightBookingChangeId}`. After payment send the traveler to `/bookings/flights/{id}/ticket` or the change page | Integrated (#159); joined journeys checked in the #159 peer review |
 | Hicham, refund status | `PaymentRefundStatus` shows the payment on booking details and a lower-fare change refund. A cancellation keeps the booking's own refund total, because after a paid fare difference it covers two Stripe refunds | Integrated |
 | Arwa, pagination | Shared `Pagination` with page links on `/bookings/flights` | Integrated |
