@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Building2, MapPin, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { FavoriteButton } from "@/features/favorites";
 import { formatHotelPrice } from "./format";
 import type { HotelSearchResult } from "./types";
 
@@ -28,11 +29,14 @@ export function HotelCard({ hotel, checkIn, checkOut, guests, rooms }: HotelCard
             <Link href={detailHref} className="no-underline">
               <h3 className="m-0 text-lg">{hotel.name}</h3>
             </Link>
-            {hotel.starClass && (
-              <span className="flex items-center gap-0.5 text-sand" aria-label={`${hotel.starClass} star hotel`}>
-                {Array.from({ length: hotel.starClass }, (_, index) => <Star key={index} size={14} fill="currentColor" aria-hidden="true" />)}
-              </span>
-            )}
+            <div className="flex items-center gap-3">
+              {hotel.starClass && (
+                <span className="flex items-center gap-0.5 text-sand" aria-label={`${hotel.starClass} star hotel`}>
+                  {Array.from({ length: hotel.starClass }, (_, index) => <Star key={index} size={14} fill="currentColor" aria-hidden="true" />)}
+                </span>
+              )}
+              <FavoriteButton target={{ type: "hotel", id: hotel.hotelId }} name={hotel.name} />
+            </div>
           </div>
           <p className="m-0 flex items-center gap-1 text-sm text-muted">
             <MapPin size={14} aria-hidden="true" />
