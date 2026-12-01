@@ -122,9 +122,8 @@ sent to sign in. The backend's role check stays the real protection.
 
 ## Landing route
 
-`roleWorkspaces.ADMIN` in `frontend/src/config/routes.ts` (Malak's file) still points to
-`/workspace/admin`. `/admin` is ready to become the admin landing page when Malak switches it
-(issue #127).
+Administrators land on `/admin` after sign-in. Valid return links take precedence,
+including existing `/workspace/admin` bookmarks (issue #127).
 
 ## Checked
 

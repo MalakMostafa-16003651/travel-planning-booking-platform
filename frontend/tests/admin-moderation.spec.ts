@@ -40,7 +40,7 @@ async function admin(browser: Browser): Promise<Session> {
   await page.getByLabel('Email', { exact: true }).fill('smoke-administrator@example.test');
   await page.getByLabel('Password', { exact: true }).fill(fixturePassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(`${frontendOrigin}/workspace/admin`);
+  await expect(page).toHaveURL(`${frontendOrigin}/admin`);
   return { page, name: 'admin', close: () => context.close() };
 }
 
