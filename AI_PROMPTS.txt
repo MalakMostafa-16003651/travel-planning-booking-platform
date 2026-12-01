@@ -1046,3 +1046,24 @@ Recorded the approved owner-only reservation review lookup for #179. Corrected
 the hotel moderator reply methods and the Stripe environment file paths after
 checking the controller, service, backend configuration, and frontend setup.
 ================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: GEN-03 (confirm before a destructive action)
+
+Prompt summary:
+Reviewed ten teammate handoff PDFs for anything waiting on me. Found that Hicham and Kiki
+had both asked (in their handoffs) whether removing an image in my shared MediaUploader
+could confirm first - it still fired immediately. Asked to fix it.
+
+How the output was used:
+Added an optional renderTrigger prop to the shared ConfirmDialog (used in 14 other places
+already) instead of forking it, since it only needed to accept a compact icon trigger in
+place of its default full-width labeled button; fully additive, no other caller affected.
+Rewired MediaUploader's remove button through it, keeping the same circular icon/spinner.
+Verified live: a disposable backend+hotel+moderator, uploaded a test photo, confirmed
+clicking remove opens the dialog without removing anything, "Keep image" leaves it in
+place, and "Remove" actually deletes it. npm run typecheck/build pass clean on develop.
+No test/debug files committed; local Mongo and backend stopped and removed before
+committing.
+================================================
