@@ -180,6 +180,113 @@ test('more than ten saved hotels page through with the page in the URL; guests a
   await expect(main(page).getByRole('heading', { name: 'Access denied' })).toBeVisible();
 });
 
+test('/favorites drops the previous traveler\'s saved items at once when another traveler signs in, and reads the new one\'s (two viewers)', async ({ page, context }) => {
+  const hotelA = await fixture<Hotel>('hotel', { name: 'Saved by traveler A' });
+  const hotelB = await fixture<Hotel>('hotel', { name: 'Saved by traveler B' });
+  const b = await fixture<Account>('user');
+  const other = await context.newPage();
+  await signIn(other, b);
+  expect((await api(other, 'POST', '/favorites', { hotelId: hotelB.hotelId })).status).toBe(201);
+  await traveler(page);
+  expect((await api(page, 'POST', '/favorites', { hotelId: hotelA.hotelId })).status).toBe(201);
+
+  await page.goto('/favorites');
+  await expect(main(page).getByRole('link', { name: 'Saved by traveler A' })).toBeVisible();
+
+  // B signs in from another tab of the same browser; A's tab regains focus.
+  await signIn(other, b);
+  await other.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(main(page).getByRole('link', { name: 'Saved by traveler B' })).toBeVisible();
+  await expect(main(page).getByText('Saved by traveler A')).toHaveCount(0);
+  await expect(main(page).getByRole('article')).toHaveCount(1);
+});
+
+test('FavoriteButton drops the previous traveler\'s saved state and their late save/remove answers after a switch (two viewers)', async ({ page, context }) => {
+  const shared = await fixture<Hotel>('hotel');
+  const fresh = await fixture<Hotel>('hotel');
+  const a = await traveler(page, DEV);
+  const b = await fixture<Account>('user');
+  expect((await api(page, 'POST', '/favorites', { hotelId: shared.hotelId })).status).toBe(201);
+  const other = await context.newPage();
+  await signIn(other, b, DEV);
+  expect((await api(other, 'POST', '/favorites', { hotelId: shared.hotelId })).status).toBe(201);
+  await other.close();
+  await signIn(page, a, DEV);
+
+  // Remove: A removes `shared`, but the answer is held until B has signed in. B also saved it, so it stays saved.
+  let releaseRemove!: () => void;
+  const removeGate = new Promise<void>(resolve => { releaseRemove = resolve; });
+  await page.route('**/api/favorites/*', async route => {
+    // Sent at once, as A; only the answer is held back.
+    if (route.request().method() !== 'DELETE') return route.continue();
+    const response = await route.fetch();
+    await removeGate;
+    await route.fulfill({ response });
+  });
+  await page.goto(`${DEV}/dev/ui/favorites?hotelId=${shared.hotelId}`);
+  const savedShared = main(page).getByRole('button', { name: /Saved: Preview hotel/ });
+  await expect(savedShared).toHaveAttribute('aria-pressed', 'true');
+  const removed = page.waitForResponse(response => response.request().method() === 'DELETE');
+  await savedShared.click();
+  const switchTo = async (account: Account) => {
+    const tab = await context.newPage();
+    await signIn(tab, account, DEV);
+    await tab.close();
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  };
+  await switchTo(b);
+  releaseRemove();
+  await removed;
+  await page.waitForTimeout(500);
+  await expect(savedShared).toHaveAttribute('aria-pressed', 'true');
+  await expect(main(page).getByText('Removed from your favourites.')).toHaveCount(0);
+  await expect(main(page).getByText('It was already removed.')).toHaveCount(0);
+  await page.unroute('**/api/favorites/*');
+
+  // Save: back as A, a save of `fresh` is held until B signs in again. B's button shows B's real state, not A's save.
+  await switchTo(a);
+  let releaseSave!: () => void;
+  const saveGate = new Promise<void>(resolve => { releaseSave = resolve; });
+  await page.route('**/api/favorites', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    await saveGate;
+    await route.fulfill({ response });
+  });
+  await page.goto(`${DEV}/dev/ui/favorites?hotelId=${fresh.hotelId}`);
+  const saveFresh = main(page).getByRole('button', { name: 'Save Preview hotel to favourites' });
+  await expect(saveFresh).toBeEnabled();
+  const saved = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/favorites');
+  await saveFresh.click();
+  await switchTo(b);
+  releaseSave();
+  await saved;
+  await page.waitForTimeout(500);
+  await expect(main(page).getByText('Saved to your favourites.')).toHaveCount(0);
+  const bHasFresh = (await mine(page)).items.some(item => item.hotelId === fresh.hotelId);
+  await expect(main(page).getByRole('button', { name: /Preview hotel/ })).toHaveAttribute('aria-pressed', String(bHasFresh));
+  expect(bHasFresh).toBe(false);
+});
+
+test('FavoriteButton shows the right state for an item saved beyond the first 200 favourites and can remove it', async ({ page }) => {
+  const account = await traveler(page, DEV);
+  await fixture('many-favorites', { email: account.email, count: 205 });
+  const oldest = await api<{ items: Favorite[]; totalPages: number }>(page, 'GET', '/favorites?page=21');
+  expect(oldest.body.totalPages).toBe(21);
+  const target = oldest.body.items[oldest.body.items.length - 1].hotelId!;
+
+  await page.goto(`${DEV}/dev/ui/favorites?hotelId=${target}`);
+  const button = main(page).getByRole('button', { name: /Saved: Preview hotel/ });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await button.click();
+  await expect(main(page).getByRole('button', { name: 'Save Preview hotel to favourites' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(main(page).getByText('Removed from your favourites.')).toBeVisible();
+  expect((await mine(page)).total).toBe(204);
+});
+
 test('/favorites fits 360, 768, 1024 and 1440 px without sideways scrolling', async ({ page }) => {
   const hotel = await fixture<Hotel>('hotel', { name: 'A hotel with a rather long name to check wrapping on phones' });
   await traveler(page);
