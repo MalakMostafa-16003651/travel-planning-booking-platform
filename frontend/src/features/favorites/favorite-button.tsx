@@ -6,7 +6,7 @@ import { Heart } from 'lucide-react';
 import { loginHref } from '@/config/routes';
 import { useSession } from '@/features/auth/session-provider';
 import { ApiError, apiClient } from '@/lib/api/client';
-import { clearFavorites, ensureFavorites, markRemoved, markSaved, reloadFavorites, useFavoritesSnapshot } from './favorites-store';
+import { clearFavorites, ensureComplete, ensureFavorites, markRemoved, markSaved, reloadFavorites, useFavoritesSnapshot } from './favorites-store';
 import { targetKey, type CreateFavoriteRequest, type Favorite, type FavoriteTarget } from './types';
 
 export interface FavoriteButtonProps {
@@ -30,16 +30,29 @@ export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps)
   const [note, setNote] = useState('');
   const running = useRef(false);
   const userId = user?.role === 'USER' ? user.userId : undefined;
+  /** The account signed in now, read after each request: an answer for a previous account is dropped. */
+  const viewer = useRef(userId);
+  const key = targetKey(target);
 
   useEffect(() => {
+    viewer.current = userId;
+    setNote('');
     if (userId) ensureFavorites(userId);
     else if (!loading) clearFavorites();
   }, [userId, loading]);
 
+  const ready = !!userId && favorites.userId === userId && favorites.status === 'ready';
+  const listed = ready && favorites.saved.has(key);
+  // Not among the first saved pages and more exist: read the rest before saying "not saved".
+  const needsRest = ready && !listed && !favorites.complete;
+  useEffect(() => {
+    if (needsRest && userId) ensureComplete(userId);
+  }, [needsRest, userId]);
+
   if (user && user.role !== 'USER') return null;
 
-  const known = !!userId && favorites.userId === userId && favorites.status === 'ready';
-  const favoriteId = known ? favorites.saved.get(targetKey(target)) : undefined;
+  const known = ready && (listed || favorites.complete);
+  const favoriteId = known ? favorites.saved.get(key) : undefined;
   const pressed = !!favoriteId;
   const thing = name ?? (target.type === 'hotel' ? 'this hotel' : 'this itinerary');
 
@@ -52,26 +65,32 @@ export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps)
       return;
     }
     if (!known) return;
+    const by = userId;
+    const current = () => viewer.current === by;
     running.current = true;
     setBusy(true);
     setNote('');
     try {
       if (favoriteId) {
         await apiClient<void>(`/favorites/${encodeURIComponent(favoriteId)}`, { method: 'DELETE' });
-        markRemoved(target);
+        markRemoved(by, target);
+        if (!current()) return;
         setNote('Removed from your favourites.');
         onChanged?.(false);
       } else {
         const body: CreateFavoriteRequest = target.type === 'hotel' ? { hotelId: target.id } : { itineraryId: target.id };
         const created = await apiClient<Favorite>('/favorites', { method: 'POST', body: JSON.stringify(body) });
-        markSaved(target, created.favoriteId);
+        if (created.userId === by) markSaved(by, target, created.favoriteId);
+        if (!current()) return;
         setNote('Saved to your favourites.');
         onChanged?.(true);
       }
     } catch (error) {
+      // An answer for the previous account is never shown to, or stored for, the next one.
+      if (!current()) return;
       if (error instanceof ApiError && (error.status === 409 || (error.status === 404 && favoriteId))) {
         // Saved or removed elsewhere (another tab, an older page): read the real state again.
-        reloadFavorites(userId);
+        reloadFavorites(by);
         setNote(error.status === 409 ? 'Already in your favourites.' : 'It was already removed.');
       } else if (error instanceof ApiError && error.status === 404) {
         setNote(`${target.type === 'hotel' ? 'This hotel' : 'This itinerary'} is no longer available to save.`);

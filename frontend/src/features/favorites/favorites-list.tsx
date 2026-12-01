@@ -48,7 +48,8 @@ const empty: Record<FavoriteTargetType, { title: string; description: string; hr
   itinerary: { title: 'No saved itineraries', description: 'Save a public itinerary and it will appear here.', href: '/explore/itineraries', action: 'Explore itineraries' },
 };
 
-export function FavoritesList({ type, items, page }: { type: FavoriteTargetType; items: Favorite[]; page: number }) {
+/** `ownerId` is the traveler the items were read for (see ViewerBound). */
+export function FavoritesList({ type, items, page, ownerId }: { type: FavoriteTargetType; items: Favorite[]; page: number; ownerId: string }) {
   const totalPages = Math.max(1, Math.ceil(items.length / FAVORITES_PAGE_SIZE));
   const shown = items.slice((page - 1) * FAVORITES_PAGE_SIZE, page * FAVORITES_PAGE_SIZE);
   if (items.length === 0) {
@@ -61,7 +62,7 @@ export function FavoritesList({ type, items, page }: { type: FavoriteTargetType;
   return (
     <div className="grid gap-4">
       <ul className="m-0 grid list-none gap-3 p-0">
-        {shown.map(favorite => <li key={favorite.favoriteId}><FavoriteRow favorite={favorite} /></li>)}
+        {shown.map(favorite => <li key={favorite.favoriteId}><FavoriteRow favorite={favorite} ownerId={ownerId} /></li>)}
       </ul>
       <Pagination page={page} totalPages={totalPages} total={items.length} pageSize={FAVORITES_PAGE_SIZE} label="Favourite pages" hrefForPage={next => favoritesHref(type, next)} />
     </div>
@@ -71,7 +72,7 @@ export function FavoritesList({ type, items, page }: { type: FavoriteTargetType;
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** One saved item. An unavailable target shows no name or content at all: only that it is gone (no leak). */
-function FavoriteRow({ favorite }: { favorite: Favorite }) {
+function FavoriteRow({ favorite, ownerId }: { favorite: Favorite; ownerId: string }) {
   const target = targetOf(favorite);
   const isHotel = target?.type === 'hotel';
   const Icon = isHotel ? Building2 : Map;
@@ -88,7 +89,7 @@ function FavoriteRow({ favorite }: { favorite: Favorite }) {
             <p className="m-0 text-sm text-muted">It was removed, hidden or made private. {saved}.</p>
           </div>
         </div>
-        <RemoveFavorite favoriteId={favorite.favoriteId} target={target} name={`This unavailable ${noun}`} />
+        <RemoveFavorite favoriteId={favorite.favoriteId} target={target} name={`This unavailable ${noun}`} ownerId={ownerId} />
       </article>
     );
   }
@@ -108,7 +109,7 @@ function FavoriteRow({ favorite }: { favorite: Favorite }) {
           <p className="m-0 text-sm text-muted">{detail} · {saved}</p>
         </div>
       </div>
-      <RemoveFavorite favoriteId={favorite.favoriteId} target={target} name={title} />
+      <RemoveFavorite favoriteId={favorite.favoriteId} target={target} name={title} ownerId={ownerId} />
     </article>
   );
 }
