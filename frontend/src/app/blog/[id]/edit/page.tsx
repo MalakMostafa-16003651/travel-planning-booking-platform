@@ -53,7 +53,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
             <DeletePostButton postId={post.postId} title={post.title} />
           </div>
         </header>
-        <PostEditor post={post} notice={notice} />
+        <PostEditor ownerId={user.userId} post={post} notice={notice} />
       </div>
     </PostEditorSession>
   );

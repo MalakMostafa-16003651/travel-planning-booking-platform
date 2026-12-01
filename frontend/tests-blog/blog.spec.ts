@@ -524,6 +524,16 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
     }
     await signInTab.goto('/blog/new');
     await expect(main(signInTab).getByLabel('Story', { exact: true })).toHaveValue('');
+
+    const obsoleteOwnerStatus = await signInTab.evaluate(async ownerId => {
+      const response = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Expected-User-Id': ownerId },
+        body: JSON.stringify({ title: 'A stale draft', content: 'This draft must not be created.', status: 'DRAFT' }),
+      });
+      return response.status;
+    }, author.userId);
+    expect(obsoleteOwnerStatus).toBe(409);
   });
 
   test('detach an itinerary, and a trip that turns private before saving is refused with a clear message', async ({ page, browser }) => {
