@@ -170,7 +170,7 @@ npx playwright test -c playwright.checkout.config.ts
 
 The config **rebuilds `.next`** with a placeholder publishable key, so run `npm run build` again
 before `npm start` or another suite that uses `next start`. It starts `scripts/payments-backend.cjs`:
-the real Nest app on a throwaway MongoDB replica set (ports 3120 and 3121), with the backend's
+the real Nest app on a throwaway MongoDB replica set (ports 3140 and 3141, override with `CHECKOUT_E2E_BACKEND_PORT` / `CHECKOUT_E2E_FRONTEND_PORT`, so it can run beside the itinerary suite on 3120/3121), with the backend's
 FakeStripe and signed, verified webhooks. js.stripe.com is not reachable in CI, so the spec serves a
 tiny fake Stripe.js through `page.route`. Set `PLAYWRIGHT_CHROMIUM_PATH` to use a preinstalled
 Chromium, or `PLAYWRIGHT_CHANNEL=chrome` for installed Chrome. The harness is a copy of Ismail's

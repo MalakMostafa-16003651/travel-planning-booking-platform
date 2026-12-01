@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 const smokePassword = 'M2SmokeOnly2026';
 const roles = [
   { key: 'traveler', role: 'USER', landing: '/workspace/traveler', heading: 'Your workspace' },
-  { key: 'administrator', role: 'ADMIN', landing: '/workspace/admin', heading: 'Your workspace' },
+  { key: 'administrator', role: 'ADMIN', landing: '/admin', heading: 'Welcome, M2 administrator fixture' },
   { key: 'airline', role: 'AIRLINE_MODERATOR', landing: '/workspace/airline', heading: 'Your workspace' },
   { key: 'hotel', role: 'HOTEL_MODERATOR', landing: '/moderator/hotel', heading: 'Your hotel' },
 ] as const;
@@ -92,6 +92,15 @@ test('a hotel moderator returns to a bookmarked workspace after sign-in', async 
   await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
 });
 
+test('an administrator returns to a bookmarked workspace after sign-in', async ({ page }) => {
+  const bookmark = '/workspace/admin?from=bookmark';
+  await page.goto(bookmark);
+  await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === bookmark);
+  await signIn(page, 'administrator');
+  await expect(page).toHaveURL(bookmark);
+  await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
+});
+
 test('a traveler cannot read administrator or hotel moderator pages', async ({ page }) => {
   await page.goto('/login');
   await signIn(page, 'traveler');
@@ -105,6 +114,8 @@ test('a traveler cannot read administrator or hotel moderator pages', async ({ p
   });
   expect(adminResponse.status).toBe(403);
   expect(adminResponse.body).not.toHaveProperty('items');
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
   await page.goto('/moderator/hotel');
   await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
 });
