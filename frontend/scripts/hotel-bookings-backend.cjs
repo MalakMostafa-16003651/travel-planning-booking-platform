@@ -159,6 +159,36 @@ async function main() {
       }
       return { hotelName: hotel.hotelName };
     },
+    /** `count` visible reviews of a hotel by other travelers, oldest first, one day apart (for review paging). */
+    async 'seed-reviews'({ hotelId, count = '11' }) {
+      const author = await newUser({ name: 'Past Guest' });
+      const docs = Array.from({ length: Number(count) }, (_, index) => {
+        const at = new Date(Date.now() - (Number(count) - index) * DAY_MS);
+        return {
+          userId: new Types.ObjectId(author.userId), hotelId: new Types.ObjectId(hotelId), hotelBookingId: new Types.ObjectId(),
+          rating: 3, comment: `Seeded review ${index + 1}`, isHidden: false, reply: null, createdAt: at, updatedAt: at,
+        };
+      });
+      await connection.collection('reviews').insertMany(docs);
+      return {};
+    },
+    /** GEN-10: a moderator hides a review (only its author and admins still see it). */
+    async 'hide-review'({ review }) {
+      await connection.collection('reviews').updateOne({ _id: new Types.ObjectId(review) }, { $set: { isHidden: true } });
+      return {};
+    },
+    /** HTL-26: the hotel's reply as the reply endpoint stores it (moderator id is never sent to clients). */
+    async 'reply-review'({ review, text = 'Thank you for staying with us.' }) {
+      await connection.collection('reviews').updateOne({ _id: new Types.ObjectId(review) }, {
+        $set: { reply: { text, moderatorId: new Types.ObjectId(), repliedAt: new Date() } },
+      });
+      return {};
+    },
+    /** ACC-12: the account is deactivated; its reviews then show "Deleted user". */
+    async deactivate({ email }) {
+      await connection.models.User.updateOne({ email }, { $set: { status: 'DEACTIVATED' } });
+      return {};
+    },
     /** The provider closes a room (HTL-03 deactivation); it stops being bookable. */
     async 'close-room'({ roomId }) {
       await connection.models.Room.updateOne({ _id: new Types.ObjectId(roomId) }, { $set: { isActive: false } });

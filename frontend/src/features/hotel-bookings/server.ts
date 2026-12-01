@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import type { AvailableRoom, HotelDetail } from '@/features/hotels/hotel-detail/types';
 import type { HotelSelection, Page } from '@/features/hotels/hotel-search/types';
+import type { Review } from '@/features/reviews';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
 import { sameStay } from './selection';
 import type { HotelBooking, HotelBookingGroup, HotelBookingPage } from './types';
@@ -71,6 +72,15 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
 export async function loadBooking(id: string): Promise<Loaded<HotelBooking>> {
   if (!OBJECT_ID.test(id)) return { kind: 'not-found' };
   return load(`/hotel-bookings/${encodeURIComponent(id)}`, 'This reservation could not be loaded. Please try again.');
+}
+
+/**
+ * GET /api/hotel-bookings/:id/review (HTL-23, approved in issue #141): the traveler's own review of this exact
+ * reservation, or null when it has none (404).
+ */
+export async function loadOwnReview(hotelBookingId: string): Promise<Loaded<Review | null>> {
+  const result = await load<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`, 'Your review could not be loaded.');
+  return result.kind === 'not-found' ? { kind: 'ok', data: null } : result;
 }
 
 export function loadBookings(group: HotelBookingGroup, page = 1): Promise<Loaded<HotelBookingPage>> {
