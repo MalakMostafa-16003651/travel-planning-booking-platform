@@ -24,18 +24,17 @@ export function useStillOwner(): () => boolean {
 export function AccountBound({ ownerId, children }: { ownerId: string; children: ReactNode }) {
   const { user, loading } = useSession();
   const router = useRouter();
-  const viewer = user?.userId ?? null;
-  const stale = !loading && viewer !== ownerId;
-  const current = useRef(!stale);
+  const confirmedOwner = !loading && user?.userId === ownerId;
+  const current = useRef(confirmedOwner);
 
   useEffect(() => {
-    current.current = !stale;
-    if (stale) router.refresh();
-  }, [stale, router]);
+    current.current = confirmedOwner;
+    if (!loading && !confirmedOwner) router.refresh();
+  }, [confirmedOwner, loading, router]);
 
   const stillOwner = useCallback(() => current.current, []);
 
-  if (stale) {
+  if (!confirmedOwner) {
     return (
       <section className="stack" aria-labelledby="reservation-switching">
         <h1 id="reservation-switching" className="m-0">Hotel reservation</h1>

@@ -284,6 +284,28 @@ test('the reservation page hides the previous traveler\'s booking and a late ref
   await expect(main(page).getByRole('button', { name: /Check my refund|Cancel reservation|Keep reservation/ })).toHaveCount(0);
 });
 
+test('reservation details stay hidden while the browser confirms the owner', async ({ page }) => {
+  await newTraveler(page);
+  const { hotel, id } = await confirmedBooking(page);
+  let release!: () => void;
+  const checking = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/auth/me', async route => {
+    await checking;
+    await route.continue();
+  });
+
+  try {
+    await page.goto(`/bookings/hotels/${id}`);
+    await expect(main(page).getByText('Checking the signed-in account…')).toBeVisible();
+    await expect(main(page).getByRole('heading', { name: hotel.hotelName })).toHaveCount(0);
+    await expect(main(page).getByRole('button', { name: 'Check my refund' })).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(main(page).getByRole('heading', { name: hotel.hotelName })).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'Check my refund' })).toBeVisible();
+});
+
 test('details and list fit 360, 768, 1024 and 1440 px without sideways scrolling', async ({ page }) => {
   await newTraveler(page);
   const { id } = await confirmedBooking(page);
