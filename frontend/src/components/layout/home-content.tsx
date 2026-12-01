@@ -8,6 +8,7 @@ type HomeSlots = {
 };
 
 // Feature owners supply data and behavior. The landing page owns placement.
+// The first section floats over the hero as an elevated card.
 export function HomeContent({ flightSearch, hotelSearch, itineraries, stories }: HomeSlots) {
   const sections = [
     { id: 'flight-search', title: 'Find a flight', content: flightSearch },
@@ -17,13 +18,13 @@ export function HomeContent({ flightSearch, hotelSearch, itineraries, stories }:
   ].filter(section => section.content != null);
 
   return (
-    <>
-      {sections.map(({ id, title, content }) => (
-        <section key={id} className="grid gap-4 py-8" aria-labelledby={id}>
-          <h2 id={id}>{title}</h2>
+    <div className="home-sections">
+      {sections.map(({ id, title, content }, index) => (
+        <section key={id} className={index === 0 ? 'home-section home-section-feature' : 'home-section'} aria-labelledby={id}>
+          <h2 id={id} className="m-0">{title}</h2>
           {content}
         </section>
       ))}
-    </>
+    </div>
   );
 }
