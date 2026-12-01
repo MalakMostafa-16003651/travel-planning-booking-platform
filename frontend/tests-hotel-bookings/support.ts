@@ -40,6 +40,21 @@ export function bookingUrl(hotel: Hotel, roomIds = hotel.rooms.map(room => room.
   return `/bookings/hotels/new?selection=${encodeURIComponent(JSON.stringify(selection))}`;
 }
 
+/** One hold for the given rooms through the real API, as the booking page sends it. */
+export async function hold(page: Page, hotel: Hotel, rooms = hotel.rooms.map(room => ({ roomId: room.roomId, adults: 1, childrenAges: [] as number[] }))): Promise<string> {
+  const held = await api<{ hotelBookingId: string }>(page, 'POST', '/hotel-bookings', { hotelId: hotel.hotelId, checkIn: hotel.checkIn, checkOut: hotel.checkOut, rooms });
+  expect(held.status, JSON.stringify(held.body)).toBe(201);
+  return held.body.hotelBookingId;
+}
+
+/** Hicham's real payment path: accept policies, create the payment, then Stripe's signed success webhook. */
+export async function pay(page: Page, hotelBookingId: string) {
+  expect((await api(page, 'POST', `/bookings/hotel/${hotelBookingId}/accept-policies`, { accepted: true })).status).toBe(200);
+  const started = await api<{ payment: { stripePaymentIntentId: string } }>(page, 'POST', '/payments', { bookingType: 'hotel', bookingId: hotelBookingId });
+  expect(started.status, JSON.stringify(started.body)).toBe(201);
+  expect((await fixture<{ status: number }>('paid', { intent: started.body.payment.stripePaymentIntentId })).status).toBe(200);
+}
+
 export function dollars(cents: number) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 }

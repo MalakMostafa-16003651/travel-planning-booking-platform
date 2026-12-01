@@ -72,7 +72,17 @@ async function main() {
   app = testing.createNestApplication({ rawBody: true, logger: false });
   configureApplication(app);
   const connection = testing.get(getConnectionToken());
-  new FakeStripe().install(app.get(StripeService));
+  const stripe = new FakeStripe();
+  stripe.install(app.get(StripeService));
+
+  /** Stripe's signed webhook, verified by the backend exactly as in production. */
+  async function webhook(type, object) {
+    const { payload, signature } = FakeStripe.signedEvent(type, object);
+    const response = await fetch(`http://127.0.0.1:${port}/api/payments/webhook`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': signature }, body: payload,
+    });
+    return { status: response.status };
+  }
 
   const day = (offset) => new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
 
@@ -122,6 +132,32 @@ async function main() {
       const rival = await newUser({ name: 'Rival Traveler' });
       const booking = await app.get(HotelBookingsService).hold({ hotelId, checkIn, checkOut, rooms: [{ roomId, adults: 1, childrenAges: [] }] }, rival.userId);
       return { hotelBookingId: booking.hotelBookingId };
+    },
+    /** Stripe reports success for a PaymentIntent the real POST /api/payments created (HTL-17 via the webhook). */
+    async paid({ intent }) {
+      return webhook('payment_intent.succeeded', stripe.succeed(intent));
+    },
+    /** The hold's ten minutes are over (the expiry sweep may not have run yet). */
+    async 'hold-ends'({ booking }) {
+      await connection.collection('hotelbookings').updateOne({ _id: new Types.ObjectId(booking) }, { $set: { holdExpiresAt: new Date(Date.now() - 1000) } });
+      return {};
+    },
+    /** A confirmed stay that has ended, as the completion sweep leaves it (GEN-11). */
+    async complete({ booking }) {
+      await connection.collection('hotelbookings').updateOne({ _id: new Types.ObjectId(booking) }, {
+        $set: { status: 'COMPLETED', completedAt: new Date(), checkIn: day(-5), checkOut: day(-2) },
+      });
+      return {};
+    },
+    /** `count` holds for one traveler, through the real service, on consecutive stays of one room (for paging). */
+    async 'many-holds'({ email, count = '11' }) {
+      const user = await connection.models.User.findOne({ email }).exec();
+      const hotel = await controls.hotel({ capacities: '2', prices: '10000' });
+      const service = app.get(HotelBookingsService);
+      for (let index = 0; index < Number(count); index += 1) {
+        await service.hold({ hotelId: hotel.hotelId, checkIn: day(30 + index * 2), checkOut: day(31 + index * 2), rooms: [{ roomId: hotel.rooms[0].roomId, adults: 1, childrenAges: [] }] }, String(user._id));
+      }
+      return { hotelName: hotel.hotelName };
     },
     /** The provider closes a room (HTL-03 deactivation); it stops being bookable. */
     async 'close-room'({ roomId }) {

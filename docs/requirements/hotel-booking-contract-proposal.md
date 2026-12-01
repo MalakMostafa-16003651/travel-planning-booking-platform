@@ -16,7 +16,7 @@ and exported methods below are the integration surface for Lama (Person 5), Omar
 | Merged (done by Malak) | [#66](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/pull/66) | Planned PR 4 and PR 5, implemented by the team leader (Malak) inside `hotel-bookings` with her explicit authorization, wired to Omar's `BookingPaymentsAdapter`: verified-payment confirmation, reference and notification (HTL-17); PaymentIntent cancellation after expiry, with retries (HTL-18/PAY-01); cancellation quote, quoted cancel, room release, refund with retries and notification (HTL-21/PAY-03). See her dated sections at the end of this document. |
 | Merged | [#70](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/pull/70) | Deactivation safety (ACC-15, HTL-06): `hold()` re-checks the hotel and every room inside its transaction (404, nothing held). Exports `roomHasActiveReservations(roomId, session?)` for Lama's room deactivation/blocking and `releasePendingHoldsForHotel(hotelId)` for Arwa's hotel deactivation; CONFIRMED stays are never released. Lama and Arwa connect these on their side. |
 | Merged | [#71](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/pull/71) | HTL-26 (bonus): `POST /api/reviews/:id/reply` by a HOTEL_MODERATOR assigned to the review's hotel (Person 5's `getAssignedHotelId`), one reply per review (max 1000 characters), none on hidden reviews; optional `PATCH`/`DELETE` by the moderator who wrote it. The reply text and dates are shown in `GET /api/hotels/:id/reviews`; the moderator's identity is not. |
-| In review | `fix/HTL-22-active-pending-holds` | HTL-22 moderator list: active PENDING holds are shown (status PENDING = pending payment); EXPIRED and ended-but-unswept holds are hidden (team leader decision below). |
+| Merged (in `develop` code, checked 2026-11-28) | `fix/HTL-22-active-pending-holds` | HTL-22 moderator list: active PENDING holds are shown (status PENDING = pending payment); EXPIRED and ended-but-unswept holds are hidden (team leader decision below). |
 
 Anything still open is listed in section 7 and is not built until the owner agrees.
 
@@ -78,9 +78,9 @@ user's reservation answers **404**, as for flight bookings (ACC-11). Lists have 
 | --- | --- | --- | --- |
 | POST | `/api/hotel-bookings` | HTL-16, HTL-18 | Validate rooms/guests/dates, price from current room prices, hold all rooms in one transaction, create a `PENDING` reservation with `holdExpiresAt`. 409 on any overlap. |
 | GET | `/api/hotel-bookings` | HTL-20 | Own reservations, `?group=UPCOMING\|PAST\|CANCELLED&page=`. EXPIRED is in CANCELLED. |
-| GET | `/api/hotel-bookings/:id` | HTL-20 | Full details of an own reservation, including refund status. |
-| GET | `/api/hotel-bookings/:id/cancellation-quote` | HTL-21 | Days before check-in, refund percentage and amount. Changes nothing. |
-| POST | `/api/hotel-bookings/:id/cancel` | HTL-21 | Cancels the whole reservation, releases rooms, requests the refund. |
+| GET | `/api/hotel-bookings/:id` | HTL-20 | Full details of an own reservation (`HotelBookingDto`, see "API response" in section 4), including `refundStatus` for a cancelled reservation with a refund. |
+| GET | `/api/hotel-bookings/:id/cancellation-quote` | HTL-21 | `{ hotelBookingId, totalPrice, currency, daysBeforeCheckIn, refundPercentage, refundAmount, expiresAt, quoteToken }` (amounts in minor units). Changes nothing. 409 unless CONFIRMED and before the check-in date. The token is valid for five minutes and the same UTC day. |
+| POST | `/api/hotel-bookings/:id/cancel` | HTL-21 | Body `{ confirmed: true, quoteToken }` with the token from the current quote; any other field is 400. Cancels the whole reservation, releases every room, then requests the quoted refund. 409 for an expired or changed quote ("request a new quote"), a reservation that is not CONFIRMED, a reached check-in date, or a payment still being finalized. |
 | POST | `/api/hotel-bookings/:id/review` | HTL-23 | One review per COMPLETED own reservation; 409 on a second one. |
 | PATCH | `/api/reviews/:id` | HTL-23 | Author only. |
 | DELETE | `/api/reviews/:id` | HTL-23 | Author only. |
@@ -112,7 +112,7 @@ Dates are `YYYY-MM-DD` strings, half-open `[checkIn, checkOut)`, the same conven
 | `totalPrice`, `currency` | Sum of `rooms[].subtotal`; `currency` is `USD`. Fixed at hold time (HTL-05: price edits do not affect reservations). |
 | `status` | `BookingStatus`. |
 | `holdExpiresAt` | Hold time + 10 minutes while `PENDING`. |
-| `bookingReference` | Unique sparse index; generated only on confirmation (HTL-17). |
+| `bookingReference` | Unique sparse index; generated only on confirmation (HTL-17) as `HTL-` followed by 16 upper-case hexadecimal characters (for example `HTL-3F9A0C2B7D41E865`). |
 | `paymentId` | Omar's `Payment._id`, set on confirmation. |
 | `policySnapshot` | `{ cancellationTiers[{daysBeforeCheckIn, refundPercentage}], checkInTime, checkOutTime }` copied at hold time, so the policy shown before payment (PAY-02) is the one applied. Whether the live or the snapshot tiers apply at cancellation is question O5. |
 | `cancelledAt`, `cancelledBy`, `refundAmount`, `refundDue`, `refundId` | Cancellation and refund tracking, as in `FlightBooking`. `refundDue` stays true until Payments accepts the refund, so a failed request is retried. |
@@ -120,6 +120,21 @@ Dates are `YYYY-MM-DD` strings, half-open `[checkIn, checkOut)`, the same conven
 
 Indexes: `{ userId: 1, status: 1, checkIn: 1 }`, `{ hotelId: 1, status: 1 }`, `{ status: 1, holdExpiresAt: 1 }`,
 `{ bookingReference: 1 }` unique sparse.
+
+#### API response (`HotelBookingDto`), checked against the code on 2026-11-28
+
+The table above is the stored schema. Clients receive `HotelBookingDto` (`dto/hotel-booking-response.dto.ts`),
+which differs in these places:
+
+- `hotelBookingId` instead of `_id`, and `guestCount` (adults plus children across all rooms) is added.
+- The policy snapshot is sent as **`policy`** `{ cancellationTiers, checkInTime, checkOutTime }`; the name
+  `policySnapshot` is never sent.
+- **`refundDue` is never sent.** It is an internal retry flag. The detail endpoint sends **`refundStatus`**
+  (`PENDING`, `REFUNDED` or `FAILED`, read from Payments; `PENDING` while `refundDue` is still set) for a
+  cancelled reservation with a positive `refundAmount`.
+- `bookingReference` appears only after confirmation, in the `HTL-` + 16 hexadecimal characters format above.
+- `holdExpiresAt` is set only while PENDING; `paymentId` only after confirmation.
+- Lists (`HotelBookingPageDto`) are `{ items, page, pageSize, total }` without `totalPages`.
 
 ### Review (`reviews`)
 
