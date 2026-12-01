@@ -58,7 +58,8 @@ async function readPages(userId: string, run: number, from: number, to: number) 
     }
     if (page >= result.totalPages) { last = true; break; }
   }
-  return { found, last, next: page + 1 };
+  // When the loop ran out, `page` is already the first page not read.
+  return { found, last, next: page };
 }
 
 /** Loads the account's saved targets once; a different account starts again (no data crosses accounts). */
