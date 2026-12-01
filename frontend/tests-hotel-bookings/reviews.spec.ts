@@ -200,7 +200,7 @@ test('a hidden review shown to its author disappears at once when another travel
   // C, in a separate browser, writes a visible review of the same hotel.
   const cContext = await browser.newContext();
   const cPage = await cContext.newPage();
-  await newTraveler(cPage);
+  const c = await newTraveler(cPage);
   const stayC = await completedStay(cPage, { ...hotel, rooms: [hotel.rooms[1]] });
   expect((await api(cPage, 'POST', `/hotel-bookings/${stayC.id}/review`, { rating: 5, comment: 'Visible praise by C' })).status).toBe(201);
   await cContext.close();
@@ -211,20 +211,25 @@ test('a hidden review shown to its author disappears at once when another travel
   await expect(list.getByText('Private complaint by A')).toBeVisible();
   await expect(list.getByText('Visible praise by C')).toBeVisible();
 
-  // B signs in from another tab of the same browser; A's tab regains focus.
+  // C signs in from another tab of the same browser; A's tab regains focus.
   const other = await context.newPage();
-  await signIn(other, await fixture<Account>('user'));
+  await signIn(other, c);
   await other.close();
   await page.bringToFront();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  // The private row is gone and the list is read again for B: only the visible review remains.
-  await expect(list.getByText('Private complaint by A')).toHaveCount(0);
+  // A's reservation, with its reviews, is replaced at once: nothing private to A remains.
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Reservation not found' })).toBeVisible();
+  await expect(main(page).getByText('Private complaint by A')).toHaveCount(0);
+  await expect(main(page).getByText('Hidden by a moderator')).toHaveCount(0);
+  await expect(main(page).getByText('Your review')).toHaveCount(0);
+  // On C's own stay the list is read for C: C's review, never A's hidden one.
+  await page.goto(`/bookings/hotels/${stayC.id}`);
   await expect(list.getByText('Visible praise by C')).toBeVisible();
+  await expect(list.getByText('Private complaint by A')).toHaveCount(0);
   await expect(list.getByText('Hidden by a moderator')).toHaveCount(0);
-  await expect(list.getByText('Your review')).toHaveCount(0);
 });
 
-test('the completed-stay editor drops the previous traveler\'s hidden review, actions and in-flight save when another traveler signs in (two viewers)', async ({ page, context }) => {
+test('the completed-stay editor and list drop the previous traveler\'s hidden review, actions and in-flight save when another traveler signs in (two viewers)', async ({ page, context }) => {
   const hotel = await fixture<Hotel>('hotel', { capacities: '2' });
   const a = await newTraveler(page);
   const stay = await completedStay(page, hotel);
@@ -260,21 +265,20 @@ test('the completed-stay editor drops the previous traveler\'s hidden review, ac
   await other.close();
   await page.bringToFront();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(editor.getByText('This reservation is not in the account that is signed in now.')).toBeVisible();
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Reservation not found' })).toBeVisible();
 
   // The held answer for A arrives after the switch and is ignored.
   release();
   await patched;
   await page.waitForTimeout(500);
-  for (const text of ['Hidden note by A', 'Late edit by A', 'Hidden by a moderator', 'Your review was updated.', '2 out of 5']) {
-    await expect(editor.getByText(text)).toHaveCount(0);
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Reservation not found' })).toBeVisible();
+  for (const text of ['Hidden note by A', 'Late edit by A', 'Hidden by a moderator', 'Your review was updated.', '2 out of 5', 'Your review']) {
+    await expect(main(page).getByText(text)).toHaveCount(0);
   }
-  await expect(editor.getByRole('button')).toHaveCount(0);
-  await expect(editor.getByRole('textbox')).toHaveCount(0);
-  await expect(editor.getByRole('radio')).toHaveCount(0);
-  await expect(list.getByText('Hidden note by A')).toHaveCount(0);
-  await expect(list.getByText('Late edit by A')).toHaveCount(0);
-  await expect(list.getByText('Your review')).toHaveCount(0);
+  await expect(editor).toHaveCount(0);
+  await expect(list).toHaveCount(0);
+  await expect(main(page).getByRole('textbox')).toHaveCount(0);
+  await expect(main(page).getByRole('radio')).toHaveCount(0);
 
   // A signs back in: the editor reads A's own review again, with its actions.
   await page.unroute('**/api/reviews/*');
@@ -282,10 +286,9 @@ test('the completed-stay editor drops the previous traveler\'s hidden review, ac
   await signIn(back, a);
   await back.close();
   await page.bringToFront();
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.goto(`/bookings/hotels/${stay.id}`);
   await expect(editor.getByText('Hidden by a moderator')).toBeVisible();
   await expect(editor.getByRole('button', { name: 'Edit review' })).toBeVisible();
-  await expect(editor.getByText('This reservation is not in the account that is signed in now.')).toHaveCount(0);
 });
 
 test('reviews come in the backend\'s pages of ten, newest first (HTL-24, GEN-05)', async ({ page }) => {
