@@ -369,6 +369,19 @@ ReportAction and ItineraryPicker that missed the #158 merge, Kiki's ItineraryPre
 the post page, a fix for the blog delete test that failed on Node 22, and own ports for
 the checkout suite. Details and checks: docs/work-logs/16002290.md entry 20.
 ================================================
+Date: 2026-12-01
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: GEN-09, GEN-10
+
+Prompt (summary):
+Do Arwa's request (she asked for a read-only CommentsService method mapping comments to
+their posts, for the admin reports page).
+
+How the output was used:
+Added CommentsService.postIdsForComments with an e2e test; blog comments 11/11 and
+reports 18/18 pass. Details: docs/work-logs/16002290.md entry 21.
+================================================
 Date: 2026-11-24
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
