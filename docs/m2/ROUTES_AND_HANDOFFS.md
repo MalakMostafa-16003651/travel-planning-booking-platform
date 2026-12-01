@@ -27,9 +27,10 @@ the other owner routes for their respective implementations.
 The development-only component gallery belongs to Malak at `/dev/ui`. Do not add
 domain pages or duplicate fetching logic to make navigation appear complete.
 Hotel moderators land on `/moderator/hotel`, and administrators land on `/admin`.
-Valid explicit return paths take precedence, including the `/workspace/hotel` and
-`/workspace/admin` bookmarks. Travelers land on `/workspace/traveler`, and airline
-moderators land on `/workspace/airline`. Backend guards enforce role access.
+Airline moderators land on `/moderator/airline`, and travelers land on
+`/workspace/traveler`. Valid explicit return paths take precedence, including the
+old `/workspace/hotel`, `/workspace/admin` and `/workspace/airline` bookmarks.
+Backend guards enforce role access.
 
 `/admin/providers` has one page owner: Arwa. Gamila supplies the airline-create
 form/API adapter and Lama supplies the hotel-create form/API adapter; Arwa hosts
@@ -173,11 +174,9 @@ round trips. The results page reads the URL, restores the form with
 `FlightCard` will be available from the same folder for itinerary reuse.
 [Gamila's reply in issue #127](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/127#issuecomment-7085410702)
 
-On 24 November, `develop` contains `GET /api/flights/mine` and flight pagination
-with `totalPages`. The planned frontend export and `/moderator/airline` page
-are pending. Gamila is targeting 27 November for the dashboard. The current
-airline sign-in lands at `/workspace/airline`. Switch that destination once the
-owner page is available on `develop` and its access check passes.
+Gamila's airline profile and flight list merged in #151. The profile uses the
+moderator's assigned airline from `GET /api/airlines/me`. The Flights section
+lists their own flights via `GET /api/flights/mine` with `totalPages`.
 
 The joined booking suite verifies one-way, round-trip and price restoration
 on the search results route. Check submissions starting on home and airline
