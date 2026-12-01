@@ -76,6 +76,20 @@ export interface HotelBooking {
   createdAt: string;
 }
 
+/** GET /api/hotel-bookings/:id/cancellation-quote (HTL-21). Amounts in minor units. */
+export interface HotelCancellationQuote {
+  hotelBookingId: string;
+  totalPrice: number;
+  currency: string;
+  daysBeforeCheckIn: number;
+  refundPercentage: number;
+  refundAmount: number;
+  /** Five minutes after issue. */
+  expiresAt: string;
+  /** Sent back unmodified with { confirmed: true } to cancel. */
+  quoteToken: string;
+}
+
 /** Hotel booking lists omit totalPages; derive it from total and pageSize. */
 export interface HotelBookingPage {
   items: HotelBooking[];

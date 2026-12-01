@@ -6,8 +6,13 @@ import Link from 'next/link';
  */
 export const adminSections = [
   { href: '/admin/accounts', label: 'Accounts', description: 'Search every account, suspend or reactivate users and moderators, and set temporary passwords.', ids: 'ACC-14, ACC-16, ACC-07a' },
+  { href: '/admin/moderators', label: 'Moderators', description: 'Create airline and hotel moderators linked to one provider, and manage existing ones.', ids: 'ACC-13, ACC-14' },
+  { href: '/admin/providers', label: 'Providers', description: 'Every airline and hotel, active or deactivated. Deactivate or reactivate one.', ids: 'ACC-15' },
   { href: '/admin/reports', label: 'Reports', description: 'Review what travelers reported, then dismiss the report or hide or delete the content.', ids: 'GEN-09, GEN-10' },
   { href: '/admin/content', label: 'Content', description: 'Hide, unhide or delete any post, comment, review or public itinerary, with or without a report.', ids: 'GEN-10' },
+  { href: '/admin/bookings', label: 'Bookings', description: 'Read-only list of every flight and hotel booking, with type, status and travel-date filters.', ids: 'ACC-17' },
+  { href: '/admin/audit-logs', label: 'Audit log', description: 'Every recorded admin action: who did what, to which record, and when.', ids: 'GEN-07' },
+  { href: '/admin/analytics', label: 'Analytics', description: 'Paid bookings, revenue and refunds per airline and hotel for a date range.', ids: 'BON-01' },
 ] as const;
 
 export function AdminNav({ current }: { current?: string }) {

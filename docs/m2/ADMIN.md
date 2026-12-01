@@ -8,8 +8,12 @@ send guests to sign in and back, and show "Access denied" to other roles. The ba
 | --- | --- | --- |
 | `/admin` | Admin landing | Session only. Cards for each built section (`features/admin/admin-nav.tsx`) |
 | `/admin/accounts` | ACC-14, ACC-16, ACC-07a | `GET /api/admin/accounts`, `PATCH /api/admin/accounts/:id/suspend` and `/reactivate`, `POST /api/admin/users/:userId/reset-password` |
+| `/admin/moderators` | ACC-13, ACC-14 | `POST /api/admin/moderators`, `GET /api/admin/providers` (picker), `GET /api/admin/accounts?role=` (list) |
+| `/admin/providers` | ACC-15 | `GET /api/admin/providers?type=&page=&search=&status=` (PR #177), `PATCH /api/admin/providers/:type/:id/deactivate` and `/reactivate` |
 | `/admin/reports` | GEN-09, GEN-10 | `GET /api/admin/reports?page=&status=&targetType=`, `PATCH /api/admin/reports/:id` `{ action }` |
 | `/admin/content` | GEN-10 | `PATCH /api/admin/content/:type/:id/hide` and `/unhide`, `DELETE /api/admin/content/:type/:id` |
+| `/admin/bookings` | ACC-17 | `GET /api/admin/bookings?page=&type=&status=&from=&to=` (read-only) |
+| `/admin/audit-logs` | GEN-07 | `GET /api/admin/audit-logs?page=&action=&targetType=&from=&to=` (read-only) |
 
 New admin pages add themselves to `adminSections`, so the menu never links to a page that does
 not exist yet.
@@ -51,10 +55,60 @@ not exist yet.
   (Kiki) and blog posts open `/blog/{id}` (Malak confirmed admins can view hidden posts there).
   Comments and reviews have no page of their own, so they show type and ID only.
 
-## Moderators and providers
+## Bookings and audit log (ACC-17, GEN-07)
 
-`/admin/moderators` and `/admin/providers` wait for issue #156: the backend has no admin list of
-airlines and hotels to choose from.
+- `/admin/bookings` lists flights and hotels together (one total, newest first) unless a type is
+  chosen. Columns: reference ("No reference yet" before confirmation), Flight/Hotel, traveler
+  name and email, airline or hotel, travel dates, total and status. No passenger details, as the
+  backend promises.
+- `totalAmount` is integer minor units (the registry's amount table), shown with
+  `formatMoneyMinorUnits(totalAmount, currency)`: `15050` is $150.50.
+- `/admin/audit-logs` shows only what the backend recorded (append-only): time (UTC), action,
+  administrator, record type and ID, and details. Filters: action, record type and dates. Nothing
+  on the page creates audit entries.
+- Date filters are calendar days in the URL (`?from=2026-12-01&to=2026-12-31`) and are sent as the
+  whole UTC day (`T00:00:00.000Z` to `T23:59:59.999Z`). A "from" after "to" is caught before any
+  request. The shared `FilterDate` and `dateParam` helpers were added for this.
+
+## Providers (ACC-15)
+
+- Airlines and Hotels tabs; each lists active and deactivated providers, newest first, ten per page,
+  with search (name and airline code or hotel city) and an Active/Deactivated filter in the URL.
+- Deactivate (danger, confirmation): hidden from search and booking, Confirmed bookings stay valid,
+  hotel holds released, moderators and Confirmed customers notified; it does not suspend moderator
+  accounts. Reactivate notifies moderators. The result says how many people were notified; 409 asks
+  the admin to reload.
+- Create forms are supplied by their owners and plug in on this page: Gamila's `AirlineCreateForm`
+  (#133) and Lama's `HotelCreateForm` (#164). Until they are on `develop`, the page has no create
+  entry point.
+- Needs the backend list from PR #177 at runtime.
+
+## Moderators (ACC-13, ACC-14)
+
+- Create form: name (max 120), email, role (airline or hotel moderator), exactly one provider chosen
+  in a searchable picker (ten per page from the admin provider list; deactivated providers can be
+  chosen, as the backend allows, and are labelled) and a temporary password checked with the shared
+  rule. Changing the role clears the chosen provider. Each field's error clears when it is edited.
+- The backend returns no password. Success says the moderator manages the provider and that the
+  temporary password must be given privately and changed at first sign-in. A duplicate email
+  shows the server's 409 message under the email field.
+- Below the form, existing airline or hotel moderators (tabs) come from the accounts list filtered by
+  role, with search, status filter and the same Suspend / Reactivate / Reset password actions.
+
+## Analytics (BON-01, bonus)
+
+`/admin/analytics` reads `GET /api/admin/analytics?from&to&type&page` (backend from M1). It shows
+paid bookings, gross revenue, refunds and net revenue per airline and hotel, ten per page, highest
+net revenue first. Amounts are cents in the API and are shown with `formatMoneyMinorUnits` and the
+row's currency.
+
+- The period is the confirmation date in UTC. Without dates in the URL it shows the last 30 days.
+  A "from" after "to", or more than 366 days, is explained without a request.
+- An optional type filter shows only airlines or only hotels. Dates, type and page live in the URL.
+- There is no grand total: a booking with two airlines counts for each airline, so counts do not
+  add up. A short "How these figures are calculated" note says this in plain words.
+- Empty period, past-the-end page, invalid period (400) and the backend's 503 for inconsistent
+  financial records (its message is shown, no partial table) are covered.
 
 ## Account switch
 
@@ -72,6 +126,24 @@ Administrators land on `/admin` after sign-in. Valid return links take precedenc
 including existing `/workspace/admin` bookmarks (issue #127).
 
 ## Checked
+
+Moderators, in Chromium with sample data: empty submit shows every field error without a request,
+picker search and paging, deactivated label, weak password caught, create sends the expected body
+and refreshes the list, duplicate email on the field, role switch clears the provider, hotel tab,
+travelers denied, no sideways scroll at 360 and 768 px.
+
+
+Providers, in Chromium with sample data: 10 of 12 airlines, a deactivated row with Reactivate,
+deactivate with the notified count, reactivate, search keeps the type, Hotels tab with city and
+country, the hotel dialog mentions released holds, Deactivated filter, empty state, page 2, travelers
+denied, no sideways scroll at 360 and 768 px.
+
+
+Bookings and audit log, in Chromium with sample data: ten of fourteen bookings, cents shown as
+dollars, pending booking without a reference, type and date filters sent as whole UTC days, a
+reversed date range caught, status filter, audit filter and empty state, menu with all six
+sections, travelers denied, no sideways scroll at 360, 768, 1024 and 1440 px.
+
 
 Reports and content, in Chromium with sample data: ten open reports per page, dismiss, hide
 (both reports about the item close), the status filter and its empty state, the prefilled
