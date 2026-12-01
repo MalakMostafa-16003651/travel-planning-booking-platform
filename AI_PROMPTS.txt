@@ -639,6 +639,28 @@ button on her itinerary pages and confirmed her checks pass.
 ================================================
 
 Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-17, HTL-20, HTL-21, GEN-11
+
+Prompt summary:
+Continue with my second pull request, stacked on the first: the reservation details
+page first (it is the payment return page), then the Upcoming/Past/Cancelled list and
+a summary block Ismail can mount on /bookings. Cancel only the whole reservation from
+the server quote, and fix my own contract document to match the real code.
+
+How the output was used:
+Added /bookings/hotels/[id] with the server hold timer and checkout link, the booking
+reference only after confirmed payment, Hicham's payment and refund status, and a
+cancellation that shows the quoted refund and confirms it once with its token (an
+expired quote is fetched again). Added /bookings/hotels with tabs and server pages of
+ten in the URL, and HotelBookingsSummary for the hub. Updated my contract with the real
+response fields and reference format. Sixteen Chrome checks pass against a disposable
+local backend with signed payment webhooks; typecheck and builds pass. The backend suite
+again had local ECONNRESET failures with unchanged backend code.
+================================================
+
+Date: 2026-11-28
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
 Related requirements: GEN-09
