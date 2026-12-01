@@ -40,7 +40,7 @@ function describe(error: unknown): { message: string; conflict: boolean } {
  * ITN-01/05/07/08/09/20 owner editor. The server is the only source of day numbers, dates
  * and city groups: each mutation response replaces local state, so nothing is recomputed here.
  */
-export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notice?: string }) {
+export function ItineraryEditor({ initial, notice, initialCountryNames = {} }: { initial: Itinerary; notice?: string; initialCountryNames?: Record<string, string> }) {
   const router = useRouter();
   const { cities, countries, error: catalogError } = useDestinations();
   const [itinerary, setItinerary] = useState(initial);
@@ -52,8 +52,19 @@ export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notic
   const cityIdOf = (name: string, countryCode?: string) => cities.find(city => city.name === name && (!countryCode || city.countryCode === countryCode))?.cityId;
   const running = useRef(false);
   const busy = state.kind === 'saving';
-  const countryNames = Object.fromEntries(countries.map(country => [country.code, country.name]));
+  // Server-rendered names first (no country-code flash), then the client catalog once it loads.
+  const countryNames: Record<string, string> = { ...initialCountryNames, ...Object.fromEntries(countries.map(country => [country.code, country.name])) };
   const usedCountries = [...new Set(itinerary.days.map(day => day.countryCode).filter((code): code is string => Boolean(code)))];
+
+  /**
+   * Take the server's saved itinerary. router.refresh() also replaces this page's entry in Next's client cache
+   * (it keeps the editor's state), so Back from a linked booking or another page shows the saved trip,
+   * not the copy rendered before the change.
+   */
+  function accept(saved: Itinerary) {
+    setItinerary(saved);
+    router.refresh();
+  }
 
   /** One mutation at a time: avoids double submission and out-of-order responses. */
   async function run(request: () => Promise<Itinerary>, success: string): Promise<boolean> {
@@ -61,7 +72,7 @@ export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notic
     running.current = true;
     setState({ kind: 'saving' });
     try {
-      setItinerary(await request());
+      accept(await request());
       setState({ kind: 'saved', message: success });
       return true;
     } catch (error) {
@@ -127,7 +138,7 @@ export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notic
             onCancel={() => setEditingDetails(false)}
             onSubmit={async input => {
               const saved = await api.updateItinerary(id, input);
-              setItinerary(saved);
+              accept(saved);
               setState({ kind: 'saved', message: 'Trip details saved.' });
               setEditingDetails(false);
               return saved;
@@ -197,7 +208,7 @@ export function ItineraryEditor({ initial, notice }: { initial: Itinerary; notic
                     defaultCurrency={itinerary.currency}
                     busy={busy}
                     mutate={run}
-                    apply={updated => { setItinerary(updated); setState({ kind: 'saved', message: 'Photos updated.' }); }}
+                    apply={updated => { accept(updated); setState({ kind: 'saved', message: 'Photos updated.' }); }}
                   />
                   <BudgetEditor itineraryId={id} day={day} currencies={currencies} defaultCurrency={itinerary.currency} busy={busy} mutate={run} />
                 </>

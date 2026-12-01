@@ -619,6 +619,48 @@ this PC with unchanged backend code; recorded in my work log.
 ================================================
 
 Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-02, GEN-05
+
+Prompt summary:
+While waiting for the team leader's decision on my review endpoint, build the favourites
+bonus from the latest develop: a reusable favourite button for hotels and public
+itineraries, and a favourites page with two tabs, using the existing favourites API
+exactly. Do not mount it in teammates' files; post the mounting steps on the pull request.
+
+How the output was used:
+Added FavoriteButton with a pressed state, sign-in return and one request at a time, backed
+by one shared read of the traveler's saved list because the API has no "is this saved?"
+read. Added /favorites with Hotels and Public itineraries tabs, Remove after confirmation
+and a safe "no longer available" row that never shows hidden content. Six Chrome checks
+pass against a disposable local backend; typecheck and both builds pass. Kiki mounted the
+button on her itinerary pages and confirmed her checks pass.
+================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-17, HTL-20, HTL-21, GEN-11
+
+Prompt summary:
+Continue with my second pull request, stacked on the first: the reservation details
+page first (it is the payment return page), then the Upcoming/Past/Cancelled list and
+a summary block Ismail can mount on /bookings. Cancel only the whole reservation from
+the server quote, and fix my own contract document to match the real code.
+
+How the output was used:
+Added /bookings/hotels/[id] with the server hold timer and checkout link, the booking
+reference only after confirmed payment, Hicham's payment and refund status, and a
+cancellation that shows the quoted refund and confirms it once with its token (an
+expired quote is fetched again). Added /bookings/hotels with tabs and server pages of
+ten in the URL, and HotelBookingsSummary for the hub. Updated my contract with the real
+response fields and reference format. Sixteen Chrome checks pass against a disposable
+local backend with signed payment webhooks; typecheck and builds pass. The backend suite
+again had local ECONNRESET failures with unchanged backend code.
+================================================
+
+Date: 2026-11-28
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
 Related requirements: GEN-09
@@ -694,6 +736,229 @@ first, resolving one AI_PROMPTS.txt conflict.
 `npm run typecheck`/`build` pass clean on both PRs against the much-larger merged app
 (notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
 last check). No test/debug files or credentials committed.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-27, ITN-05/07 (editor state), GEN-16 (back recovery)
+
+Prompt:
+start doing what is remaining
+
+How the output was used:
+A new View booking -> Back browser step found that the itinerary editor restored its first-rendered copy
+after Back. Fixed with router.refresh() after each saved change (checked against the Next 16 docs in
+node_modules), and extended the ITN-27 test. It fails without the fix and the suite passes 17/17 with it.
+Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-25, ITN-27, ITN-28, BON-02, GEN-09, GEN-14/16 (verification only)
+
+Prompt:
+you do the checks / yes please
+
+How the output was used:
+Ran the checks I had listed for the student, on develop combined with the pending Person 7 branches:
+paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
+screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
+in a separate PR. Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
+
+Prompt:
+yes please (fix the two cosmetic issues from the checks in a separate PR)
+
+How the output was used:
+Kept the Clone button at its natural width and passed server-rendered country names to the editor.
+Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
+docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-16, ACC-07a, ACC-14
+
+Prompt summary:
+Build the /admin landing page and the account actions on the accounts list, using only the
+existing backend endpoints and rules.
+
+How the output was used:
+Added /admin (cards and a menu that only lists built sections) and an Actions column on
+/admin/accounts: Suspend and Reactivate with an optional 3-500 character audit reason, and
+Reset password with a temporary password checked against the shared password rule. No actions
+for administrators; deactivated accounts can only get a temporary password. A shared admin
+ActionDialog confirms each action, blocks double submission and keeps server errors in the
+dialog; 409 asks the admin to reload. Wrote docs/m2/ADMIN.md. Checked in Chromium with sample
+data at 360, 768, 1024 and 1440 px; a stretched menu on short pages was found and fixed.
+typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-07a, ACC-16, GEN-07, GEN-01
+
+Prompt summary:
+Write the real-backend browser proof the team leader asked for on #155, using the repository's
+disposable Nest/Mongo fixture and its seeded administrator.
+
+How the output was used:
+Added frontend/tests/admin-accounts.spec.ts (3 Playwright tests, each registering its own traveler):
+temporary password set in /admin/accounts then the forced change at sign-in; suspend, refused
+sign-in, reactivate, with audit entries and inbox notifications; and the admin-only guard. I ran it
+locally with Chrome against the fixture: 3 passed.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-14, ACC-16, ACC-10
+
+Prompt summary:
+Fix the team leader's blocker on #155: after a traveler signed in from a second tab, an already
+loaded /admin/accounts page and its actions stayed visible in the first tab.
+
+How the output was used:
+Added app/admin/layout.tsx and AdminOwnerGuard (the same pattern as the notifications inbox): when
+the signed-in account changes, every admin page hides its data, buttons and open dialogs and is
+rendered again on the server for the new account. Added a two-account regression to
+frontend/tests/admin-accounts.spec.ts (admin -> traveler -> admin -> signed out). I reproduced the
+problem on the previous code with sample data before checking the fix.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, ACC-13, ACC-15
+
+Prompt summary:
+Continue with the moderator page. When the assistant found that no admin endpoint lists
+airlines and hotels, I chose to ask the team leader first (issue #156) and build the reports
+and content moderation pages meanwhile.
+
+How the output was used:
+Added /admin/reports (open by default, status and type filters in the URL, Dismiss, Hide and
+Delete with confirmations, 409 handling, "Moderate directly" link) and /admin/content (hide,
+unhide or delete any post, comment, review or public itinerary by type and ID, ID checked
+first, click-only actions, delete confirmation, clear 404 message). No content preview links,
+because content owners supply them per the registry. Updated docs/m2/ADMIN.md. Checked in
+Chromium with sample data at 360, 768 and 1440 px; typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, GEN-07
+
+Prompt summary:
+Add the blog post preview link the team leader confirmed for reported posts on #157, and write
+the real-backend browser proof for reports and direct moderation with the disposable fixture.
+
+How the output was used:
+Reported posts now link to /blog/{id} (admins can view hidden posts there); comments and reviews
+still show type and ID, as Osama confirmed for reviews. Added frontend/tests/admin-moderation.spec.ts
+(5 Playwright tests, each creating its own travelers, posts and reports): dismiss one report, hide a
+reported post (all its reports close, only the author and admins see it, unhide from Content),
+delete a reported comment, direct moderation without a report, and the admin-only guard. I ran it
+locally with Chrome against the fixture. The first runs failed on two wrong labels in the test
+itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
+5 passed.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-17, GEN-07, GEN-05
+
+Prompt summary:
+Continue with the admin pages that do not need the provider list: bookings and the audit log.
+
+How the output was used:
+Added /admin/bookings (flights and hotels together or by type, status and travel-date filters,
+totals from integer cents with formatMoneyMinorUnits) and /admin/audit-logs (backend-recorded
+entries only, action, record type and date filters, UTC times). Added FilterDate and dateParam
+to the shared table module; date filters are sent as whole UTC days and a reversed range is
+caught first. Updated docs/m2/ADMIN.md and DATA_TABLE.md. Checked in Chromium with sample data
+at 360, 768, 1024 and 1440 px; a stretched type badge was found and fixed. typecheck and build
+pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-15, GEN-05
+
+Prompt summary:
+Build the /admin/providers page on top of the new admin provider list.
+
+How the output was used:
+Added /admin/providers (Airlines/Hotels tabs, search, Active/Deactivated filter, shared DataTable
+and Pagination) with Deactivate and Reactivate confirmations that call the existing ACC-15 routes
+and report how many people were notified. Create forms from the airline and hotel owners will plug
+in when merged; a placeholder note with PR numbers was removed from the visible page. Updated
+docs/m2/ADMIN.md. Checked in Chromium with sample data at 360, 768 and 1440 px; typecheck and build
+pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-13, ACC-14, GEN-02, GEN-05
+
+Prompt summary:
+Build the /admin/moderators page: create a moderator linked to exactly one provider, and list them.
+
+How the output was used:
+Added ModeratorForm (name, email, role, temporary password, client checks, server field errors
+mapped to fields, POST /api/admin/moderators) with ProviderPicker (searchable, ten per page with
+the shared Pagination in callback mode, deactivated providers labelled), and the moderators list by
+role reusing AccountActions. Updated docs/m2/ADMIN.md. Checked in Chromium with sample data at 360,
+768 and 1440 px; a stale field error was found and fixed. typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-01 (bonus)
+
+Prompt summary:
+Build the /admin/analytics page from my M2 split on the existing GET /api/admin/analytics API:
+bookings and revenue per provider for a period, with empty and error states.
+
+How the output was used:
+Added app/admin/analytics/page.tsx, the analytics types and loader, and the Analytics entry in the
+admin navigation. The period defaults to the last 30 days, the range is checked before sending,
+amounts use the shared cents formatter, and there is no grand total because airline counts are not
+additive. The 503 message for inconsistent records is shown instead of a partial table. Checked in
+Chromium with sample data (pages, type filter, empty, invalid range, 503, guest and traveler, no
+sideways scroll at 360 px); typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01-B (bonus)
+
+Prompt summary:
+Explain how to produce the GEN-01-B email evidence with my Mailtrap test inbox, including how an
+administrator account is created (seed command, not the register page).
+
+How the output was used:
+I created an administrator with npm run seed:admin, created an airline moderator in
+/admin/moderators, and suspended and reactivated a test traveler in /admin/accounts. The
+invitation, suspension and reactivation emails arrived in Mailtrap within about 20 seconds; the
+invitation does not contain the password. I recorded the result in docs/m2/NOTIFICATIONS.md and
+attached the screenshots to PR #188. No code changed.
+================================================
+Date: 2026-11-30
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, GEN-15
+
+Prompt summary:
+Switch the administrator's default sign-in destination to the merged admin dashboard.
+
+How the output was used:
+Updated the shared role landing and account menu destination to /admin. Kept
+existing admin workspace bookmarks and explicit return paths. Updated the test
+expectations and team docs. The production build and nine automated Chrome
+checks passed with compiled Nest and disposable MongoDB.
 ================================================
 ================================================
 Date: 2026-11-29
