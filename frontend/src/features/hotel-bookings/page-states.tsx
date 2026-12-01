@@ -23,10 +23,10 @@ export function SelectionProblem({ title, message, href = '/hotels', action = 'S
   );
 }
 
-export function LoadFailed({ message, retryHref }: { message: string; retryHref: string }) {
+export function LoadFailed({ message, retryHref, title = 'Book a hotel' }: { message: string; retryHref: string; title?: string }) {
   return (
     <section className="stack">
-      <h1 className="m-0">Book a hotel</h1>
+      <h1 className="m-0">{title}</h1>
       <ErrorAlert title="This page could not be loaded" message={message} />
       {/* A full page load, so the failed server response is not reused from the router cache. */}
       <div><a href={retryHref}>Try again</a></div>
