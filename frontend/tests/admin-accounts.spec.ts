@@ -41,7 +41,7 @@ async function adminPage(browser: Browser) {
   const page = await context.newPage();
   await page.goto('/login');
   expect((await submitLogin(page, 'smoke-administrator@example.test', fixturePassword)).status()).toBe(200);
-  await expect(page).toHaveURL(`${frontendOrigin}/workspace/admin`);
+  await expect(page).toHaveURL(`${frontendOrigin}/admin`);
   return { page, close: () => context.close() };
 }
 

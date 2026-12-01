@@ -864,3 +864,98 @@ locally with Chrome against the fixture. The first runs failed on two wrong labe
 itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
 5 passed.
 ================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-17, GEN-07, GEN-05
+
+Prompt summary:
+Continue with the admin pages that do not need the provider list: bookings and the audit log.
+
+How the output was used:
+Added /admin/bookings (flights and hotels together or by type, status and travel-date filters,
+totals from integer cents with formatMoneyMinorUnits) and /admin/audit-logs (backend-recorded
+entries only, action, record type and date filters, UTC times). Added FilterDate and dateParam
+to the shared table module; date filters are sent as whole UTC days and a reversed range is
+caught first. Updated docs/m2/ADMIN.md and DATA_TABLE.md. Checked in Chromium with sample data
+at 360, 768, 1024 and 1440 px; a stretched type badge was found and fixed. typecheck and build
+pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-15, GEN-05
+
+Prompt summary:
+Build the /admin/providers page on top of the new admin provider list.
+
+How the output was used:
+Added /admin/providers (Airlines/Hotels tabs, search, Active/Deactivated filter, shared DataTable
+and Pagination) with Deactivate and Reactivate confirmations that call the existing ACC-15 routes
+and report how many people were notified. Create forms from the airline and hotel owners will plug
+in when merged; a placeholder note with PR numbers was removed from the visible page. Updated
+docs/m2/ADMIN.md. Checked in Chromium with sample data at 360, 768 and 1440 px; typecheck and build
+pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-13, ACC-14, GEN-02, GEN-05
+
+Prompt summary:
+Build the /admin/moderators page: create a moderator linked to exactly one provider, and list them.
+
+How the output was used:
+Added ModeratorForm (name, email, role, temporary password, client checks, server field errors
+mapped to fields, POST /api/admin/moderators) with ProviderPicker (searchable, ten per page with
+the shared Pagination in callback mode, deactivated providers labelled), and the moderators list by
+role reusing AccountActions. Updated docs/m2/ADMIN.md. Checked in Chromium with sample data at 360,
+768 and 1440 px; a stale field error was found and fixed. typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-01 (bonus)
+
+Prompt summary:
+Build the /admin/analytics page from my M2 split on the existing GET /api/admin/analytics API:
+bookings and revenue per provider for a period, with empty and error states.
+
+How the output was used:
+Added app/admin/analytics/page.tsx, the analytics types and loader, and the Analytics entry in the
+admin navigation. The period defaults to the last 30 days, the range is checked before sending,
+amounts use the shared cents formatter, and there is no grand total because airline counts are not
+additive. The 503 message for inconsistent records is shown instead of a partial table. Checked in
+Chromium with sample data (pages, type filter, empty, invalid range, 503, guest and traveler, no
+sideways scroll at 360 px); typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01-B (bonus)
+
+Prompt summary:
+Explain how to produce the GEN-01-B email evidence with my Mailtrap test inbox, including how an
+administrator account is created (seed command, not the register page).
+
+How the output was used:
+I created an administrator with npm run seed:admin, created an airline moderator in
+/admin/moderators, and suspended and reactivated a test traveler in /admin/accounts. The
+invitation, suspension and reactivation emails arrived in Mailtrap within about 20 seconds; the
+invitation does not contain the password. I recorded the result in docs/m2/NOTIFICATIONS.md and
+attached the screenshots to PR #188. No code changed.
+================================================
+Date: 2026-11-30
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, GEN-15
+
+Prompt summary:
+Switch the administrator's default sign-in destination to the merged admin dashboard.
+
+How the output was used:
+Updated the shared role landing and account menu destination to /admin. Kept
+existing admin workspace bookmarks and explicit return paths. Updated the test
+expectations and team docs. The production build and nine automated Chrome
+checks passed with compiled Nest and disposable MongoDB.
+================================================
