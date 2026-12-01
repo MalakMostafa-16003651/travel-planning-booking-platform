@@ -858,3 +858,19 @@ caught first. Updated docs/m2/ADMIN.md and DATA_TABLE.md. Checked in Chromium wi
 at 360, 768, 1024 and 1440 px; a stretched type badge was found and fixed. typecheck and build
 pass.
 ================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-15, GEN-05
+
+Prompt summary:
+Build the /admin/providers page on top of the new admin provider list.
+
+How the output was used:
+Added /admin/providers (Airlines/Hotels tabs, search, Active/Deactivated filter, shared DataTable
+and Pagination) with Deactivate and Reactivate confirmations that call the existing ACC-15 routes
+and report how many people were notified. Create forms from the airline and hotel owners will plug
+in when merged; a placeholder note with PR numbers was removed from the visible page. Updated
+docs/m2/ADMIN.md. Checked in Chromium with sample data at 360, 768 and 1440 px; typecheck and build
+pass.
+================================================

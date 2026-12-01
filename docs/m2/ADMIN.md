@@ -8,6 +8,7 @@ send guests to sign in and back, and show "Access denied" to other roles. The ba
 | --- | --- | --- |
 | `/admin` | Admin landing | Session only. Cards for each built section (`features/admin/admin-nav.tsx`) |
 | `/admin/accounts` | ACC-14, ACC-16, ACC-07a | `GET /api/admin/accounts`, `PATCH /api/admin/accounts/:id/suspend` and `/reactivate`, `POST /api/admin/users/:userId/reset-password` |
+| `/admin/providers` | ACC-15 | `GET /api/admin/providers?type=&page=&search=&status=` (PR #177), `PATCH /api/admin/providers/:type/:id/deactivate` and `/reactivate` |
 | `/admin/reports` | GEN-09, GEN-10 | `GET /api/admin/reports?page=&status=&targetType=`, `PATCH /api/admin/reports/:id` `{ action }` |
 | `/admin/content` | GEN-10 | `PATCH /api/admin/content/:type/:id/hide` and `/unhide`, `DELETE /api/admin/content/:type/:id` |
 | `/admin/bookings` | ACC-17 | `GET /api/admin/bookings?page=&type=&status=&from=&to=` (read-only) |
@@ -68,10 +69,22 @@ not exist yet.
   whole UTC day (`T00:00:00.000Z` to `T23:59:59.999Z`). A "from" after "to" is caught before any
   request. The shared `FilterDate` and `dateParam` helpers were added for this.
 
-## Moderators and providers
+## Providers (ACC-15)
 
-`/admin/moderators` and `/admin/providers` wait for issue #156: the backend has no admin list of
-airlines and hotels to choose from.
+- Airlines and Hotels tabs; each lists active and deactivated providers, newest first, ten per page,
+  with search (name and airline code or hotel city) and an Active/Deactivated filter in the URL.
+- Deactivate (danger, confirmation): hidden from search and booking, Confirmed bookings stay valid,
+  hotel holds released, moderators and Confirmed customers notified; it does not suspend moderator
+  accounts. Reactivate notifies moderators. The result says how many people were notified; 409 asks
+  the admin to reload.
+- Create forms are supplied by their owners and plug in on this page: Gamila's `AirlineCreateForm`
+  (#133) and Lama's `HotelCreateForm` (#164). Until they are on `develop`, the page has no create
+  entry point.
+- Needs the backend list from PR #177 at runtime.
+
+## Moderators
+
+`/admin/moderators` comes next and uses the same provider list to pick the airline or hotel.
 
 ## Account switch
 
@@ -90,6 +103,12 @@ sent to sign in. The backend's role check stays the real protection.
 (issue #127).
 
 ## Checked
+
+Providers, in Chromium with sample data: 10 of 12 airlines, a deactivated row with Reactivate,
+deactivate with the notified count, reactivate, search keeps the type, Hotels tab with city and
+country, the hotel dialog mentions released holds, Deactivated filter, empty state, page 2, travelers
+denied, no sideways scroll at 360 and 768 px.
+
 
 Bookings and audit log, in Chromium with sample data: ten of fourteen bookings, cents shown as
 dollars, pending booking without a reference, type and date filters sent as whole UTC days, a
