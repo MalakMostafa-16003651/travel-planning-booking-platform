@@ -964,3 +964,15 @@ existing admin workspace bookmarks and explicit return paths. Updated the test
 expectations and team docs. The production build and nine automated Chrome
 checks passed with compiled Nest and disposable MongoDB.
 ================================================
+Date: 2026-12-01
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, BLG-01, BLG-04, BLG-13
+
+Prompt summary:
+Audit M2 integration and merge the cleared pull requests.
+
+How the output was used:
+Bound blog editors and their itinerary picker state to the signed-in traveler.
+Added a browser check for switching accounts with an editor still open.
+================================================

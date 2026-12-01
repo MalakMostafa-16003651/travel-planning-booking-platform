@@ -6,6 +6,7 @@ import { DeletePostButton } from '@/features/blog/delete-post';
 import { postHref } from '@/features/blog/format';
 import { LoadFailed, NotYourPost, TravelerOnly } from '@/features/blog/page-states';
 import { PostEditor } from '@/features/blog/post-editor';
+import { PostEditorSession } from '@/features/blog/post-editor-session';
 import { loadPost } from '@/features/blog/server';
 import { getServerSession } from '@/lib/api/server-session';
 
@@ -40,18 +41,20 @@ export default async function EditPostPage({ params, searchParams }: Props) {
   const notice = typeof saved === 'string' ? notices[saved] : undefined;
 
   return (
-    <div className="stack">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link href="/blog/mine" className="text-sm">Your posts</Link>
-          <h1 className="m-0 mt-3">Edit post</h1>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link href={postHref(post.postId)} className="inline-flex min-h-11 items-center">View post</Link>
-          <DeletePostButton postId={post.postId} title={post.title} />
-        </div>
-      </header>
-      <PostEditor post={post} notice={notice} />
-    </div>
+    <PostEditorSession ownerId={user.userId}>
+      <div className="stack">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Link href="/blog/mine" className="text-sm">Your posts</Link>
+            <h1 className="m-0 mt-3">Edit post</h1>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href={postHref(post.postId)} className="inline-flex min-h-11 items-center">View post</Link>
+            <DeletePostButton postId={post.postId} title={post.title} />
+          </div>
+        </header>
+        <PostEditor post={post} notice={notice} />
+      </div>
+    </PostEditorSession>
   );
 }
