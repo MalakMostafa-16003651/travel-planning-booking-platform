@@ -707,6 +707,29 @@ again had local ECONNRESET failures with unchanged backend code.
 ================================================
 
 Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-23, HTL-24, GEN-09, GEN-10
+
+Prompt summary:
+Build my third pull request: a review list with the rating summary for Lama's hotel
+page, and a review editor for completed stays on my reservation page. Use Arwa's merged
+report button, show replies read-only with a slot for Lama's reply button, and ask the
+team leader before any backend change. After she approved it, add the read for "the
+review of this reservation" with the three end-to-end cases she asked for.
+
+How the output was used:
+Added ReviewList, RatingSummary and ReviewEditor in my reviews feature and showed the
+editor and list on completed reservations. Added GET /api/hotel-bookings/:id/review
+in my reviews module (owner only, 404 otherwise, ReviewDto unchanged) with five
+end-to-end tests and Swagger, and passed the review to the editor so it can be edited or
+deleted after a reload. After the team leader's review the list also clears rows read
+for another account when someone else signs in. Twenty-seven Chrome checks pass against a
+disposable local backend; typecheck and both builds pass. An antivirus was removing the
+TypeScript compiler and blocking localhost tests; exceptions fixed most of it.
+================================================
+
+Date: 2026-11-28
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
 Related requirements: GEN-09
@@ -1058,4 +1081,18 @@ How the output was used:
 Bound blog editors and their itinerary picker state to the signed-in traveler.
 Bound new post creation to that traveler through the existing proxy check and
 added a browser check for switching accounts with an editor still open.
+================================================
+
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, HTL-20, HTL-23
+
+Prompt summary:
+Complete the final review and verification of the hotel reviews PR.
+
+How the output was used:
+Kept the reservation hidden until the browser confirms the owner. Verified
+the production build, all five review endpoint tests, and four focused Chrome
+checks with disposable data, including a delayed session confirmation.
 ================================================
