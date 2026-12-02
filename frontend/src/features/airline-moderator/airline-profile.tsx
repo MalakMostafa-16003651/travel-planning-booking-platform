@@ -31,12 +31,26 @@ export function AirlineProfile() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    setBusy(true); setError(''); setNotice(''); setFields({});
+    setError(''); setNotice(''); setFields({});
+    const local: Record<string, string[]> = {};
+    if ([...name.trim()].length < 2 || [...name.trim()].length > 120) local.name = ['Enter a name of 2 to 120 characters.'];
+    if (!/^[A-Z0-9]{2,8}$/.test(code.trim().toUpperCase())) local.code = ['Use 2 to 8 capital letters or digits, for example MS.'];
+    if (local.name || local.code) { setFields(local); return; }
+    setBusy(true);
     try {
       const updated = await apiClient<Airline>('/airlines/me', { method: 'PATCH', body: JSON.stringify({ name: name.trim(), code: code.trim().toUpperCase() }) });
       setAirline(updated); setNotice('Airline profile saved.');
     } catch (e) {
-      if (e instanceof ApiError) { setError(e.message); setFields(e.fields); } else setError('Could not save.');
+      if (e instanceof ApiError) {
+        // Never show raw validation text (regex patterns) in the UI.
+        const server = e.fields ?? {};
+        const friendly: Record<string, string[]> = {};
+        for (const [key, list] of Object.entries(server)) {
+          friendly[key] = list.map(text => (text.includes('must match') ? 'Use 2 to 8 capital letters or digits, for example MS.' : text));
+        }
+        setFields(friendly);
+        setError(Object.keys(friendly).length ? 'Please correct the highlighted fields.' : e.message);
+      } else setError('Could not save.');
     } finally { setBusy(false); }
   }
 
