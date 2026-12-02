@@ -6,7 +6,7 @@ const smokePassword = 'M2SmokeOnly2026';
 const roles = [
   { key: 'traveler', role: 'USER', landing: '/workspace/traveler', heading: 'Your workspace' },
   { key: 'administrator', role: 'ADMIN', landing: '/admin', heading: 'Welcome, M2 administrator fixture' },
-  { key: 'airline', role: 'AIRLINE_MODERATOR', landing: '/workspace/airline', heading: 'Your workspace' },
+  { key: 'airline', role: 'AIRLINE_MODERATOR', landing: '/moderator/airline', heading: 'Airline profile' },
   { key: 'hotel', role: 'HOTEL_MODERATOR', landing: '/moderator/hotel', heading: 'Your hotel' },
 ] as const;
 
@@ -45,6 +45,10 @@ for (const account of roles) {
     await signIn(page, account.key);
     await expect(page).toHaveURL(account.landing);
     await expect(page.getByRole('heading', { name: account.heading, exact: true })).toBeVisible();
+    if (account.role === 'AIRLINE_MODERATOR') {
+      await expect(page.getByLabel('Airline name')).toHaveValue('Smoke Test Air');
+      await expect(page.getByRole('link', { name: 'Flights', exact: true })).toHaveAttribute('href', '/moderator/airline/flights');
+    }
     await expect(page.getByRole('link', { name: 'Workspace', exact: true })).toHaveAttribute('href', account.landing);
     if (account.role !== 'USER') {
       await expect(page.getByRole('link', { name: 'My itineraries', exact: true })).toHaveCount(0);
@@ -101,7 +105,19 @@ test('an administrator returns to a bookmarked workspace after sign-in', async (
   await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
 });
 
-test('a traveler cannot read administrator or hotel moderator pages', async ({ page }) => {
+test('an airline moderator can return to the flight list and use the old workspace bookmark', async ({ page }) => {
+  const flights = '/moderator/airline/flights';
+  await page.goto(flights);
+  await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('returnTo') === flights);
+  await signIn(page, 'airline');
+  await expect(page).toHaveURL(flights);
+  await expect(page.getByRole('heading', { name: 'Your flights', exact: true })).toBeVisible();
+
+  await page.goto('/workspace/airline?from=bookmark');
+  await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
+});
+
+test('a traveler cannot read administrator or moderator pages', async ({ page }) => {
   await page.goto('/login');
   await signIn(page, 'traveler');
   await expect(page).toHaveURL(/\/workspace\/traveler(?:\?|$)/);
@@ -117,6 +133,8 @@ test('a traveler cannot read administrator or hotel moderator pages', async ({ p
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
   await page.goto('/moderator/hotel');
+  await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
+  await page.goto('/moderator/airline');
   await expect(page.getByRole('heading', { name: 'Access denied', exact: true })).toBeVisible();
 });
 
@@ -255,10 +273,10 @@ test('login and authenticated workspace fit all four shared viewport widths', as
     await page.screenshot({ path: testInfo.outputPath(`login-${width}.png`), fullPage: true });
   }
   await signIn(page, 'airline');
-  await expect(page).toHaveURL(/\/workspace\/airline(?:\?|$)/);
+  await expect(page).toHaveURL('/moderator/airline');
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.getByRole('heading', { name: 'Your workspace', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Airline profile', exact: true })).toBeVisible();
     await assertFits();
     await page.screenshot({ path: testInfo.outputPath(`workspace-${width}.png`), fullPage: true });
   }
@@ -282,7 +300,7 @@ test('forced password change survives refresh, blocks /me and requires a fresh l
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   expect((await currentIdentity(page)).status).toBe(401);
   await signIn(page, 'password-change', 'M2SmokeChanged2026');
-  await expect(page).toHaveURL(/\/workspace\/airline(?:\?|$)/);
+  await expect(page).toHaveURL('/moderator/airline');
   expect((await currentIdentity(page)).body.role).toBe('AIRLINE_MODERATOR');
 });
 
