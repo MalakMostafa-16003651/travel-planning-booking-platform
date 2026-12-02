@@ -98,6 +98,27 @@ describe('GEN-09/GEN-10 reports and moderation', { concurrency: false }, () => {
     assert.equal(comments.body.total, 1);
   });
 
+  it('GEN-10: comment reports carry the post id while the comment exists, hidden included', async () => {
+    await reportPost(reporter).expect(201);
+    const commentReport = (await report(secondReporter, { targetType: 'COMMENT', targetId: commentId, reason: 'Insulting reply' }).expect(201)).body.reportId;
+    const list = async (query = '') => (await fixture.http().get(`/api/admin/reports${query}`).set('Cookie', admin.cookie).expect(200)).body.items as Record<string, unknown>[];
+
+    const open = await list();
+    assert.equal(open.find((row) => row.targetType === 'COMMENT')?.postId, postId);
+    assert.equal('postId' in open.find((row) => row.targetType === 'POST')!, false);
+
+    // Hidden: the report closes and still links to the post, where admins see the hidden comment.
+    await resolve(commentReport, 'HIDE').expect(200);
+    const hidden = await list('?status=CONTENT_HIDDEN&targetType=COMMENT');
+    assert.equal(hidden[0].postId, postId);
+
+    // Deleted: the comment is gone, so there is nothing to link to.
+    await moderate('delete', `comment/${commentId}`).expect(200);
+    const afterDelete = await list('?status=CONTENT_HIDDEN&targetType=COMMENT');
+    assert.equal(afterDelete.length, 1);
+    assert.equal('postId' in afterDelete[0], false);
+  });
+
   it('GEN-10: dismissing closes only that report and leaves the content visible', async () => {
     const first = (await reportPost(reporter).expect(201)).body.reportId;
     await reportPost(secondReporter).expect(201);

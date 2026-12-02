@@ -61,3 +61,5 @@ PaymentSchema.index({ flightBookingId: 1 }, { unique: true, partialFilterExpress
 PaymentSchema.index({ hotelBookingId: 1 }, { unique: true, partialFilterExpression: { hotelBookingId: { $exists: true } }, name: 'payments_hotel_booking_unique' });
 
 PaymentSchema.index({ flightBookingChangeId: 1 }, { unique: true, partialFilterExpression: { flightBookingChangeId: { $exists: true } }, name: 'payments_flight_change_unique' });
+// #208: the expired-hold sweep (expired-booking-payments.ts) starts with bookingType + status.
+PaymentSchema.index({ bookingType: 1, status: 1 }, { name: 'payments_type_status' });
