@@ -117,6 +117,47 @@ checked the session and the USER role, as the hub does. If loading fails it show
 to the list instead of breaking the hub. Development preview: `/dev/ui/hotel-bookings` (signed-in traveler,
 `next dev` only). It is not mounted on `/bookings` by this PR; that route is Ismail's.
 
+## Reviews: `ReviewList`, rating summary and `ReviewEditor` (PR 3)
+
+```tsx
+import { ReviewList, ReviewEditor, RatingSummary, RatingStars } from '@/features/reviews';
+
+<ReviewList hotelId={hotelId} renderReviewAction={({ review, refresh }) => …} refreshKey={n} />
+<ReviewEditor hotelBookingId={id} initialReview={reviewOrNull} onSaved={review => …} />
+```
+
+- **`ReviewList` (HTL-24), a client component:**
+  - Reads `GET /api/hotels/:id/reviews?page=`: the average (`averageRating`, two decimals) and number of
+    ratings (`ratingCount`) exactly as the backend computes them, then the reviews newest first in the
+    backend's pages of 10. Arwa's `Pagination` runs in callback mode, and focus returns to the heading after a
+    page change.
+  - Shows only what the backend returns for this viewer: a deactivated author arrives as "Deleted user"; a hidden
+    review arrives only for its author or an admin and is marked "Hidden by a moderator … does not count in the
+    average".
+  - Hotel replies (HTL-26) are shown read-only, with "edited" when `editedAt` is set.
+  - Arwa's `ReportAction` (`targetType: 'REVIEW'`) appears on other people's visible reviews (her component
+    shows it only to travelers).
+  - Lama's reply button plugs in through `renderReviewAction({ review, refresh })`. `refresh()` reloads the page
+    and the average. `refreshKey` reloads from page 1.
+- **`ReviewEditor` (HTL-23):**
+  - One rating (1-5, radio buttons with words) and optional text up to 1000 characters, with a live counter.
+    Errors show inline and nothing is sent until the form is valid. Saving locks the form, so a double click
+    sends one request.
+  - `POST /api/hotel-bookings/:id/review`, `PATCH /api/reviews/:id`, and `DELETE /api/reviews/:id` after
+    Malak's `ConfirmDialog`.
+  - 409 "only a completed stay" is explained. 409 "already has a review" (written in another tab) loads that
+    review so it can be edited. 400 field errors go next to the field.
+  - `onSaved(review | null)` lets the host refresh a list.
+- **On `/bookings/hotels/[id]`:** a COMPLETED stay shows the editor and the hotel's `ReviewList` together, so the
+  new rating and average appear at once. The server reads this reservation's own review with
+  `GET /api/hotel-bookings/:id/review` and passes it as `initialReview`, so after a reload the traveler sees the
+  review of exactly this reservation with Edit and Delete (two stays at the same hotel each show their own).
+- **Backend change (approved by Malak in issue #141):** `GET /api/hotel-bookings/:id/review` in
+  `backend/src/reviews`. It is owner-only (USER) and returns the existing `ReviewDto` (also when hidden). It
+  answers 404 for another traveler's reservation, an unknown one, or one without a review. `ReviewDto` and every
+  existing response are unchanged. It has its own e2e suite (`hotel-review-by-booking.e2e.test.ts`) and Swagger
+  entry.
+
 ## APIs and units
 
 | Endpoint | Used for | Units |
@@ -142,6 +183,8 @@ to the list instead of breaking the hub. Development preview: `/dev/ui/hotel-boo
 | Ismail, hub | `HotelBookingsSummary` from `@/features/hotel-bookings/summary` | Ready (PR 2); Ismail mounts it on `/bookings` |
 | Arwa | `Pagination`, `pageCount`, `readPage` from `@/components/data-table` | Used (PR 2) |
 | Kiki, ITN-27 | Hotel links can point to `/bookings/hotels/{hotelBookingId}` | Ready (PR 2); her file not edited |
+| Lama, reviews | `ReviewList({ hotelId, renderReviewAction })` replaces her `ReviewsSection`; her HTL-26 reply button goes in `renderReviewAction` and calls `refresh()` | Ready (PR 3); instructions posted on #179; her files not edited |
+| Arwa | `ReportAction({ targetType: 'REVIEW', targetId })` on each visible review | Used as merged (#153). Her account-switch reset fix (#173) was still open when PR 3 was built |
 | Ismail | `BookingStepper` from `@/components/booking/booking-stepper` | Used |
 | Malak | `BookingEmailGate` around the hold | Used and tested with an unverified traveler |
 
@@ -203,6 +246,24 @@ PR 2, 28 November 2026, same setup. Details in work log entry 14.
 PR 2 follow-up, 28 November 2026 (work log entry 16): a lost cancel answer now re-reads the reservation and shows
 its real status. Hotel browser suite 19/19 PASS. A rerun of only the 9 failed backend files (with the Avast
 localhost exceptions) gave 161/165; 4 Swagger reads still reset locally.
+
+PR 3, 28 November 2026 (work log entry 17).
+
+| Check | Result |
+| --- | --- |
+| Frontend typecheck (before every commit) and build; backend build and test build | PASS |
+| New backend e2e `hotel-review-by-booking.e2e.test.ts` (two stays at one hotel, another traveler 404, no review 404, hidden, guards, Swagger) | 5/5 PASS |
+| Full backend `npm test` (before the develop merge) | 944/956 PASS; 12 FAIL, all `read ECONNRESET` (cause: Avast Web Shield on the student's PC) |
+| Rerun of only the 9 failed files, after the Avast localhost exceptions | 201/205 PASS; 4 Swagger `/api/docs-json` reads still reset locally |
+| After merging #176: review, hotel-booking and admin-provider backend files | 90/92 PASS (2 Swagger reads reset) |
+| Hotel browser suite on this branch (booking page, reservations, reviews) | 27/27 PASS |
+| Real Stripe test-mode payment | NOT RUN: Stripe access pending |
+
+The review browser cases: rate once, then edit and delete with the average following; inline errors with no
+request; two stays at the same hotel each show their own review after a reload (edit and delete per
+reservation); a review written in another tab is loaded for editing; only completed stays show the editor;
+hidden review, "Deleted user", hotel reply and reporting; a hidden row disappears when a second traveler signs
+in; pages of ten, newest first; 360-1440 px.
 
 The PR 1 browser cases: guest sign-in return; missing and broken selection; Lama's hotel page to two rooms, guests,
 one hold (a double click sends one request) and checkout, with the stored booking checked; inline capacity,
