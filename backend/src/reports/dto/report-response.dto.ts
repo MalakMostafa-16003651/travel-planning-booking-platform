@@ -7,6 +7,7 @@ export class ReportDto {
   @ApiPropertyOptional({ description: 'Reporter name, for the admin list.' }) userName?: string;
   @ApiProperty({ enum: ReportTargetType }) targetType!: ReportTargetType;
   @ApiProperty() targetId!: string;
+  @ApiPropertyOptional({ description: 'COMMENT reports only: the post the comment belongs to, while the comment exists (hidden included). Admins preview it at /blog/{postId}#comments.' }) postId?: string;
   @ApiProperty() reason!: string;
   @ApiProperty({ enum: ReportStatus }) status!: ReportStatus;
   @ApiPropertyOptional({ type: String, nullable: true }) resolvedBy!: string | null;
