@@ -1083,3 +1083,21 @@ Kept the reservation hidden until the browser confirms the owner. Verified
 the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
+Date: 2026-12-02
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, ACC-15, GEN-07
+
+Prompt summary:
+Do the team leader's follow-ups after my admin PRs merged: use Omar's comment-to-post lookup (#192)
+for reported-comment links, mount Lama's HotelCreateForm (#164) and Gamila's AirlineCreateForm
+(#193) on /admin/providers with a list refresh, and check both forms.
+
+How the output was used:
+GET /api/admin/reports now adds postId to COMMENT rows through ContentModerationService (Omar's
+read-only method; deleted comments get none), and /admin/reports links them to
+/blog/{postId}#comments. /admin/providers has "Add an airline" and "Add a hotel"; after a create it
+shows the unfiltered list with the new provider first. Added a backend e2e case, updated the comment
+browser test, added frontend/tests/admin-providers.spec.ts, and seeded the official cities in the
+browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
+================================================

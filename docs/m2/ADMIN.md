@@ -52,8 +52,11 @@ not exist yet.
   without a click; delete asks again. 404 explains that the ID or type is wrong or that the
   itinerary is private (private itineraries are never moderated, ACC-11).
 - Content preview links come from the content owners: itineraries open `/itineraries/{id}`
-  (Kiki) and blog posts open `/blog/{id}` (Malak confirmed admins can view hidden posts there).
-  Comments and reviews have no page of their own, so they show type and ID only.
+  (Kiki) and blog posts open `/blog/{id}` (admins see hidden posts there). Comments open on their
+  post at `/blog/{postId}#comments`, where admins see hidden comments: `GET /api/admin/reports` adds
+  `postId` to COMMENT rows through Omar's read-only `CommentsService.postIdsForComments` (#192),
+  and a deleted comment has no `postId`, so its report has no link. Reviews have no page of their
+  own yet, so they show type and ID only.
 
 ## Bookings and audit log (ACC-17, GEN-07)
 
@@ -78,9 +81,10 @@ not exist yet.
   hotel holds released, moderators and Confirmed customers notified; it does not suspend moderator
   accounts. Reactivate notifies moderators. The result says how many people were notified; 409 asks
   the admin to reload.
-- Create forms are supplied by their owners and plug in on this page: Gamila's `AirlineCreateForm`
-  (#133) and Lama's `HotelCreateForm` (#164). Until they are on `develop`, the page has no create
-  entry point.
+- "Add an airline" (Airlines tab) and "Add a hotel" (Hotels tab) open the owners' forms:
+  Gamila's `AirlineCreateForm` (#193) and Lama's `HotelCreateForm` (#164). The forms validate and
+  show their own API errors. After a create, the page says "… was added." and shows the unfiltered
+  list of that type again, where the new provider is first. Switching tabs closes an open form.
 - Needs the backend list from PR #177 at runtime.
 
 ## Moderators (ACC-13, ACC-14)
