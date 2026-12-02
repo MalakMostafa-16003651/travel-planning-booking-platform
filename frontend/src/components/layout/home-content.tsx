@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 type HomeSlots = {
   flightSearch?: ReactNode;
+  routes?: ReactNode;
   hotelSearch?: ReactNode;
   itineraries?: ReactNode;
   stories?: ReactNode;
@@ -9,9 +10,10 @@ type HomeSlots = {
 
 // Feature owners supply data and behavior. The landing page owns placement.
 // The first section floats over the hero as an elevated card.
-export function HomeContent({ flightSearch, hotelSearch, itineraries, stories }: HomeSlots) {
+export function HomeContent({ flightSearch, routes, hotelSearch, itineraries, stories }: HomeSlots) {
   const sections = [
     { id: 'flight-search', title: 'Find a flight', content: flightSearch },
+    { id: 'popular-routes', title: 'Popular routes', content: routes },
     { id: 'hotel-search', title: 'Find a stay', content: hotelSearch },
     { id: 'public-itineraries', title: 'Explore itineraries', content: itineraries },
     { id: 'travel-stories', title: 'Travel stories', content: stories },

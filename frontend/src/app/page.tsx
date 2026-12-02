@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { HomeContent } from '@/components/layout/home-content';
+import { PopularRoutes } from '@/components/layout/popular-routes';
 import { LoadingState } from '@/components/ui/loading-state';
 import { HomeActions } from '@/features/auth/home-actions';
 import { BlogStoryPreviews } from '@/features/blog';
@@ -46,6 +47,7 @@ export default function HomePage() {
       </section>
       <HomeContent
         flightSearch={<FlightSearch variant="home" />}
+        routes={<PopularRoutes />}
         hotelSearch={<HotelSearch variant="home" />}
         itineraries={
           <Suspense fallback={<LoadingState label="Loading public itineraries…" />}>
