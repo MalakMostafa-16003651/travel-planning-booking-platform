@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { readPage } from '@/components/data-table';
 import { AirlineGate } from '@/features/airline-moderator/airline-gate';
 import { FlightsList } from '@/features/airline-moderator/flights-list';
 import type { FlightStatus } from '@/lib/flights/types';
@@ -13,7 +14,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 export default async function AirlineFlightsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const status = one(raw.status);
-  const page = Math.max(1, Math.trunc(Number(one(raw.page))) || 1);
+  const page = readPage(raw);
   return (
     <AirlineGate>
       <FlightsList page={page} status={STATUSES.includes(status as FlightStatus) ? (status as FlightStatus) : ''} />
