@@ -10,11 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useAirports } from '@/features/flights/use-airports';
 import { ApiError, apiClient } from '@/lib/api/client';
-import { cabinLabel } from '@/lib/flights/format';
-import { CABIN_CLASSES, type CabinClass, type Flight } from '@/lib/flights/types';
+import type { Flight } from '@/lib/flights/types';
+import { buildCabinPayload, CabinFields, createCabinDrafts, validateCabins } from './cabin-fields';
 
-interface CabinDraft { enabled: boolean; totalSeats: string; price: string; bags: string; weight: string }
-const emptyCabin = (): CabinDraft => ({ enabled: false, totalSeats: '', price: '', bags: '1', weight: '23' });
 const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 /** FLT-03 + FLT-04: create a flight with airport-LOCAL times, then add its cabins. */
@@ -26,12 +24,10 @@ export function FlightCreateForm() {
   const [to, setTo] = useState('');
   const [dep, setDep] = useState('');
   const [arr, setArr] = useState('');
-  const [cabins, setCabins] = useState<Record<CabinClass, CabinDraft>>({ ECONOMY: { ...emptyCabin(), enabled: true }, PREMIUM_ECONOMY: emptyCabin(), BUSINESS: emptyCabin(), FIRST: emptyCabin() });
+  const [cabins, setCabins] = useState(createCabinDrafts);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
-  const setCabin = (c: CabinClass, patch: Partial<CabinDraft>) => setCabins(prev => ({ ...prev, [c]: { ...prev[c], ...patch } }));
 
   function validate() {
     const e: Record<string, string> = {};
@@ -40,15 +36,7 @@ export function FlightCreateForm() {
     if (!to) e.to = 'Choose an arrival airport.'; else if (to === from) e.to = 'Airports must differ.';
     if (!LOCAL.test(dep)) e.dep = 'Enter the local departure date and time.';
     if (!LOCAL.test(arr)) e.arr = 'Enter the local arrival date and time.';
-    const chosen = CABIN_CLASSES.filter(c => cabins[c].enabled);
-    if (chosen.length === 0) e.cabins = 'Add at least one cabin.';
-    for (const c of chosen) {
-      const d = cabins[c];
-      if (!(Number.isInteger(Number(d.totalSeats)) && Number(d.totalSeats) >= 1)) e[`${c}.seats`] = 'Whole number, at least 1.';
-      if (!(Number(d.price) > 0)) e[`${c}.price`] = 'Price must be above 0.';
-      if (!(Number.isInteger(Number(d.bags)) && Number(d.bags) >= 0)) e[`${c}.bags`] = 'Whole number, 0 or more.';
-      if (!(Number(d.weight) >= 0.1)) e[`${c}.weight`] = 'At least 0.1 kg.';
-    }
+    Object.assign(e, validateCabins(cabins));
     return e;
   }
 
@@ -63,12 +51,10 @@ export function FlightCreateForm() {
       created = await apiClient<Flight>('/flights', { method: 'POST', body: JSON.stringify({
         flightNumber, departureAirportCode: from, arrivalAirportCode: to, departureLocalDateTime: dep, arrivalLocalDateTime: arr,
       }) });
-      await apiClient(`/flights/${created.flightId}/cabins`, { method: 'POST', body: JSON.stringify({
-        cabins: CABIN_CLASSES.filter(c => cabins[c].enabled).map(c => ({
-          cabinClass: c, totalSeats: Number(cabins[c].totalSeats), price: Math.round(Number(cabins[c].price) * 100),
-          baggageAllowanceCount: Number(cabins[c].bags), baggageMaxWeightKg: Number(cabins[c].weight),
-        })),
-      }) });
+      await apiClient(`/flights/${created.flightId}/cabins`, {
+        method: 'POST',
+        body: JSON.stringify(buildCabinPayload(cabins)),
+      });
       router.push(`/moderator/airline/flights/${created.flightId}`);
     } catch (e) {
       const message = e instanceof ApiError ? e.message : 'Could not create the flight.';
@@ -92,25 +78,7 @@ export function FlightCreateForm() {
         <FormField id="ff-dep" label="Departure (local time at departure airport)" error={errors.dep}><Input type="datetime-local" value={dep} onChange={e => setDep(e.target.value)} /></FormField>
         <FormField id="ff-arr" label="Arrival (local time at arrival airport)" error={errors.arr}><Input type="datetime-local" value={arr} onChange={e => setArr(e.target.value)} /></FormField>
       </Card>
-      <section aria-labelledby="cabins-h" className="stack">
-        <h2 id="cabins-h" className="m-0">Cabins</h2>
-        {errors.cabins && <p role="alert" className="m-0 text-sm text-danger">{errors.cabins}</p>}
-        {CABIN_CLASSES.map(c => (
-          <Card key={c} className="grid gap-4">
-            <label className="flex min-h-11 items-center gap-2 font-semibold text-ink">
-              <input type="checkbox" checked={cabins[c].enabled} onChange={e => setCabin(c, { enabled: e.target.checked })} /> {cabinLabel(c)}
-            </label>
-            {cabins[c].enabled && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField id={`${c}-seats`} label="Total seats" error={errors[`${c}.seats`]}><Input type="number" min={1} value={cabins[c].totalSeats} onChange={e => setCabin(c, { totalSeats: e.target.value })} /></FormField>
-                <FormField id={`${c}-price`} label="Price per passenger (USD)" error={errors[`${c}.price`]}><Input type="number" min={0} step="0.01" value={cabins[c].price} onChange={e => setCabin(c, { price: e.target.value })} /></FormField>
-                <FormField id={`${c}-bags`} label="Free bags" error={errors[`${c}.bags`]}><Input type="number" min={0} value={cabins[c].bags} onChange={e => setCabin(c, { bags: e.target.value })} /></FormField>
-                <FormField id={`${c}-weight`} label="Max weight per bag (kg)" error={errors[`${c}.weight`]}><Input type="number" min={0.1} step="0.1" value={cabins[c].weight} onChange={e => setCabin(c, { weight: e.target.value })} /></FormField>
-              </div>
-            )}
-          </Card>
-        ))}
-      </section>
+      <CabinFields cabins={cabins} errors={errors} onChange={setCabins} />
       <div><Button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create flight'}</Button></div>
     </form>
   );

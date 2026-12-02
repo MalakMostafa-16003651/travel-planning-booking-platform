@@ -11,5 +11,5 @@ export default async function ManageFlightPage({ params, searchParams }: {
 }) {
   const { id } = await params;
   const query = await searchParams;
-  return <AirlineGate><FlightManager flightId={id} cabinsFailed={query.cabinsFailed === '1'} /></AirlineGate>;
+  return <AirlineGate><FlightManager key={id} flightId={id} cabinsFailed={query.cabinsFailed === '1'} /></AirlineGate>;
 }

@@ -77,14 +77,20 @@ async function main() {
   const collection = (name) => connection.collection(name);
 
   const controls = {
-    async user({ name = 'Nour Hassan', role = 'USER', verified = 'true' }) {
+    async airline({ name, code }) {
+      const airline = await connection.models.Airline.create({ name, code });
+      return { airlineId: String(airline._id) };
+    },
+    async user({ name = 'Nour Hassan', role = 'USER', verified = 'true', assignedAirlineId = String(airlineId) }) {
       const email = `m2-${randomBytes(6).toString('hex')}@example.test`;
       const user = await connection.models.User.create({
         name, email, role, status: 'ACTIVE', mustChangePassword: false, termsAcceptedAt: new Date(),
         passwordHash: await app.get(PasswordService).hash(PASSWORD),
         ...(verified === 'true' ? { emailVerifiedAt: new Date() } : {}),
       });
-      if (role === 'AIRLINE_MODERATOR') await collection('moderatorassignments').insertOne({ moderatorId: user._id, airlineId });
+      if (role === 'AIRLINE_MODERATOR') {
+        await collection('moderatorassignments').insertOne({ moderatorId: user._id, airlineId: new Types.ObjectId(assignedAirlineId) });
+      }
       return { email, password: PASSWORD };
     },
     async flight({ from = 'CAI', to = 'DXB', days = '30', hour = '8', price = '15000', seats = '10', cabinClass = 'ECONOMY', number }) {

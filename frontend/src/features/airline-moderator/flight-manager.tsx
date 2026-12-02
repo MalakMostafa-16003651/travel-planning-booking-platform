@@ -12,6 +12,8 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { ApiError, apiClient } from '@/lib/api/client';
 import { cabinLabel, formatAirportTime, formatPrice } from '@/lib/flights/format';
 import type { Flight, FlightCabin } from '@/lib/flights/types';
+import { buildCabinPayload, CabinFields, createCabinDrafts, validateCabins } from './cabin-fields';
+import type { Airline } from './types';
 
 /** FLT-05 (edit times and cabins) and FLT-06 (cancel) for one flight. */
 export function FlightManager({ flightId, cabinsFailed }: { flightId: string; cabinsFailed?: boolean }) {
@@ -24,9 +26,20 @@ export function FlightManager({ flightId, cabinsFailed }: { flightId: string; ca
 
   const load = useCallback(async () => {
     try {
-      const f = await apiClient<Flight>(`/flights/${flightId}`);
-      setFlight(f); setDep(f.departureLocalDateTime.slice(0, 16)); setArr(f.arrivalLocalDateTime.slice(0, 16));
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not load the flight.'); }
+      const [assignedAirline, detail] = await Promise.all([
+        apiClient<Airline>('/airlines/me'),
+        apiClient<Flight>(`/flights/${flightId}`),
+      ]);
+      if (detail.airlineId !== assignedAirline._id) {
+        throw new Error('Flight not found for your airline.');
+      }
+      setFlight(detail);
+      setDep(detail.departureLocalDateTime.slice(0, 16));
+      setArr(detail.arrivalLocalDateTime.slice(0, 16));
+    } catch (e) {
+      setFlight(null);
+      setError(e instanceof Error ? e.message : 'Could not load the flight.');
+    }
   }, [flightId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -47,13 +60,14 @@ export function FlightManager({ flightId, cabinsFailed }: { flightId: string; ca
   if (!flight && !error) return <LoadingState label="Loading flight…" />;
   if (!flight) return <ErrorAlert message={error} />;
   const editable = flight.status === 'SCHEDULED';
+  const canAddCabins = editable && flight.cabins.length === 0;
   return (
     <div className="stack md:max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0">{flight.flightNumber} · {flight.departureAirport.code} → {flight.arrivalAirport.code}</h1>
         <Badge tone={flight.status === 'SCHEDULED' ? 'success' : flight.status === 'CANCELLED' ? 'danger' : 'neutral'}>{flight.status}</Badge>
       </div>
-      {cabinsFailed && flight.cabins.length === 0 && <ErrorAlert title="Cabins were not saved" message="The flight was created but its cabins could not be added. Add them again or contact support." />}
+      {cabinsFailed && canAddCabins && <ErrorAlert title="Cabins were not saved" message="The flight was created. Add its cabins below." />}
       {error && <ErrorAlert message={error} />}
       {notice && <p role="status" className="m-0 text-sm">{notice}</p>}
       <Card className="grid gap-4">
@@ -66,6 +80,7 @@ export function FlightManager({ flightId, cabinsFailed }: { flightId: string; ca
           <div><Button type="submit" disabled={!editable || busy}>Save times</Button></div>
         </form>
       </Card>
+      {canAddCabins && <AddCabinsForm flightId={flightId} onSaved={load} />}
       {flight.cabins.map(c => <CabinEditor key={c.cabinId} flightId={flightId} cabin={c} editable={editable} onSaved={load} />)}
       {editable && (
         <div>
@@ -73,6 +88,41 @@ export function FlightManager({ flightId, cabinsFailed }: { flightId: string; ca
         </div>
       )}
     </div>
+  );
+}
+
+function AddCabinsForm({ flightId, onSaved }: { flightId: string; onSaved: () => Promise<void> }) {
+  const [cabins, setCabins] = useState(createCabinDrafts);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const found = validateCabins(cabins);
+    setErrors(found);
+    setError('');
+    if (Object.keys(found).length) return;
+    setBusy(true);
+    try {
+      await apiClient(`/flights/${flightId}/cabins`, {
+        method: 'POST',
+        body: JSON.stringify(buildCabinPayload(cabins)),
+      });
+      await onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save cabins.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="stack">
+      {error && <ErrorAlert message={error} />}
+      <CabinFields cabins={cabins} errors={errors} onChange={setCabins} />
+      <div><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save cabins'}</Button></div>
+    </form>
   );
 }
 
