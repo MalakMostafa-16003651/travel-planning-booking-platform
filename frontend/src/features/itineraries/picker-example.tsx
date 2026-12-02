@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useSession } from '@/features/auth/session-provider';
 import { ItineraryPicker } from './itinerary-picker';
 import { ItineraryPreview } from './itinerary-preview';
 import type { ItinerarySummary } from './types';
@@ -11,6 +12,12 @@ import type { ItinerarySummary } from './types';
  * choice visible on other pages; the button simulates the blog API's 400 on `itineraryId`.
  */
 export function ItineraryPickerExample() {
+  const { user } = useSession();
+  if (user?.role !== 'USER') return <p>Sign in as a traveler to use the picker.</p>;
+  return <PickerExample key={user.userId} />;
+}
+
+function PickerExample() {
   const [value, setValue] = useState<string | null>(null);
   const [selected, setSelected] = useState<ItinerarySummary | null>(null);
   const [error, setError] = useState('');
