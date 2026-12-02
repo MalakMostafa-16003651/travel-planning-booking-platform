@@ -26,11 +26,11 @@ the other owner routes for their respective implementations.
 
 The development-only component gallery belongs to Malak at `/dev/ui`. Do not add
 domain pages or duplicate fetching logic to make navigation appear complete.
-Hotel moderators land on Lama's dashboard at `/moderator/hotel`. Bookmarks to
-`/workspace/hotel` still work, and a valid explicit return path takes precedence
-at sign-in. The other role landing destinations are the shared integration
-shells at `/workspace/traveler` (USER), `/workspace/admin` (ADMIN), and
-`/workspace/airline` (AIRLINE_MODERATOR). Backend guards enforce role access.
+Hotel moderators land on `/moderator/hotel`, and administrators land on `/admin`.
+Airline moderators land on `/moderator/airline`, and travelers land on
+`/workspace/traveler`. Valid explicit return paths take precedence, including the
+old `/workspace/hotel`, `/workspace/admin` and `/workspace/airline` bookmarks.
+Backend guards enforce role access.
 
 `/admin/providers` has one page owner: Arwa. Gamila supplies the airline-create
 form/API adapter and Lama supplies the hotel-create form/API adapter; Arwa hosts
@@ -149,8 +149,8 @@ for another person's component.
 | Hicham status UI; Ismail, Osama | `PaymentRefundStatus({ paymentId?, refundId?, currency? })` from `@/features/payments` | Supply the IDs from the booking or change DTO. Status comes from the backend. See [payments documentation](PAYMENTS.md) for amount units and checkout routes |
 | Hicham money adapters; P2/P3/P4/P5/P6/P7 | Endpoint/field-specific wire amount, declared unit/currency and display value | Hicham supplies an explicit field-to-unit map and types; preserve wire values and server-calculated amounts, with no repeated conversion |
 | Lama media/date controls; Gamila, Osama, Kiki, Hicham | Upload/gallery inputs include caller-supplied endpoint/action, value, maximum count, progress/error/remove callbacks; date-only controls preserve `YYYY-MM-DD` | Exact props pending; JPG/PNG <=5 MB, max five hotel/post/activity images or one airline logo. Domain endpoint authorization remains with consumer/backend |
-| Osama reviews; Lama | `ReviewList({ hotelId })`, `ReviewEditor({ hotelBookingId, onSaved? })`, rating data/refresh contract | Osama owns review/data widgets and backend; Lama builds moderator reply action against that contract. Eligibility, assigned-hotel authorization and aggregate refresh are verified together |
-| Lama moderator replies; Osama | Reply UI receives actual review identity and success/invalidation callback | Lama leads HTL-26 frontend; Osama supplies actual reply/read API limits and the shared list reflects successful replies. No invented edit/delete capability |
+| Osama reviews; Lama | `ReviewList({ hotelId })`, `ReviewEditor({ hotelBookingId, onSaved? })`, rating data/refresh contract | Osama owns review widgets and the backend. The approved lookup for #179 is `GET /api/hotel-bookings/:id/review`, which will return the existing `ReviewDto` to the traveler who owns that reservation or `404` if the reservation is unavailable to them or has no review. |
+| Lama moderator replies; Osama | `POST`, `PATCH`, and `DELETE /api/reviews/:id/reply` | An assigned hotel moderator can create one reply per visible review. Only the moderator who wrote the reply can edit or delete it while still assigned to that hotel. Refresh the shared list after a successful change. |
 | Osama favorites; Lama, Kiki | `FavoriteButton({ target: { type: 'hotel' \| 'itinerary', id }, onChanged? })` | Adapt target to real favorites API; unavailable targets reveal no hidden content |
 | Arwa reports; Osama, Kiki, Hicham | `ReportAction({ targetType: 'POST' \| 'COMMENT' \| 'REVIEW' \| 'ITINERARY', targetId, onReported? })` | API field names are `targetType`/`targetId`, not PDF `contentType`/`contentId`; reason 5-500 characters |
 | Kiki itinerary picker/preview; Hicham | `ItineraryPicker({ value?: string, onChange })` and visibility-safe preview data | Kiki supplies eligible owned/public entries and invalidation on privacy/removal; Hicham submits actual attachment field |
@@ -174,11 +174,9 @@ round trips. The results page reads the URL, restores the form with
 `FlightCard` will be available from the same folder for itinerary reuse.
 [Gamila's reply in issue #127](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/127#issuecomment-7085410702)
 
-On 24 November, `develop` contains `GET /api/flights/mine` and flight pagination
-with `totalPages`. The planned frontend export and `/moderator/airline` page
-are pending. Gamila is targeting 27 November for the dashboard. The current
-airline sign-in lands at `/workspace/airline`. Switch that destination once the
-owner page is available on `develop` and its access check passes.
+Gamila's airline profile and flight list merged in #151. The profile uses the
+moderator's assigned airline from `GET /api/airlines/me`. The Flights section
+lists their own flights via `GET /api/flights/mine` with `totalPages`.
 
 The joined booking suite verifies one-way, round-trip and price restoration
 on the search results route. Check submissions starting on home and airline

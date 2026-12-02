@@ -31,7 +31,7 @@ denied; another traveler's booking is Not found (ACC-11).
 | Hicham, refund status | `PaymentRefundStatus` shows the payment on booking details and a lower-fare change refund. A cancellation keeps the booking's own refund total, because after a paid fare difference it covers two Stripe refunds | Integrated |
 | Arwa, pagination | Shared `Pagination` with page links on `/bookings/flights` | Integrated |
 | Osama, Hicham | `BookingStepper`, `HoldTimer`, `BookingStatusBadge`, `BookingLifecycle` from `@/components/booking` | Ready, examples at `/dev/ui/booking` |
-| Osama, hub | Hotel summary below the flight groups on `/bookings` | Pending |
+| Osama, hub | `<HotelBookingsSummary />` from `@/features/hotel-bookings/summary` below the flight groups on `/bookings`, after the session and role checks | Mounted; needs #176 on `develop` |
 | Malak | `BookingEmailGate` around hold, payment and change actions (issue #127) | Integrated |
 
 **Why seats are saved by the booking page:** `PUT /flight-bookings/:id/seats` replaces the

@@ -4,14 +4,15 @@ import { notFound } from 'next/navigation';
 import { Map as MapIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Comments } from '@/features/blog/comments';
-import { formatDate, formatDateOnly, paragraphs, plural } from '@/features/blog/format';
+import { formatDate, paragraphs, plural } from '@/features/blog/format';
 import { LikeButton } from '@/features/blog/like-button';
-import { OwnerActions } from '@/features/blog/owner-actions';
+import { OwnerActions, ReportPost } from '@/features/blog/owner-actions';
 import { LoadFailed } from '@/features/blog/page-states';
 import { AuthorName } from '@/features/blog/post-card';
 import { loadPost } from '@/features/blog/server';
 import { TagList } from '@/features/blog/tag-list';
 import type { PostDetail } from '@/features/blog/types';
+import { ItineraryPreview } from '@/features/itineraries/itinerary-preview';
 
 // Rendering: dynamic, read with the viewer's cookies and never cached (no ISR). The same URL serves an author
 // their own draft or hidden post and carries the viewer's own like; a cached copy could leak those to others,
@@ -82,17 +83,11 @@ export default async function PostPage({ params }: Props) {
         {paragraphs(post.content).map((paragraph, index) => <p key={index} className="m-0 whitespace-pre-line wrap-anywhere">{paragraph}</p>)}
       </div>
 
+      {/* BLG-13: Kiki's shared preview. The API sends null when there is none or it is no longer public. */}
       {post.itinerary && (
-        <aside aria-labelledby="attached-itinerary" className="grid min-w-0 gap-2 rounded-card border border-border bg-card p-5">
-          <p id="attached-itinerary" className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-muted"><MapIcon size={16} aria-hidden="true" />Attached itinerary</p>
-          <h2 className="m-0 text-xl wrap-anywhere">
-            <Link href={`/explore/itineraries/${encodeURIComponent(post.itinerary.itineraryId)}`}>{post.itinerary.title}</Link>
-          </h2>
-          <p className="m-0 text-sm text-muted">
-            {plural(post.itinerary.dayCount, 'day')}
-            {post.itinerary.cities.length > 0 && ` · ${post.itinerary.cities.join(', ')}`}
-            {' · '}{formatDateOnly(post.itinerary.startDate)}{post.itinerary.endDate && ` to ${formatDateOnly(post.itinerary.endDate)}`}
-          </p>
+        <aside aria-labelledby="attached-itinerary" className="grid min-w-0 gap-2">
+          <h2 id="attached-itinerary" className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-muted"><MapIcon size={16} aria-hidden="true" />Attached itinerary</h2>
+          <ItineraryPreview itinerary={post.itinerary} />
         </aside>
       )}
 
@@ -100,8 +95,7 @@ export default async function PostPage({ params }: Props) {
         {open
           ? <LikeButton postId={post.postId} initialLiked={post.likedByMe} initialCount={post.likesCount} />
           : <span className="text-sm text-muted">{plural(post.likesCount, 'like')}. Likes open once the post is published.</span>}
-        {/* TODO(after PR #153): mount Arwa's report action here when the viewer is not the author:
-            <ReportAction targetType="POST" targetId={post.postId} /> (it sends guests to sign in, ACC-10). */}
+        {open && <ReportPost postId={post.postId} authorId={post.author.userId} />}
       </div>
 
       <Comments postId={post.postId} initialPage={post.comments} open={open} />
