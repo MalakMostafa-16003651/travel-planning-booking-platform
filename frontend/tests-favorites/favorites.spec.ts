@@ -287,6 +287,71 @@ test('FavoriteButton shows the right state for an item saved beyond the first 20
   expect((await mine(page)).total).toBe(204);
 });
 
+/** The browser's account changes in another tab while this tab has not noticed yet (its session read is held back). */
+async function switchUnnoticed(page: Page, to: Account) {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/auth/me', async route => { await gate; await route.continue(); });
+  const other = await page.context().newPage();
+  await signIn(other, to, DEV);
+  await other.close();
+  return release;
+}
+
+test('FavoriteButton sends the opener\'s account with a save and handles the proxy\'s "account changed" refusal', async ({ page }) => {
+  const hotel = await fixture<Hotel>('hotel');
+  await traveler(page, DEV);
+  const opener = (await api<{ userId: string }>(page, 'GET', '/auth/me')).body.userId;
+  await page.goto(`${DEV}/dev/ui/favorites?hotelId=${hotel.hotelId}`);
+  const save = main(page).getByRole('button', { name: 'Save Preview hotel to favourites' });
+  await expect(save).toBeEnabled();
+
+  const release = await switchUnnoticed(page, await fixture<Account>('user'));
+  // The refusal the API proxy sends when the cookies no longer belong to the expected user (see route.ts).
+  const sent: (string | null)[] = [];
+  await page.route('**/api/favorites', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    sent.push(route.request().headers()['x-expected-user-id'] ?? null);
+    await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ statusCode: 409, error: 'Conflict', message: 'Your account changed in another tab. Reload this page before continuing.' }) });
+  });
+  await save.click();
+  await expect(main(page).getByText('Your account changed in another tab. Nothing was saved.')).toBeVisible();
+  expect(sent).toEqual([opener]);
+  await expect(main(page).getByText('Already in your favourites.')).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /Preview hotel/ })).toHaveAttribute('aria-pressed', 'false');
+
+  // The session is read again: the button now follows the account signed in, which has saved nothing.
+  release();
+  await page.unroute('**/api/favorites');
+  await expect(main(page).getByText('Your account changed in another tab. Nothing was saved.')).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  expect((await mine(page)).total).toBe(0);
+});
+
+// PENDING: the API proxy enforces X-Expected-User-Id only for the POST paths listed in
+// frontend/src/app/api/[...path]/route.ts (Malak's file). Until '/api/favorites' is in that list, the proxy forwards
+// a stale save with the new account's cookies. Enable this test (remove `.fixme`) when the line is added (#181).
+test.fixme('a save from a button opened by A is refused by the server once B is signed in on the same browser', async ({ page }) => {
+  const hotel = await fixture<Hotel>('hotel');
+  const a = await traveler(page, DEV);
+  await page.goto(`${DEV}/dev/ui/favorites?hotelId=${hotel.hotelId}`);
+  const save = main(page).getByRole('button', { name: 'Save Preview hotel to favourites' });
+  await expect(save).toBeEnabled();
+
+  const release = await switchUnnoticed(page, await fixture<Account>('user'));
+  const answered = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/favorites');
+  await save.click();
+  expect((await answered).status()).toBe(409);
+  await expect(main(page).getByText('Your account changed in another tab. Nothing was saved.')).toBeVisible();
+  release();
+  // Nothing was saved for B (signed in now) or for A.
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  expect((await mine(page)).items.some(item => item.hotelId === hotel.hotelId)).toBe(false);
+  await signIn(page, a, DEV);
+  expect((await mine(page)).total).toBe(0);
+});
+
 test('/favorites fits 360, 768, 1024 and 1440 px without sideways scrolling', async ({ page }) => {
   const hotel = await fixture<Hotel>('hotel', { name: 'A hotel with a rather long name to check wrapping on phones' });
   await traveler(page);
