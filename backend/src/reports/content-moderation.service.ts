@@ -33,6 +33,14 @@ export class ContentModerationService {
   }
 
   /**
+   * GEN-10 admin preview links: the post of each comment that still exists (hidden ones included),
+   * through Person 8's read-only lookup (#192). Deleted or unknown comments are left out.
+   */
+  postIdsForComments(commentIds: string[]): Promise<Map<string, string>> {
+    return this.comments.postIdsForComments(commentIds);
+  }
+
+  /**
    * GEN-10 direct moderation (without a report). Admins have no general access to private
    * itineraries (ACC-11), so a private or unknown itinerary is reported as not found.
    */
