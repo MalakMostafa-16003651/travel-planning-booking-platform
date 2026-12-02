@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { ApiError, apiClient } from '@/lib/api/client';
+import { useStillOwner } from './account-bound';
 import { count, money } from './format';
 import type { HotelBooking, HotelCancellationQuote } from './types';
 
@@ -31,6 +32,8 @@ function friendly(error: unknown, fallback: string): string {
  */
 export function CancelReservation({ hotelBookingId, roomCount }: { hotelBookingId: string; roomCount: number }) {
   const router = useRouter();
+  /** False once another account is signed in: a late quote or cancellation answer for the old one is dropped. */
+  const stillOwner = useStillOwner();
   const [quote, setQuote] = useState<HotelCancellationQuote | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -47,14 +50,17 @@ export function CancelReservation({ hotelBookingId, roomCount }: { hotelBookingI
     setError('');
     setNotice('');
     try {
-      setQuote(await fetchQuote());
+      const fresh = await fetchQuote();
+      if (!stillOwner()) return;
+      setQuote(fresh);
       requestAnimationFrame(() => result.current?.focus());
     } catch (cause) {
+      if (!stillOwner()) return;
       setError(friendly(cause, 'Your refund could not be checked. Please try again.'));
       // Check-in may have arrived or the reservation changed meanwhile; show the server's current state.
       if (cause instanceof ApiError && cause.status === 409) router.refresh();
     } finally {
-      setLoading(false);
+      if (stillOwner()) setLoading(false);
     }
   }
 
@@ -65,11 +71,14 @@ export function CancelReservation({ hotelBookingId, roomCount }: { hotelBookingI
       await apiClient<HotelBooking>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/cancel`, {
         method: 'POST', body: JSON.stringify({ confirmed: true, quoteToken: quote.quoteToken }),
       });
+      if (!stillOwner()) return;
       router.refresh();
     } catch (cause) {
+      if (!stillOwner()) return;
       if (isStaleQuote(cause)) {
         // Never cancel at an amount the traveler has not seen: show the fresh quote and ask again.
         const fresh = await fetchQuote().catch(() => null);
+        if (!stillOwner()) return;
         setQuote(fresh);
         setNotice(fresh
           ? 'Your refund quote had expired, so we checked it again. Read the current refund and confirm again if you still want to cancel.'
@@ -79,6 +88,7 @@ export function CancelReservation({ hotelBookingId, roomCount }: { hotelBookingI
       if (cause instanceof ApiError && (cause.status === 0 || cause.status >= 500)) {
         // A lost answer is not proof that nothing changed: the cancellation may have committed. Read the server.
         const current = await apiClient<HotelBooking>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}`).catch(() => null);
+        if (!stillOwner()) return;
         router.refresh();
         if (current?.status === 'CANCELLED') return; // It went through; the page now shows the cancellation and refund.
         throw new Error(current

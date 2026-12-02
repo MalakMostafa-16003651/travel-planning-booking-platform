@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,18 +10,29 @@ import { FormField } from '@/components/ui/form-field';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Select } from '@/components/ui/select';
 import { apiClient } from '@/lib/api/client';
-import { formatAirportTime, formatPrice } from '@/lib/flights/format';
+import { cabinLabel, formatAirportTime, formatPrice } from '@/lib/flights/format';
 import type { Flight, FlightStatus, Page } from '@/lib/flights/types';
 
 const TONE = { SCHEDULED: 'success', CANCELLED: 'danger', DEPARTED: 'neutral' } as const;
 const LABEL = { SCHEDULED: 'Scheduled', CANCELLED: 'Cancelled', DEPARTED: 'Departed' } as const;
+const BASE = '/moderator/airline/flights';
 
-export function FlightsList() {
-  const [status, setStatus] = useState<FlightStatus | ''>('');
-  const [page, setPage] = useState(1);
+/** GEN-05: the status filter and the page number live in the URL (?status=&page=), so reload and Back restore them. */
+export function FlightsList({ page, status }: { page: number; status: FlightStatus | '' }) {
+  const router = useRouter();
   const [data, setData] = useState<Page<Flight> | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  function go(next: { page?: number; status?: FlightStatus | '' }) {
+    const nextStatus = next.status ?? status;
+    const nextPage = next.page ?? page;
+    const params = new URLSearchParams();
+    if (nextStatus) params.set('status', nextStatus);
+    if (nextPage > 1) params.set('page', String(nextPage));
+    const query = params.toString();
+    router.push(query ? `${BASE}?${query}` : BASE);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -35,6 +47,7 @@ export function FlightsList() {
   }, [page, status]);
 
   const totalPages = data ? data.totalPages ?? Math.max(1, Math.ceil(data.total / (data.pageSize || 10))) : 1;
+  const pastEnd = Boolean(data) && data!.items.length === 0 && data!.total > 0 && page > 1;
   return (
     <div className="stack">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -42,14 +55,17 @@ export function FlightsList() {
       </div>
       <div className="max-w-xs">
         <FormField id="status" label="Status">
-          <Select value={status} onChange={e => { setStatus(e.target.value as FlightStatus | ''); setPage(1); }}>
+          <Select value={status} onChange={e => go({ status: e.target.value as FlightStatus | '', page: 1 })}>
             <option value="">All</option><option value="SCHEDULED">Scheduled</option><option value="CANCELLED">Cancelled</option><option value="DEPARTED">Departed</option>
           </Select>
         </FormField>
       </div>
       {loading && <LoadingState label="Loading flights…" />}
       {error && <ErrorAlert message={error} />}
-      {!loading && !error && data?.items.length === 0 && <EmptyState title="No flights yet" description="No flights have been created for your airline yet." />}
+      {!loading && !error && pastEnd && (
+        <div className="stack"><EmptyState title="This page does not exist" description="There are fewer pages of flights than that." /><div><Button variant="secondary" onClick={() => go({ page: 1 })}>Go to page 1</Button></div></div>
+      )}
+      {!loading && !error && !pastEnd && data?.items.length === 0 && <EmptyState title="No flights yet" description="No flights have been created for your airline yet." />}
       {!loading && !error && data && data.items.length > 0 && (
         <ul className="m-0 grid list-none gap-3 p-0">
           {data.items.map(f => (
@@ -62,17 +78,17 @@ export function FlightsList() {
                 {formatAirportTime(f.departureAtUtc, f.departureAirport.timeZone)} ({f.departureAirport.code}) → {formatAirportTime(f.arrivalAtUtc, f.arrivalAirport.timeZone)} ({f.arrivalAirport.code})
               </p>
               <p className="m-0 text-sm text-muted">
-                {f.cabins.length === 0 ? 'No cabins yet' : f.cabins.map(c => `${c.cabinClass}: ${c.seatsRemaining} left, ${formatPrice(c.price)}`).join(' · ')}
+                {f.cabins.length === 0 ? 'No cabins yet' : f.cabins.map(c => `${cabinLabel(c.cabinClass)}: ${c.seatsRemaining} left, ${formatPrice(c.price)}`).join(' · ')}
               </p>
             </li>
           ))}
         </ul>
       )}
-      {totalPages > 1 && (
+      {!pastEnd && totalPages > 1 && (
         <nav aria-label="Pagination" className="flex items-center justify-between gap-3">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
+          <Button variant="secondary" disabled={page <= 1} onClick={() => go({ page: page - 1 })}>Previous</Button>
           <span className="text-sm text-muted">Page {page} of {totalPages}</span>
-          <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+          <Button variant="secondary" disabled={page >= totalPages} onClick={() => go({ page: page + 1 })}>Next</Button>
         </nav>
       )}
     </div>
