@@ -967,6 +967,31 @@ locally with Chrome against the fixture. The first runs failed on two wrong labe
 itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
 5 passed.
 ================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: BON-02 (favourites), GEN-02 (accessibility)
+
+Prompt summary:
+PR #181 (Osama, BON-02 favourites) listed this student as the pending peer integration
+reviewer with exact mounting instructions. Asked to start with the FavoriteButton mount.
+
+How the output was used:
+Mounted Osama's FavoriteButton on HotelCard (search results) and /hotels/[id] (detail page),
+next to the star rating on each, branched from his still-open feature/BON-02-favourites
+branch (not yet merged to develop). Verified live against a real disposable backend: guest
+save redirects to sign-in and returns to the exact page+query; authenticated save persists
+across reload and is shared between the search card and detail page (one favorites fetch);
+a target saved or removed in another tab self-corrects on click (409/404 handling) with the
+matching note; a hotel deactivated after being saved shows "This hotel is no longer
+available" on /favorites with no name leaked; a signed-in HOTEL_MODERATOR sees no usable
+button once the session finishes resolving (an early-paint sighting during loading was ruled
+out as a real gap in favorite-button.tsx's own role guard, confirmed by re-checking after the
+session fetch settled). Confirmed the button is never nested inside the card's <Link>.
+npm run typecheck/build pass clean against feature/BON-02-favourites. No test/debug files or
+credentials committed; local Mongo, both dev servers and scratch scripts stopped and removed
+before committing.
+================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
