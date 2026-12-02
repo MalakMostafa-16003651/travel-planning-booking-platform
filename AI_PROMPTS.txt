@@ -806,7 +806,6 @@ first, resolving one AI_PROMPTS.txt conflict.
 (notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
 last check). No test/debug files or credentials committed.
 ================================================
-================================================
 Date: 2026-11-29
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -834,6 +833,10 @@ Ran the checks I had listed for the student, on develop combined with the pendin
 paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
 screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
 in a separate PR. Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
 Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
 
 Prompt:
@@ -843,6 +846,7 @@ How the output was used:
 Kept the Clone button at its natural width and passed server-rendered country names to the editor.
 Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
 docs/work-logs/16001313.md.
+================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
