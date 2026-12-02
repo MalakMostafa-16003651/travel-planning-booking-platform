@@ -545,6 +545,14 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   await expect(linked.getByText('Counts in budget')).toBeVisible();
   // 2 nights x $90.00, read live from the booking.
   await expect(grandTotal(page)).toHaveText('$180.00');
+  // View booking opens Osama's reservation detail for exactly this booking.
+  const hotelRow = linked.getByRole('listitem').filter({ hasText: 'Linked Nile Hotel' });
+  await expect(hotelRow.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/hotels/${stay.hotelBookingId}`);
+  await hotelRow.getByRole('link', { name: 'View booking' }).click();
+  await expect(page).toHaveURL(new RegExp(`/bookings/hotels/${stay.hotelBookingId}$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Linked Nile Hotel' })).toBeVisible();
+  await page.goBack();
+  await expect(linked.getByText('Linked Nile Hotel', { exact: true })).toBeVisible();
 
   // Flight: only its local departure day (day 1).
   await linked.getByRole('button', { name: 'Link a booking' }).click();

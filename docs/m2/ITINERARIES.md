@@ -44,7 +44,7 @@ currency catalogs are cached, for 5 minutes. Hicham's blog makes the same choice
 | Budget summary (ITN-14, ITN-18) | `GET /api/itineraries/:id/budget-summary?currency=` | Re-read after every saved change; FX only in the backend with daily cached rates; shows `rateDate`, the `ratesStale` notice, 503 "no rates" and 422 "no rate for a currency" |
 | Public search and clone (ITN-21) | `GET /api/itineraries/public/search`, `GET /api/itineraries/public/:id`, `POST /api/itineraries/:id/clone` | Clone is USER only, creates a private copy crediting the author |
 | Hotels / flights from a trip (ITN-25, ITN-26) | `GET /api/itineraries/:id/hotels`, `GET /api/itineraries/:id/flights` | The backend derives city and dates; results use Lama's `HotelCard` and Gamila's `FlightCard`; flight selections go to Ismail's `/bookings/flights/new` as `FlightSelection` |
-| Linked bookings (ITN-27) | `POST /api/itineraries/:id/bookings`, `DELETE …/bookings/:linkedBookingId`; candidates from `GET /api/flight-bookings` and `GET /api/hotel-bookings` | Only own CONFIRMED/COMPLETED bookings on covered days (hotel nights; flight local departure date). Owner-only: never in public views or clones |
+| Linked bookings (ITN-27) | `POST /api/itineraries/:id/bookings`, `DELETE …/bookings/:linkedBookingId`; candidates from `GET /api/flight-bookings` and `GET /api/hotel-bookings` | Only own CONFIRMED/COMPLETED bookings on covered days (hotel nights; flight local departure date). Owner-only: never in public views or clones. View booking opens Ismail's `/bookings/flights/[id]` or Osama's `/bookings/hotels/[id]` |
 | PDF (ITN-28) | `GET /api/itineraries/:itineraryId/pdf` | Signed-in users, same visibility as viewing; streamed through the proxy with progress |
 | Reports (GEN-09) | Arwa's `ReportAction` → `POST /api/reports` | Public trips, non-owners, once per person |
 
@@ -127,8 +127,6 @@ pass with this code (on 2026-11-28: login/account 29/29, flight bookings 34/34).
 
 ## Known limits
 
-- **Hotel booking detail link.** Linked hotel bookings link to the `/bookings` hub until Osama's
-  `/bookings/hotels/[id]` is on develop (one-line change in `linked-bookings-editor.tsx`).
 - **Favourites (BON-02).** Osama's `FavoriteButton` is not on develop yet; it goes next to Clone/Report on public
   trips.
 - **Report button account switch.** Arwa's fix is #173. The browser test "another account signing in discards the
