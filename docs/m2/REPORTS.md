@@ -66,5 +66,9 @@ left A's dialog and draft open for B.
 In Chromium with a sample-data stand-in for the API (`next dev`): guest sign-in return, the
 traveler dialog, short-reason error without a request, success, 404 and 409 messages, an
 expired session, Escape and focus return, nothing for admins, and no sideways scroll at
-360 px. `npm run typecheck` passes. The real-backend check with real IDs is pending the team
-test setup.
+360 px. `npm run typecheck` passes.
+
+With real IDs on the real backend: Omar's blog suite (22/22) reports a post and a comment, hides the
+button from the author and sends a guest to sign in and back; Kiki's itinerary suite reports a
+public itinerary; my `tests/admin-moderation.spec.ts` (5/5) reports and resolves posts and
+comments.

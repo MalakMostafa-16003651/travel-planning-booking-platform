@@ -53,7 +53,10 @@ export class ReportsService {
     }
   }
 
-  /** GEN-10: open reports by default, newest first, 10 per page, with the reporter's name. */
+  /**
+   * GEN-10: open reports by default, newest first, 10 per page, with the reporter's name. COMMENT
+   * rows also carry the comment's postId while the comment exists, so the admin can open it.
+   */
   async list(query: ListReportsQueryDto): Promise<ReportPageDto> {
     const page = query.page ?? 1;
     const filter: QueryFilter<Report> = { status: query.status ?? ReportStatus.OPEN };
@@ -63,9 +66,16 @@ export class ReportsService {
         .skip((page - 1) * REPORTS_PAGE_SIZE).limit(REPORTS_PAGE_SIZE).lean().exec(),
       this.reports.countDocuments(filter).exec(),
     ]);
-    const names = await this.users.getDisplayNames(rows.map((row) => row.userId.toString()));
+    const commentIds = rows.filter((row) => row.targetType === ReportTargetType.COMMENT).map((row) => row.targetId.toString());
+    const [names, commentPosts] = await Promise.all([
+      this.users.getDisplayNames(rows.map((row) => row.userId.toString())),
+      this.content.postIdsForComments(commentIds),
+    ]);
     return {
-      items: rows.map((row) => ({ ...toDto(row), userName: names.get(row.userId.toString()) })),
+      items: rows.map((row) => {
+        const postId = row.targetType === ReportTargetType.COMMENT ? commentPosts.get(row.targetId.toString()) : undefined;
+        return { ...toDto(row), userName: names.get(row.userId.toString()), ...(postId ? { postId } : {}) };
+      }),
       page,
       pageSize: REPORTS_PAGE_SIZE,
       total,
