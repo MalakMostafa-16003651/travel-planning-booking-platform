@@ -497,6 +497,45 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
     await guest.context.close();
   });
 
+  test('open post editors clear the previous traveler’s data when the account changes', async ({ page }) => {
+    const author = await newUser(page);
+    const other = await fixture<Account>('user');
+    const privateTrip = unique('Private trip ');
+    const draftTitle = unique('Private draft ');
+    await fixture('itinerary', { author: author.userId, title: privateTrip, visibility: 'PRIVATE' });
+    const [postId] = await seedPosts(author.userId, { title: draftTitle, status: 'DRAFT' });
+    await page.goto(`/blog/${postId}/edit`);
+    await expect(main(page).getByLabel('Title', { exact: true })).toHaveValue(draftTitle);
+    await expect(main(page).getByText(privateTrip, { exact: true })).toBeVisible();
+
+    const newPost = await page.context().newPage();
+    await newPost.goto('/blog/new');
+    await main(newPost).getByLabel('Story', { exact: true }).fill('Unsubmitted story');
+    const signInTab = await page.context().newPage();
+    await signIn(signInTab, other);
+
+    for (const editor of [page, newPost]) {
+      await editor.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(main(editor).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
+      await expect(main(editor).getByLabel('Title', { exact: true })).toHaveCount(0);
+      await expect(main(editor).getByLabel('Story', { exact: true })).toHaveCount(0);
+      await expect(main(editor).getByText(privateTrip, { exact: true })).toHaveCount(0);
+      await expect(main(editor).getByRole('button', { name: 'Delete post', exact: true })).toHaveCount(0);
+    }
+    await signInTab.goto('/blog/new');
+    await expect(main(signInTab).getByLabel('Story', { exact: true })).toHaveValue('');
+
+    const obsoleteOwnerStatus = await signInTab.evaluate(async ownerId => {
+      const response = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Expected-User-Id': ownerId },
+        body: JSON.stringify({ title: 'A stale draft', content: 'This draft must not be created.', status: 'DRAFT' }),
+      });
+      return response.status;
+    }, author.userId);
+    expect(obsoleteOwnerStatus).toBe(409);
+  });
+
   test('detach an itinerary, and a trip that turns private before saving is refused with a clear message', async ({ page, browser }) => {
     const author = await newUser(page);
     const trip = unique('Changing trip ');

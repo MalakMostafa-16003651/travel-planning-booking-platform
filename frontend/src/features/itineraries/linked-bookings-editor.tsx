@@ -100,8 +100,8 @@ export function LinkedBookingsEditor({ itinerary, busy, mutate }: { itinerary: I
 
 function LinkedRow({ link, day, itineraryId, busy, mutate }: { link: LinkedBooking; day?: ItineraryDay; itineraryId: string; busy: boolean; mutate: Mutate }) {
   const Icon = link.type === 'FLIGHT' ? Plane : BedDouble;
-  // Osama's /bookings/hotels/[id] is not on develop yet; hotel links use the bookings hub until it lands.
-  const detailHref = link.type === 'FLIGHT' ? `/bookings/flights/${encodeURIComponent(link.bookingId)}` : '/bookings';
+  // Ismail's flight booking detail and Osama's hotel reservation detail (both owner-only on the backend).
+  const detailHref = `/bookings/${link.type === 'FLIGHT' ? 'flights' : 'hotels'}/${encodeURIComponent(link.bookingId)}`;
   return (
     <li className="grid gap-2 rounded-control border border-border bg-card p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
