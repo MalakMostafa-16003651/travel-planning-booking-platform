@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { loginHref } from '@/config/routes';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
-import type { Airport, BookingGroup, ChangePolicies, FlightBooking, FlightBookingChange, FlightBookingPage, OfferedFlight, SegmentChoice } from './types';
+import type { AirlineBrand, Airport, BookingGroup, ChangePolicies, FlightBooking, FlightBookingChange, FlightBookingPage, OfferedFlight, SegmentChoice } from './types';
 
 const TIMEOUT_MS = 15_000;
 const MAX_HOLD_PAGES = 5;
@@ -64,6 +64,16 @@ export async function loadChangePolicies(id: string): Promise<ChangePolicies | n
 /** Seats and prices change constantly, so this is never cached. */
 export function loadFlight(id: string): Promise<OfferedFlight | null> {
   return loadPublic(`/flights/${encodeURIComponent(id)}`, { cache: 'no-store' });
+}
+
+/** Name, code and logo of each airline on these flights. A deactivated airline is left out, and its ticket shows the flight number alone. */
+export async function loadAirlines(segments: { airlineId: string }[]): Promise<Record<string, AirlineBrand>> {
+  const ids = [...new Set(segments.map(segment => segment.airlineId))];
+  const airlines = await Promise.all(ids.map(id => loadPublic<AirlineBrand>(`/airlines/${encodeURIComponent(id)}`, { next: { revalidate: 300 } })));
+  return Object.fromEntries(ids.flatMap((id, index) => {
+    const airline = airlines[index];
+    return airline ? [[id, { name: airline.name, code: airline.code, logo: airline.logo ?? null }]] : [];
+  }));
 }
 
 /** Public reference data; the backend sends max-age=300 for it as well. */

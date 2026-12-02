@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Plane } from 'lucide-react';
 import { cabinName, duration, localClock, localDay, zoneName } from './format';
 import styles from './ticket.module.css';
-import type { Airport, BookingSegment, OfferedCabin, OfferedFlight } from './types';
+import type { AirlineBrand, Airport, BookingSegment, OfferedCabin, OfferedFlight } from './types';
 
 type TicketSegment = Pick<BookingSegment,
   'flightNumber' | 'cabinClass' | 'departureAirportCode' | 'arrivalAirportCode' | 'departureAt' | 'arrivalAt' | 'departureTimeZone' | 'arrivalTimeZone'>;
@@ -35,25 +35,45 @@ function Stop({ code, city, at, timeZone, align }: { code: string; city?: string
   );
 }
 
+/** The airline's uploaded logo (FLT-01), or its code in a circle when it has none. */
+function AirlineMark({ airline }: { airline: AirlineBrand }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+      {airline.logo
+        ? <img src={airline.logo} alt="" className="h-7 w-auto max-w-24 object-contain" />
+        : <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border border-border text-[10px] font-bold tracking-wide">{airline.code}</span>}
+      <span className="truncate">{airline.name}</span>
+    </span>
+  );
+}
+
 /** One flight of a trip, with each end in its own airport's time (GEN-06). */
-export function FlightTicket({ segment, label, airports = {}, airlineName, children }: {
+export function FlightTicket({ segment, label, airports = {}, airline, airlineName, children }: {
   segment: TicketSegment;
   /** "Outbound" or "Return". */
   label?: string;
   airports?: Record<string, Airport>;
+  /** Name and logo from the airline's public profile. */
+  airline?: AirlineBrand;
   airlineName?: string;
   /** Extra lines in the stub, such as the fare or seats. */
   children?: ReactNode;
 }) {
   const from = airports[segment.departureAirportCode];
   const to = airports[segment.arrivalAirportCode];
+  const carrier = airline?.name ?? airlineName;
   return (
     <article
       className={styles.ticket}
       aria-label={`${label ? `${label} flight` : 'Flight'} ${segment.flightNumber}, ${from?.city ?? segment.departureAirportCode} to ${to?.city ?? segment.arrivalAirportCode}`}
     >
       <div className={styles.route}>
-        {label && <p className="m-0 mb-4 text-xs font-semibold uppercase tracking-widest text-primary">{label}</p>}
+        {(label || airline) && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            {label ? <p className="m-0 text-xs font-semibold uppercase tracking-widest text-primary">{label}</p> : <span />}
+            {airline && <AirlineMark airline={airline} />}
+          </div>
+        )}
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(56px,1fr)_minmax(0,1fr)] items-start gap-3 sm:gap-6">
           <Stop code={segment.departureAirportCode} city={from?.city} at={segment.departureAt} timeZone={segment.departureTimeZone} align="left" />
           <div className="pt-3 text-center">
@@ -71,13 +91,13 @@ export function FlightTicket({ segment, label, airports = {}, airlineName, child
       <div className={styles.stub}>
         <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-1">
           <div>
-            <dt className="text-xs text-muted">Flight</dt>
-            <dd className="m-0 font-heading font-bold text-ink">{segment.flightNumber}</dd>
-            {airlineName && <dd className="m-0 text-xs text-muted">{airlineName}</dd>}
+            <dt>Flight</dt>
+            <dd className="m-0 font-heading font-bold">{segment.flightNumber}</dd>
+            {carrier && !airline && <dd className="m-0 text-xs">{carrier}</dd>}
           </div>
           <div>
-            <dt className="text-xs text-muted">Cabin</dt>
-            <dd className="m-0 font-semibold text-ink">{cabinName(segment.cabinClass)}</dd>
+            <dt>Cabin</dt>
+            <dd className="m-0 font-semibold">{cabinName(segment.cabinClass)}</dd>
           </div>
           {children}
         </dl>
