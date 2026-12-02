@@ -44,7 +44,7 @@ currency catalogs are cached, for 5 minutes. Hicham's blog makes the same choice
 | Budget summary (ITN-14, ITN-18) | `GET /api/itineraries/:id/budget-summary?currency=` | Re-read after every saved change; FX only in the backend with daily cached rates; shows `rateDate`, the `ratesStale` notice, 503 "no rates" and 422 "no rate for a currency" |
 | Public search and clone (ITN-21) | `GET /api/itineraries/public/search`, `GET /api/itineraries/public/:id`, `POST /api/itineraries/:id/clone` | Clone is USER only, creates a private copy crediting the author |
 | Hotels / flights from a trip (ITN-25, ITN-26) | `GET /api/itineraries/:id/hotels`, `GET /api/itineraries/:id/flights` | The backend derives city and dates; results use Lama's `HotelCard` and Gamila's `FlightCard`; flight selections go to Ismail's `/bookings/flights/new` as `FlightSelection` |
-| Linked bookings (ITN-27) | `POST /api/itineraries/:id/bookings`, `DELETE …/bookings/:linkedBookingId`; candidates from `GET /api/flight-bookings` and `GET /api/hotel-bookings` | Only own CONFIRMED/COMPLETED bookings on covered days (hotel nights; flight local departure date). Owner-only: never in public views or clones |
+| Linked bookings (ITN-27) | `POST /api/itineraries/:id/bookings`, `DELETE …/bookings/:linkedBookingId`; candidates from `GET /api/flight-bookings` and `GET /api/hotel-bookings` | Only own CONFIRMED/COMPLETED bookings on covered days (hotel nights; flight local departure date). Owner-only: never in public views or clones. View booking opens Ismail's `/bookings/flights/[id]` or Osama's `/bookings/hotels/[id]` |
 | PDF (ITN-28) | `GET /api/itineraries/:itineraryId/pdf` | Signed-in users, same visibility as viewing; streamed through the proxy with progress |
 | Favourites (BON-02) | Osama's `FavoriteButton` → `POST/DELETE /api/favorites` | Public trips, non-owners, both read routes. Saved state comes from the traveler's real favourites; when a trip goes private the favourite stays but `/favorites` shows only an unavailable row |
 | Reports (GEN-09) | Arwa's `ReportAction` → `POST /api/reports` | Public trips, non-owners, once per person |
@@ -91,6 +91,8 @@ import { PublicItinerariesTeaser } from '@/features/itineraries/public-itinerari
 | Any PRIVATE itinerary | No (404), every route | ACC-11. Reports accept only PUBLIC trips, but an owner can make a reported trip private later |
 | `GET /api/itineraries/hidden?page=n` | Yes (ADMIN only) | Hidden public itineraries, 10 per page |
 
+Arwa's `/admin/reports` (#157) links ITINERARY reports to `/itineraries/{id}` (Preview) and to `/admin/content?type=itinerary&id=` (Moderate directly). The browser test "an admin opens a reported itinerary from /admin/reports…" covers report → preview → hide → unhide → private (404, and Content refuses).
+
 Source of truth: `ItinerariesService.canRead`.
 
 ## Checks
@@ -103,7 +105,7 @@ npm --prefix ../backend run build
 npx playwright test -c playwright.itineraries.config.ts
 ```
 
-The suite (18 journeys, all passing on the real backend once #173 is merged) starts the compiled Nest app on a disposable Mongo replica
+The suite (20 journeys) starts the compiled Nest app on a disposable Mongo replica
 set with the official catalog, airports, an airline, flights and bookable hotels (port 3120), and the production Next
 build (port 3121). Only the external FXRatesAPI client is replaced (always unavailable) and the backend's own rate
 cache is seeded, so the real cache, stale and 503 logic runs. Real hotel and flight holds are created through the
@@ -127,8 +129,6 @@ pass with this code (on 2026-11-28: login/account 29/29, flight bookings 34/34).
 
 ## Known limits
 
-- **Hotel booking detail link.** Linked hotel bookings link to the `/bookings` hub until Osama's
-  `/bookings/hotels/[id]` is on develop (one-line change in `linked-bookings-editor.tsx`).
 - **Report button account switch.** Arwa's fix is #173. The browser test "another account signing in discards the
   open draft" fails on the current develop component and passes with #173 (checked 2026-11-28), so #173 must merge
   before #170.
