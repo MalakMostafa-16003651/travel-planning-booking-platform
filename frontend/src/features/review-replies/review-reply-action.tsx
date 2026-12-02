@@ -14,7 +14,7 @@ const REPLY_MAX_LENGTH = 1000;
 interface ReplyTarget {
   reviewId: string;
   hotelId: string;
-  reply: { text: string } | null;
+  reply: { text: string; isOwn?: boolean } | null;
 }
 
 export interface ReviewReplyActionProps {
@@ -28,7 +28,11 @@ type Mode = 'idle' | 'editing';
 function friendly(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return 'Your session has ended. Sign in again, then try again.';
-    if (error.status === 403) return 'You can only reply to reviews of your own hotel.';
+    if (error.status === 403) {
+      return error.message === 'You can only change your own reply'
+        ? 'You can only edit or delete your own reply.'
+        : 'You can only reply to reviews of your own hotel.';
+    }
     if (error.status === 404) return 'This review is no longer available.';
     if (error.status === 409) return 'This review is hidden, or already has a reply.';
     if (error.status === 429) return 'Too many attempts. Please wait a moment.';
@@ -41,8 +45,7 @@ function friendly(error: unknown): string {
 /**
  * HTL-26 (bonus): a HOTEL_MODERATOR's reply to one review, plugged into Osama's ReviewList via
  * `renderReviewAction={({ review, refresh }) => <ReviewReplyAction review={review} onDone={refresh} />}`. Renders
- * nothing unless the viewer is the moderator assigned to this review's own hotel (the backend enforces the same
- * check; this only avoids offering a control the backend would just 403).
+ * actions only to moderators assigned to the review's hotel. Existing replies can only be managed by their author.
  */
 export function ReviewReplyAction({ review, onDone }: ReviewReplyActionProps) {
   const id = useId();
@@ -59,7 +62,7 @@ export function ReviewReplyAction({ review, onDone }: ReviewReplyActionProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const mine = !!userId && myHotel.userId === userId && myHotel.status === 'ready' && myHotel.hotelId === review.hotelId;
-  if (!mine) return null;
+  if (!mine || (review.reply && review.reply.isOwn !== true)) return null;
 
   function startEditing() {
     setText(review.reply?.text ?? '');
