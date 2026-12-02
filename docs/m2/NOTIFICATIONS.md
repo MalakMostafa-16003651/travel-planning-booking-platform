@@ -56,6 +56,22 @@ page file itself is unchanged.
 are not clickable. If an event owner adds a target field to the backend, the inbox can link it
 after that change is agreed.
 
+## Email evidence (GEN-01-B, bonus)
+
+The backend (M1) queues an email with each in-app notification and with each moderator
+invitation; a worker sends one every 15 seconds through SMTP. No frontend code is involved.
+Checked on 29 Nov 2026 against the team test database with a Mailtrap sandbox inbox
+(`SMTP_FROM=no-reply@example.test`, port 587), using only `@example.test` test accounts:
+
+| Action in the admin pages | Email received |
+| --- | --- |
+| `/admin/moderators`: create an airline moderator for Test Air Two | "Travel Planning: Moderator invitation" names the airline and says the temporary password is given separately (the password is not in the email) |
+| `/admin/accounts`: suspend a test traveler | "Travel Planning: Account suspended": existing bookings remain valid |
+| `/admin/accounts`: reactivate the same traveler | "Travel Planning: Account reactivated": you can log in again |
+
+Each arrived within about 20 seconds, from `no-reply@example.test` to the account's address.
+Screenshots are on PR #188.
+
 ## Checked
 
 Inbox account switch (review on #154): traveler A opened the inbox, traveler B signed in and

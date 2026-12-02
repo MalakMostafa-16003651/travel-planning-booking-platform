@@ -12,7 +12,7 @@ type Hotel = { hotelId: string; roomId: string; hotelName: string; checkIn: stri
 async function fixture<T = Record<string, never>>(control: string, query: Record<string, string | number> = {}): Promise<T> {
   const context = await playwrightRequest.newContext();
   const params = new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]));
-  const response = await context.post(`http://127.0.0.1:3120/__m2-payments-fixture/${control}?${params}`, { headers: { 'X-M2-Payments-Fixture': 'payments' } });
+  const response = await context.post(`http://127.0.0.1:${process.env.CHECKOUT_E2E_BACKEND_PORT || '3140'}/__m2-payments-fixture/${control}?${params}`, { headers: { 'X-M2-Payments-Fixture': 'payments' } });
   const body = await response.json();
   expect(response.status(), JSON.stringify(body)).toBe(200);
   await context.dispose();
@@ -185,7 +185,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     const confirmations = await page.evaluate(() => (window as unknown as { __fakeStripe: { confirmations: { returnUrl: string }[] } }).__fakeStripe?.confirmations ?? []);
     expect(confirmations).toHaveLength(1);
-    expect(confirmations[0].returnUrl).toMatch(new RegExp(`^http://localhost:3121/checkout/result\\?type=flight&bookingId=${id}&paymentId=`));
+    expect(confirmations[0].returnUrl).toMatch(new RegExp(`^http://localhost:${process.env.CHECKOUT_E2E_FRONTEND_PORT || '3141'}/checkout/result\\?type=flight&bookingId=${id}&paymentId=`));
 
     const payment = await paymentFor({ booking: id });
     expect(payment.status).toBe('PENDING');
