@@ -13,6 +13,8 @@ const family = [
 ];
 
 const leg = (page: Page, name: 'Outbound' | 'Return') => main(page).getByRole('region', { name: new RegExp(`^${name} seats`) });
+// The travelers being chosen for are toggle buttons in their own group (aria-pressed), not radios.
+const traveler = (region: ReturnType<typeof leg>, name?: RegExp) => region.getByRole('group', { name: 'Choose a seat for' }).getByRole('button', name ? { name } : {});
 const seat = (region: ReturnType<typeof leg>, n: number) => region.getByRole('button', { name: new RegExp(`^Seat ${n},`) });
 
 let pageErrors: string[] = [];
@@ -36,12 +38,12 @@ test.describe('FLT-28: seat selection', () => {
     const back = leg(page, 'Return');
     await expect(out).toBeVisible();
     // Infants have no seat, so only the adult and the child can be chosen for.
-    await expect(out.getByRole('radio')).toHaveCount(2);
-    await expect(out.getByRole('radio', { name: /Baby/ })).toHaveCount(0);
+    await expect(traveler(out)).toHaveCount(2);
+    await expect(traveler(out, /Baby/)).toHaveCount(0);
 
     await seat(out, 3).click(); // Nour, then the selector moves on to Layla
     await seat(out, 4).click();
-    await back.getByRole('radio', { name: /Nour/ }).click();
+    await traveler(back, /Nour/).click();
     await seat(back, 7).click();
     await main(page).getByRole('button', { name: 'Save seats' }).click();
     await expect(main(page).getByText('Seats saved.')).toBeVisible();
@@ -52,7 +54,7 @@ test.describe('FLT-28: seat selection', () => {
     await expect(seat(leg(page, 'Return'), 7)).toHaveAttribute('aria-label', /Nour/);
 
     // Change only the return flight. The outbound seats must survive the save.
-    await leg(page, 'Return').getByRole('radio', { name: /Nour/ }).click();
+    await traveler(leg(page, 'Return'), /Nour/).click();
     await seat(leg(page, 'Return'), 9).click();
     await main(page).getByRole('button', { name: 'Save seats' }).click();
     await expect(main(page).getByText('Seats saved.')).toBeVisible();
