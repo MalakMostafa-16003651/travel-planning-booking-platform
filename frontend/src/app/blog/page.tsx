@@ -11,7 +11,7 @@ import { loadPublicPosts } from '@/features/blog/server';
 import { BLOG_LIMITS } from '@/features/blog/types';
 
 // Rendering: server-rendered per request (the keyword, tag and page are in the URL). The API read itself is
-// public and cookie-free, cached for 60 seconds and expired at once by an author's own change. See docs/m2/BLOG.md.
+// public, cookie-free and never cached (`no-store`), so hidden posts and deactivated authors vanish at once. See docs/m2/BLOG.md.
 
 type Query = Record<string, string | string[] | undefined>;
 type Props = { searchParams: Promise<Query> };

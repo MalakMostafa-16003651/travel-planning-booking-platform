@@ -90,6 +90,8 @@ import { PublicItinerariesTeaser } from '@/features/itineraries/public-itinerari
 | Any PRIVATE itinerary | No (404), every route | ACC-11. Reports accept only PUBLIC trips, but an owner can make a reported trip private later |
 | `GET /api/itineraries/hidden?page=n` | Yes (ADMIN only) | Hidden public itineraries, 10 per page |
 
+Arwa's `/admin/reports` (#157) links ITINERARY reports to `/itineraries/{id}` (Preview) and to `/admin/content?type=itinerary&id=` (Moderate directly). The browser test "an admin opens a reported itinerary from /admin/reports…" covers report → preview → hide → unhide → private (404, and Content refuses).
+
 Source of truth: `ItinerariesService.canRead`.
 
 ## Checks
