@@ -27,10 +27,10 @@ async function submitLogin(page: Page, email: string, value = password) {
   return response;
 }
 
-async function signIn(page: Page, key: string, workspace = 'traveler') {
+async function signIn(page: Page, key: string, destination = '/workspace/traveler') {
   await page.goto('/login');
   expect((await submitLogin(page, account(key))).status()).toBe(200);
-  await expect(page).toHaveURL(`${frontendOrigin}/workspace/${workspace}`);
+  await expect(page).toHaveURL(`${frontendOrigin}${destination}`);
 }
 
 function profileDetails(page: Page) {
@@ -235,7 +235,7 @@ test('an actual administrator reset revokes the old session and requires a new p
   const adminContext = await browser.newContext({ baseURL: frontendOrigin });
   try {
     const admin = await adminContext.newPage();
-    await signIn(admin, 'administrator', 'admin');
+    await signIn(admin, 'administrator', '/admin');
     const reset = await admin.evaluate(async ({ userId, temporaryPassword }) => {
       const response = await fetch(`/api/admin/users/${userId}/reset-password`, {
         method: 'POST',
