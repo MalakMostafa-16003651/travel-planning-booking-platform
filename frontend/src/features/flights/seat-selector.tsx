@@ -10,7 +10,7 @@ import type { SeatSelectorProps } from '@/features/flight-bookings/seat-selectio
  * this component only shows seats and reports the new choices through onChange.
  * Seats in `value` count as selected even if the API also lists them as occupied (they are this booking's own).
  */
-export function SeatSelector({ segment, passengers, value, onChange, onRetry, disabled = false }: SeatSelectorProps) {
+export function SeatSelector({ segment, passengers, value, onChange, onRetry, disabled = false, label }: SeatSelectorProps & { label?: string }) {
   const readOnly = disabled || !segment.modifiable;
   const [activeId, setActiveId] = useState(passengers[0]?.passengerId ?? '');
   const active = passengers.some(p => p.passengerId === activeId) ? activeId : (passengers[0]?.passengerId ?? '');
@@ -42,14 +42,15 @@ export function SeatSelector({ segment, passengers, value, onChange, onRetry, di
   }
 
   return (
-    <section aria-label="Seat selection" className="grid gap-4 rounded-card border border-border bg-card p-4">
-      {readOnly && <p role="status" className="m-0 text-sm text-muted">Seats can no longer be changed for this flight. Your current seats are shown.</p>}
-      <div role="radiogroup" aria-label="Choose a seat for" className="flex flex-wrap gap-2">
+    <section aria-label={label ? `Seat selection, ${label}` : 'Seat selection'} className="grid gap-4 rounded-card border border-border bg-card p-4">
+      {/* Only when the flight itself is locked; a temporary disabled state (saving) must not flash this message. */}
+      {!segment.modifiable && <p role="status" className="m-0 text-sm text-muted">Seats can no longer be changed for this flight. Your current seats are shown.</p>}
+      <div role="group" aria-label="Choose a seat for" className="flex flex-wrap gap-2">
         {passengers.map(p => {
           const seat = seatOf(p.passengerId);
           const on = p.passengerId === active;
           return (
-            <button key={p.passengerId} type="button" role="radio" aria-checked={on} disabled={readOnly}
+            <button key={p.passengerId} type="button" aria-pressed={on} disabled={readOnly}
               onClick={() => setActiveId(p.passengerId)}
               className={`min-h-11 rounded-control border px-3 py-2 text-left text-sm disabled:cursor-not-allowed ${on ? 'border-primary bg-primary/10 font-semibold text-ink' : 'border-border bg-card text-body'}`}>
               {p.name}
@@ -60,10 +61,10 @@ export function SeatSelector({ segment, passengers, value, onChange, onRetry, di
       </div>
 
       <ul aria-label="Legend" className="m-0 flex list-none flex-wrap gap-4 p-0 text-xs text-muted">
-        <li>Available</li>
-        <li>Selected by the passenger above (bold)</li>
-        <li>Chosen by another passenger (outlined, faded)</li>
-        <li>Taken (struck through)</li>
+        <li className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-4 w-4 rounded-control border border-border bg-card" />Available</li>
+        <li className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-4 w-4 rounded-control border border-primary bg-primary" />Selected by the passenger above</li>
+        <li className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-4 w-4 rounded-control border border-primary/40 bg-primary/10" />Chosen by another passenger</li>
+        <li className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-4 w-4 rounded-control border border-border bg-canvas opacity-60" />Taken</li>
       </ul>
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2" role="group" aria-label="Seats">
