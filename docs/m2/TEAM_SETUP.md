@@ -54,11 +54,11 @@ Use the same loopback hostname throughout local testing; do not alternate
 frontend and API need a correctly configured HTTPS same-origin setup before
 claiming deployment readiness.
 
-Hotel moderator sign-in defaults to `/moderator/hotel`. A valid return path
-still takes precedence, including a direct bookmark to `/workspace/hotel`.
-The other role destinations are `/workspace/traveler`, `/workspace/admin`, and
-`/workspace/airline`. `/account/profile` displays the current session identity
-and profile editor for every role.
+Hotel and airline moderator sign-in defaults to `/moderator/hotel` and
+`/moderator/airline`. Administrator sign-in defaults to `/admin`, and travelers
+land on `/workspace/traveler`. A valid return path takes precedence, including
+old moderator and admin workspace bookmarks. `/account/profile` displays the
+current session identity and profile editor for every role.
 The forced-password-change prompt lives at `/account/security?required=1`;
 it must still work after refresh,
 and the backend's restricted cookie is the actual authority.

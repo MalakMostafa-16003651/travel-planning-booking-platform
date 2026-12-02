@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { loginHref } from '@/config/routes';
+import { AccountBound } from '@/features/hotel-bookings/account-bound';
 import { BookingDetails } from '@/features/hotel-bookings/booking-details';
 import { LoadFailed, TravelerOnly } from '@/features/hotel-bookings/page-states';
 import { loadBooking, loadOwnReview } from '@/features/hotel-bookings/server';
@@ -22,5 +23,10 @@ export default async function HotelReservationPage({ params }: { params: Promise
   // HTL-23: a completed stay shows its own review so it can be edited or deleted after a reload. If that read fails,
   // the editor still works and explains a duplicate on save.
   const review = result.data.status === 'COMPLETED' ? await loadOwnReview(id) : null;
-  return <BookingDetails booking={result.data} serverNow={new Date().toISOString()} review={review?.kind === 'ok' ? review.data : null} />;
+  // Bound to the reservation's traveler: an account switch hides it at once and reads the page again (AccountBound).
+  return (
+    <AccountBound ownerId={result.data.userId}>
+      <BookingDetails booking={result.data} serverNow={new Date().toISOString()} review={review?.kind === 'ok' ? review.data : null} />
+    </AccountBound>
+  );
 }

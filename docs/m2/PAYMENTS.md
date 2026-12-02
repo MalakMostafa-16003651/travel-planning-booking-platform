@@ -144,9 +144,10 @@ a flight booking is cents; the Refund document for the same refund is dollars. N
 
 ## Environment
 
-`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in `frontend/.env.local` (see `.env.example`): the Stripe
-**publishable** test key, `pk_test_...`. Publishable keys are public by design; the secret key and
-webhook secret stay in `backend/.env`. Next fixes `NEXT_PUBLIC_` values when `next build` (or
+`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in `frontend/.env.local` (see `.env.example`) is the Stripe
+**publishable** test key, `pk_test_...`. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the
+ignored repository-root `.env`. Use the same Stripe test sandbox for the publishable key,
+backend key, and CLI listener. Next fixes `NEXT_PUBLIC_` values when `next build` (or
 `next dev`) starts, so restart or rebuild after changing it. Without it, checkout shows "Payments are
 not configured" instead of a card form.
 
@@ -170,7 +171,7 @@ npx playwright test -c playwright.checkout.config.ts
 
 The config **rebuilds `.next`** with a placeholder publishable key, so run `npm run build` again
 before `npm start` or another suite that uses `next start`. It starts `scripts/payments-backend.cjs`:
-the real Nest app on a throwaway MongoDB replica set (ports 3120 and 3121), with the backend's
+the real Nest app on a throwaway MongoDB replica set (ports 3140 and 3141, override with `CHECKOUT_E2E_BACKEND_PORT` / `CHECKOUT_E2E_FRONTEND_PORT`, so it can run beside the itinerary suite on 3120/3121), with the backend's
 FakeStripe and signed, verified webhooks. js.stripe.com is not reachable in CI, so the spec serves a
 tiny fake Stripe.js through `page.route`. Set `PLAYWRIGHT_CHROMIUM_PATH` to use a preinstalled
 Chromium, or `PLAYWRIGHT_CHANNEL=chrome` for installed Chrome. The harness is a copy of Ismail's
@@ -194,12 +195,12 @@ that was paid and then cancelled says so instead of "hold ended".
 
 ### By hand, with real Stripe test mode
 
-1. Put the test keys in `backend/.env` (secret key) and `frontend/.env.local` (publishable key).
+1. Put the test secret key in the repository-root `.env` and the matching publishable key in `frontend/.env.local`.
 2. Forward webhooks to the local backend and copy the printed `whsec_...` into
    `STRIPE_WEBHOOK_SECRET`:
 
    ```bash
-   stripe listen --forward-to localhost:3000/api/payments/webhook
+   stripe listen --all-snapshot --forward-to localhost:3000/api/payments/webhook
    ```
 
 3. Hold a flight, open its payment link, accept the policies and pay with:

@@ -306,8 +306,13 @@ test.describe('BLG-01, BLG-03, BLG-04, BLG-08: writing posts', () => {
 
     await page.goto('/blog/mine');
     await items.first().getByRole('link', { name: /^Edit/ }).click();
-    await main(page).getByRole('button', { name: 'Delete post' }).first().click();
-    await page.getByRole('dialog', { name: 'Delete this post?' }).getByRole('button', { name: 'Delete post' }).click();
+    // Wait for the editor: until the navigation ends, My posts (which also has Delete buttons) is still on
+    // screen, and a dialog opened there disappears with it (Kiki saw this on Node 22).
+    await expect(page).toHaveURL(/\/edit$/);
+    await expect(main(page).getByRole('heading', { name: 'Edit post', level: 1 })).toBeVisible();
+    const editorDialog = page.getByRole('dialog', { name: 'Delete this post?' });
+    await main(page).getByRole('button', { name: 'Delete post' }).click();
+    await editorDialog.getByRole('button', { name: 'Delete post' }).click();
     await expect(main(page).getByRole('status').filter({ hasText: 'The post was deleted.' })).toBeVisible();
     await expect(page).toHaveURL(/\/blog\/mine$/);
     await expect(main(page).getByRole('status').filter({ hasText: 'The post was deleted.' })).toBeVisible();
@@ -466,20 +471,170 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
     await fixture('itinerary', { author: author.userId, title: privateTrip, visibility: 'PRIVATE' });
     const [postId] = await seedPosts(author.userId, { title: unique('Trip post ') });
 
+    // Kiki's shared ItineraryPicker: private trips are listed but cannot be chosen.
     await page.goto(`/blog/${postId}/edit`);
-    const select = main(page).getByLabel('Attach an itinerary (optional)');
-    await expect(select.locator('option', { hasText: publicTrip })).toHaveCount(1);
-    await expect(select.locator('option', { hasText: privateTrip })).toHaveCount(0);
-    await select.selectOption(itineraryId);
+    const picker = main(page).getByRole('group', { name: 'Attach an itinerary (optional)' });
+    await expect(picker.getByRole('radio', { name: 'No itinerary' })).toBeChecked();
+    await expect(picker.getByRole('radio', { name: new RegExp(privateTrip) })).toBeDisabled();
+    await picker.getByRole('radio', { name: new RegExp(publicTrip) }).check();
     await main(page).getByRole('button', { name: 'Save changes' }).click();
     await expect(main(page).getByRole('status').filter({ hasText: 'Your changes are published.' })).toBeVisible();
+    await page.reload();
+    await expect(picker.getByRole('radio', { name: new RegExp(publicTrip) })).toBeChecked();
 
     const guest = await otherPerson(browser);
     await guest.page.goto(`/blog/${postId}`);
     const attached = guest.page.locator('#main-content').getByRole('complementary', { name: 'Attached itinerary' });
     await expect(attached.getByRole('link', { name: publicTrip })).toHaveAttribute('href', `/explore/itineraries/${itineraryId}`);
-    await expect(attached).toContainText('2 days · Luxor, Aswan');
+    await expect(attached).toContainText('Luxor, Aswan');
+    await expect(attached).toContainText('2 days');
+
+    // The blog API sends itinerary: null once the trip is no longer public, so no preview is shown.
+    expect((await api(page, 'PATCH', `/itineraries/${itineraryId}`, { visibility: 'PRIVATE' })).status).toBe(200);
+    await guest.page.reload();
+    await expect(guest.page.locator('#main-content').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(attached).toHaveCount(0);
     await guest.context.close();
+  });
+
+  test('open post editors clear the previous traveler’s data when the account changes', async ({ page }) => {
+    const author = await newUser(page);
+    const other = await fixture<Account>('user');
+    const privateTrip = unique('Private trip ');
+    const draftTitle = unique('Private draft ');
+    await fixture('itinerary', { author: author.userId, title: privateTrip, visibility: 'PRIVATE' });
+    const [postId] = await seedPosts(author.userId, { title: draftTitle, status: 'DRAFT' });
+    await page.goto(`/blog/${postId}/edit`);
+    await expect(main(page).getByLabel('Title', { exact: true })).toHaveValue(draftTitle);
+    await expect(main(page).getByText(privateTrip, { exact: true })).toBeVisible();
+
+    const newPost = await page.context().newPage();
+    await newPost.goto('/blog/new');
+    await main(newPost).getByLabel('Story', { exact: true }).fill('Unsubmitted story');
+    const signInTab = await page.context().newPage();
+    await signIn(signInTab, other);
+
+    for (const editor of [page, newPost]) {
+      await editor.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(main(editor).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
+      await expect(main(editor).getByLabel('Title', { exact: true })).toHaveCount(0);
+      await expect(main(editor).getByLabel('Story', { exact: true })).toHaveCount(0);
+      await expect(main(editor).getByText(privateTrip, { exact: true })).toHaveCount(0);
+      await expect(main(editor).getByRole('button', { name: 'Delete post', exact: true })).toHaveCount(0);
+    }
+    await signInTab.goto('/blog/new');
+    await expect(main(signInTab).getByLabel('Story', { exact: true })).toHaveValue('');
+
+    const obsoleteOwnerStatus = await signInTab.evaluate(async ownerId => {
+      const response = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Expected-User-Id': ownerId },
+        body: JSON.stringify({ title: 'A stale draft', content: 'This draft must not be created.', status: 'DRAFT' }),
+      });
+      return response.status;
+    }, author.userId);
+    expect(obsoleteOwnerStatus).toBe(409);
+  });
+
+  test('detach an itinerary, and a trip that turns private before saving is refused with a clear message', async ({ page, browser }) => {
+    const author = await newUser(page);
+    const trip = unique('Changing trip ');
+    const { itineraryId } = await fixture<{ itineraryId: string }>('itinerary', { author: author.userId, title: trip });
+    const [postId] = await seedPosts(author.userId, { title: unique('Detach post ') });
+    const picker = main(page).getByRole('group', { name: 'Attach an itinerary (optional)' });
+    const save = main(page).getByRole('button', { name: 'Save changes' });
+    const saved = main(page).getByRole('status').filter({ hasText: 'Your changes are published.' });
+    const guest = await otherPerson(browser);
+    const attached = guest.page.locator('#main-content').getByRole('complementary', { name: 'Attached itinerary' });
+
+    await page.goto(`/blog/${postId}/edit`);
+    await picker.getByRole('radio', { name: new RegExp(trip) }).check();
+    await save.click();
+    await expect(saved).toBeVisible();
+    await guest.page.goto(`/blog/${postId}`);
+    await expect(attached.getByRole('link', { name: trip })).toBeVisible();
+
+    // Detach: "No itinerary" sends itineraryId: null and the preview is gone.
+    await picker.getByRole('radio', { name: 'No itinerary' }).check();
+    await save.click();
+    await expect(saved).toBeVisible();
+    await guest.page.reload();
+    await expect(guest.page.locator('#main-content').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(attached).toHaveCount(0);
+
+    // The trip turns private after the editor loaded: the backend's 400 shows on the picker, nothing is attached,
+    // and the picker re-reads its page so the trip can no longer be chosen.
+    await picker.getByRole('radio', { name: new RegExp(trip) }).check();
+    expect((await api(page, 'PATCH', `/itineraries/${itineraryId}`, { visibility: 'PRIVATE' })).status).toBe(200);
+    await save.click();
+    await expect(picker.getByRole('alert')).toHaveText('Attach one of your own public itineraries');
+    await expect(picker.getByRole('radio', { name: new RegExp(trip) })).toBeDisabled();
+    await guest.page.reload();
+    await expect(guest.page.locator('#main-content').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(attached).toHaveCount(0);
+    await guest.context.close();
+  });
+
+  test('a trip picked on another page keeps its name before saving', async ({ page }) => {
+    const author = await newUser(page);
+    for (let index = 1; index <= 11; index += 1) await fixture('itinerary', { author: author.userId, title: `Paged trip ${index}` });
+    const [postId] = await seedPosts(author.userId, { title: unique('Paged post ') });
+    await page.goto(`/blog/${postId}/edit`);
+    const picker = main(page).getByRole('group', { name: 'Attach an itinerary (optional)' });
+    await expect(picker.getByText('Page 1 of 2')).toBeVisible();
+    await picker.getByRole('button', { name: 'Next' }).click();
+    await expect(picker.getByText('Page 2 of 2')).toBeVisible();
+    const choice = picker.getByRole('radio', { name: /Paged trip/ }).first();
+    const name = (await choice.locator('xpath=..').innerText()).split('\n')[0].trim();
+    await choice.check();
+    await picker.getByRole('button', { name: 'Previous' }).click();
+    await expect(picker.getByText('Page 1 of 2')).toBeVisible();
+    // Kiki's "current choice" row names the unsaved pick instead of a generic label.
+    await expect(picker.getByText('Current choice, on another page', { exact: false })).toBeVisible();
+    await expect(picker.getByText(name, { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('GEN-09: reporting posts and comments (Arwa\'s ReportAction)', () => {
+  test('readers report a post and a comment; the author has no report button on their own post', async ({ page, browser }) => {
+    const author = await newUser(page);
+    const [postId] = await seedPosts(author.userId, { title: unique('Reportable ') });
+    const reader = await fixture<Account>('user', { name: 'Careful Reader' });
+    const other = await otherPerson(browser);
+    await signIn(other.page, reader);
+    expect((await api(page, 'POST', `/posts/${postId}/comments`, { content: 'Author comment' })).status).toBe(201);
+
+    // The author sees Edit and Delete, and no Report for the post or their own comment.
+    await page.goto(`/blog/${postId}`);
+    await expect(main(page).getByRole('link', { name: 'Edit post' })).toBeVisible();
+    await expect(main(page).getByRole('button', { name: /^Report/ })).toHaveCount(0);
+
+    await other.page.goto(`/blog/${postId}`);
+    await main(other.page).getByRole('button', { name: 'Report this post' }).click();
+    const dialog = other.page.getByRole('dialog', { name: 'Report this post' });
+    await dialog.getByLabel('Reason').fill('Spam link in the story');
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(main(other.page).getByRole('status').filter({ hasText: 'Reported. Thank you.' })).toBeVisible();
+
+    const comment = main(other.page).getByRole('article', { name: /^Comment by / });
+    await comment.getByRole('button', { name: 'Report this comment' }).click();
+    const commentDialog = other.page.getByRole('dialog', { name: 'Report this comment' });
+    await commentDialog.getByLabel('Reason').fill('Rude words in this comment');
+    await commentDialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(comment.getByRole('status')).toHaveText('Reported. Thank you.');
+    await other.context.close();
+  });
+
+  test('a guest who reports is sent to sign in and back to the post', async ({ page }) => {
+    const author = await fixture<Account>('user');
+    const [postId] = await seedPosts(author.userId, { title: unique('Guest report ') });
+    const reader = await fixture<Account>('user');
+    await page.goto(`/blog/${postId}`);
+    await main(page).getByRole('button', { name: 'Report this post' }).click();
+    await expect(page).toHaveURL(/\/login\?returnTo=/);
+    await signInWithForm(page, reader);
+    await expect(page).toHaveURL(new RegExp(`/blog/${postId}$`));
+    await expect(main(page).getByRole('button', { name: 'Report this post' })).toBeVisible();
   });
 });
 

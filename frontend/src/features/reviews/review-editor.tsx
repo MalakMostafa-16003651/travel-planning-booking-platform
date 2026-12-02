@@ -1,15 +1,22 @@
 'use client';
 
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorAlert } from '@/components/ui/error-alert';
+import { LoadingState } from '@/components/ui/loading-state';
+import { useSession } from '@/features/auth/session-provider';
 import { ApiError, apiClient } from '@/lib/api/client';
 import { RatingStars } from './rating';
 import { REVIEW_COMMENT_MAX_LENGTH, type CreateReviewRequest, type Review, type UpdateReviewRequest } from './types';
 
 export interface ReviewEditorProps {
   hotelBookingId: string;
+  /**
+   * The reservation's traveler (HotelBooking.userId). The editor shows and changes the review only while this account
+   * is signed in; after a switch to another account it clears at once and shows nothing of the previous review.
+   */
+  ownerId: string;
   /** Called after a review is created or edited (with it) or deleted (with null), e.g. to refresh a ReviewList. */
   onSaved?: (review: Review | null) => void;
   /**
@@ -19,7 +26,7 @@ export interface ReviewEditorProps {
   initialReview?: Review | null;
 }
 
-type Mode = 'new' | 'saved' | 'editing' | 'already-reviewed' | 'not-eligible';
+type Mode = 'loading' | 'new' | 'saved' | 'editing' | 'already-reviewed' | 'not-eligible';
 type FieldErrors = { rating?: string; comment?: string };
 
 const ratingWords = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
@@ -42,8 +49,14 @@ function friendly(error: unknown): string {
  * number of rooms. The backend decides eligibility; its 409 answers are explained, not hidden. Create, edit and
  * delete (with confirmation) of the traveler's own review.
  */
-export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: ReviewEditorProps) {
+export function ReviewEditor({ hotelBookingId, ownerId, onSaved, initialReview = null }: ReviewEditorProps) {
   const id = useId();
+  const { user, loading: sessionLoading } = useSession();
+  const viewer = user?.userId ?? null;
+  /** The account everything below was read or written for. */
+  const [account, setAccount] = useState<string | null>(ownerId);
+  /** Bumped on every account switch: a response that started before it is dropped (in-flight saves, deletes, reads). */
+  const epoch = useRef(0);
   const [review, setReview] = useState<Review | null>(initialReview);
   const [mode, setMode] = useState<Mode>(initialReview ? 'saved' : 'new');
   const [rating, setRating] = useState<number>(initialReview?.rating ?? 0);
@@ -56,6 +69,39 @@ export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: 
   const firstStar = useRef<HTMLInputElement>(null);
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+
+  // A different account (sign-in, sign-out or a switch in another tab): clear the previous traveler's review, rating,
+  // text and actions at once, then read this reservation's review again only if the new account owns it.
+  useEffect(() => {
+    if (sessionLoading || viewer === account) return;
+    epoch.current += 1;
+    const started = epoch.current;
+    setAccount(viewer);
+    setReview(null);
+    setRating(0);
+    setComment('');
+    setErrors({});
+    setFailure('');
+    setStatus('');
+    setBusy(false);
+    submitting.current = false;
+    if (viewer !== ownerId) { setMode('new'); return; }
+    setMode('loading');
+    // Not aborted on re-run: this effect re-runs when `account` changes; the epoch alone drops a stale answer.
+    apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`)
+      .then(found => {
+        if (epoch.current !== started) return;
+        setReview(found);
+        setRating(found.rating);
+        setComment(found.comment ?? '');
+        setMode('saved');
+      })
+      .catch(error => {
+        if (epoch.current !== started) return;
+        if (!(error instanceof ApiError && error.status === 404)) setFailure(friendly(error));
+        setMode('new');
+      });
+  }, [viewer, sessionLoading, account, ownerId, hotelBookingId]);
 
   function startEditing() {
     setRating(review?.rating ?? 0);
@@ -95,15 +141,21 @@ export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: 
     submitting.current = true;
     setBusy(true);
     const text = comment.trim() ? comment.trim() : null;
+    const started = epoch.current;
+    const current = () => epoch.current === started;
     try {
       if (mode === 'editing' && review) {
         const body: UpdateReviewRequest = { rating, comment: text };
-        saved(await apiClient<Review>(`/reviews/${encodeURIComponent(review.reviewId)}`, { method: 'PATCH', body: JSON.stringify(body) }), 'Your review was updated.');
+        const updated = await apiClient<Review>(`/reviews/${encodeURIComponent(review.reviewId)}`, { method: 'PATCH', body: JSON.stringify(body) });
+        if (current()) saved(updated, 'Your review was updated.');
       } else {
         const body: CreateReviewRequest = { rating, comment: text };
-        saved(await apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`, { method: 'POST', body: JSON.stringify(body) }), 'Thank you. Your review is published.');
+        const created = await apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`, { method: 'POST', body: JSON.stringify(body) });
+        if (current()) saved(created, 'Thank you. Your review is published.');
       }
     } catch (error) {
+      // An answer for the previous account is never shown to the next one.
+      if (!current()) return;
       if (error instanceof ApiError && error.status === 400 && Object.keys(error.fields).length) {
         const server: FieldErrors = { rating: error.fields.rating?.[0], comment: error.fields.comment?.[0] };
         setErrors(server);
@@ -111,6 +163,7 @@ export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: 
       } else if (error instanceof ApiError && error.status === 409 && /already has a review/i.test(error.message)) {
         // Written meanwhile (another tab): load that review of this reservation so it can be edited or deleted.
         const existing = await apiClient<Review>(`/hotel-bookings/${encodeURIComponent(hotelBookingId)}/review`).catch(() => null);
+        if (!current()) return;
         if (existing) {
           setReview(existing);
           setMode('saved');
@@ -124,24 +177,43 @@ export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: 
         setFailure(friendly(error));
       }
     } finally {
-      submitting.current = false;
-      setBusy(false);
+      if (current()) {
+        submitting.current = false;
+        setBusy(false);
+      }
     }
   }
 
   async function remove() {
     if (!review) return;
+    const started = epoch.current;
     try {
       await apiClient<void>(`/reviews/${encodeURIComponent(review.reviewId)}`, { method: 'DELETE' });
     } catch (error) {
+      if (epoch.current !== started) return;
       throw new Error(friendly(error));
     }
+    if (epoch.current !== started) return;
     setReview(null);
     setRating(0);
     setComment('');
     setMode('new');
     setStatus('Your review was deleted. You can write a new one.');
     onSaved?.(null);
+  }
+
+  // Never draw state read for another account, not even for the one render before the effect above clears it.
+  const notOwner = !sessionLoading && viewer !== ownerId;
+  const switching = !sessionLoading && viewer !== account;
+  if (notOwner || switching || mode === 'loading') {
+    return (
+      <section aria-labelledby={`${id}-heading`} className="grid gap-4 rounded-card border border-border bg-card p-5">
+        <h2 id={`${id}-heading`} className="m-0">Your review of this stay</h2>
+        {notOwner
+          ? <p className="m-0 text-sm text-muted">This reservation is not in the account that is signed in now. Sign in as the traveler who stayed to see or change its review.</p>
+          : <LoadingState label="Loading your review…" />}
+      </section>
+    );
   }
 
   return (
@@ -166,6 +238,7 @@ export function ReviewEditor({ hotelBookingId, onSaved, initialReview = null }: 
             <RatingStars rating={review.rating} size={18} />
             <span className="text-sm font-semibold text-ink">{review.rating} out of 5 · {ratingWords[review.rating]}</span>
           </div>
+          {review.isHidden && <p className="m-0 text-sm text-muted">Hidden by a moderator. Only you can see this review.</p>}
           {review.comment ? <p className="m-0 whitespace-pre-line break-words text-body">{review.comment}</p> : <p className="m-0 text-sm text-muted">No written review.</p>}
           {failure && <ErrorAlert message={failure} />}
           <div className="flex flex-wrap gap-3">
