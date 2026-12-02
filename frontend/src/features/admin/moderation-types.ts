@@ -15,6 +15,8 @@ export interface AdminReport {
   userName?: string;
   targetType: TargetType;
   targetId: string;
+  /** COMMENT reports only: the comment's post, while the comment exists (hidden included). */
+  postId?: string;
   reason: string;
   status: ReportStatus;
   resolvedBy: string | null;

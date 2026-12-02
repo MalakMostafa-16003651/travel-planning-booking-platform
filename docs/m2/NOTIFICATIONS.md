@@ -90,5 +90,8 @@ In Chromium against a sample-data stand-in for the API (`next build` + `next sta
 and accessible name, opening the inbox, ten per page and page 2, mark one and mark all (bell
 updates without reload), the Unread filter and its empty state, past-the-end page, bell for an
 admin, no bell for a guest, guest sign-in return to `/notifications?show=unread`, and no sideways
-scroll at 360 px. `npm run typecheck` and `npm run build` pass. The real-backend check is
-pending the team test setup.
+scroll at 360 px. `npm run typecheck` and `npm run build` pass.
+
+Real backend: `tests/admin-accounts.spec.ts` checks that a suspended and reactivated traveler finds
+both notifications in `GET /api/notifications`, and GEN-01-B (above) shows the same events as
+emails. The inbox page itself was checked with sample data only.
