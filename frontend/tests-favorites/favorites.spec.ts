@@ -329,10 +329,7 @@ test('FavoriteButton sends the opener\'s account with a save and handles the pro
   expect((await mine(page)).total).toBe(0);
 });
 
-// PENDING: the API proxy enforces X-Expected-User-Id only for the POST paths listed in
-// frontend/src/app/api/[...path]/route.ts (Malak's file). Until '/api/favorites' is in that list, the proxy forwards
-// a stale save with the new account's cookies. Enable this test (remove `.fixme`) when the line is added (#181).
-test.fixme('a save from a button opened by A is refused by the server once B is signed in on the same browser', async ({ page }) => {
+test('a save from a button opened by A is refused by the server once B is signed in on the same browser', async ({ page }) => {
   const hotel = await fixture<Hotel>('hotel');
   const a = await traveler(page, DEV);
   await page.goto(`${DEV}/dev/ui/favorites?hotelId=${hotel.hotelId}`);
