@@ -458,6 +458,7 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
 
     await page.goto(`/blog/${postId}/edit`);
     await main(page).getByRole('button', { name: 'Remove post images' }).click();
+    await page.getByRole('dialog', { name: 'Remove this image?' }).getByRole('button', { name: 'Remove' }).click();
     await expect(main(page).getByText('0 / 5')).toBeVisible();
     await page.goto(`/blog/${postId}`);
     await expect(main(page).getByRole('list', { name: 'Photos' })).toHaveCount(0);
