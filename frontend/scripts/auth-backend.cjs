@@ -90,6 +90,7 @@ async function main() {
   const { configureApplication } = backendRequire('./dist/configure-application.js');
   const { PasswordService } = backendRequire('./dist/auth/password.service.js');
   const { CurrenciesService } = backendRequire('./dist/currencies/currencies.service.js');
+  const { ReferenceDataService } = backendRequire('./dist/reference-data/reference-data.service.js');
   const builder = Test.createTestingModule({ imports: [AppModule] });
   const mailFixture = installMailFixture(backendRequire, builder);
   const testing = await builder.compile();
@@ -119,6 +120,8 @@ async function main() {
   await app.init();
   await Promise.all(Object.values(connection.models).map((model) => model.init()));
   await app.get(CurrenciesService).seedSupported();
+  // Official cities, so admin pages that pick a city (the hotel create form on /admin/providers) work.
+  await app.get(ReferenceDataService).seedSupported();
 
   const accountDefinitions = [
     ['traveler', 'USER', false],
