@@ -3,10 +3,12 @@ import { CircleCheck } from 'lucide-react';
 import { BookingLifecycle, BookingStatusBadge, effectiveStatus } from '@/components/booking/booking-status';
 import { Card } from '@/components/ui/card';
 import { PaymentRefundStatus } from '@/features/payments';
+import type { Review } from '@/features/reviews';
 import { CancelReservation } from './cancel-reservation';
 import { count, formatStayDate, guestLine, money, tierLines } from './format';
 import { HoldPanel } from './hold-panel';
 import { LinkButton } from './link-button';
+import { StayReviews } from './stay-reviews';
 import type { HotelBooking } from './types';
 
 /** Shown only once the server has confirmed payment (HTL-17); never before. */
@@ -18,7 +20,7 @@ function hasConfirmedReference(booking: HotelBooking): boolean {
  * HTL-17/HTL-20/HTL-21: one reservation, entirely from GET /api/hotel-bookings/:id. Also Hicham's checkout return
  * page. Status, hold time and refund are the server's; the page never decides them itself.
  */
-export function BookingDetails({ booking, serverNow }: { booking: HotelBooking; serverNow: string }) {
+export function BookingDetails({ booking, serverNow, review = null }: { booking: HotelBooking; serverNow: string; review?: Review | null }) {
   const status = effectiveStatus(booking.status, booking.holdExpiresAt, serverNow);
   const today = serverNow.slice(0, 10); // The backend's "today" is the UTC date.
   const id = booking.hotelBookingId;
@@ -90,6 +92,7 @@ export function BookingDetails({ booking, serverNow }: { booking: HotelBooking; 
             <p className="m-0 text-muted">This is the policy saved when you made the reservation.</p>
           </Card>
 
+          {booking.status === 'COMPLETED' && <StayReviews hotelBookingId={id} hotelId={booking.hotelId} ownerId={booking.userId} review={review} />}
           {canCancel && <CancelReservation hotelBookingId={id} roomCount={booking.rooms.length} />}
           {booking.status === 'CONFIRMED' && !canCancel && (
             <p className="m-0 text-sm text-muted">The check-in date has arrived, so this reservation can no longer be cancelled here.</p>
