@@ -54,6 +54,18 @@ export class ReviewsService {
     }
   }
 
+  /**
+   * HTL-23: the review of one of the caller's own reservations, so the traveler can edit or delete it later
+   * (approved by the team leader in issue #141). Another traveler's reservation, or a reservation without a review,
+   * is 404. A hidden review is still returned to its author, as in the hotel's review list.
+   */
+  async getForBooking(hotelBookingId: string, viewer: Viewer): Promise<ReviewDto> {
+    const booking = await this.hotelBookings.getMine(hotelBookingId, viewer.userId);
+    const review = await this.reviews.findOne({ hotelBookingId: booking._id, userId: booking.userId }).exec();
+    if (!review) throw new NotFoundException('This reservation has no review');
+    return this.toResponse(review);
+  }
+
   /** HTL-23: the author changes the rating and/or the text. */
   async update(reviewId: string, input: UpdateReviewDto, viewer: Viewer): Promise<ReviewDto> {
     const changes: Partial<Pick<Review, 'rating' | 'comment'>> = {};
