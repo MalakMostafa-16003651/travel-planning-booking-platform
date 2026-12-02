@@ -65,9 +65,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh, pathname]);
   useEffect(() => {
     const expire = () => {
-      const wasSignedIn = !!identity.current;
+      // On focus the session check and the notification count both answer 401. Only the first
+      // response has a session to end. A later one must not clear the "session ended" notice the
+      // first one set, or sign-in opens without it.
+      if (!identity.current) return;
       clear();
-      if (wasSignedIn) setEnded(true);
+      setEnded(true);
     };
     const focus = () => {
       if (inFlight.current === null) void refresh();

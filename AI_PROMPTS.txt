@@ -1083,3 +1083,18 @@ Kept the reservation hidden until the browser confirms the owner. Verified
 the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: ACC-06
+
+Prompt:
+why 39/40 whats the problem ... well how about you fix it regardless
+
+How the output was used:
+Found with temporary logging why the idle sign-out test flaked: a second "signed out"
+response cleared the "session ended" notice set by the first. A one-line guard in the
+session provider fixes it; the test went from 11 failures in 13 runs to 8 of 8 passing,
+and the base suite is 40/40. Details: docs/work-logs/16002979.md section 12.
+================================================
