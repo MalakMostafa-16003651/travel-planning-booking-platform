@@ -23,7 +23,7 @@ export interface FavoriteButtonProps {
  * saved list, and a click runs one request at a time.
  */
 export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps) {
-  const { user, loading } = useSession();
+  const { user, loading, refresh } = useSession();
   const router = useRouter();
   const favorites = useFavoritesSnapshot();
   const [busy, setBusy] = useState(false);
@@ -79,7 +79,9 @@ export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps)
         onChanged?.(false);
       } else {
         const body: CreateFavoriteRequest = target.type === 'hotel' ? { hotelId: target.id } : { itineraryId: target.id };
-        const created = await apiClient<Favorite>('/favorites', { method: 'POST', body: JSON.stringify(body) });
+        // The API proxy checks this against the session cookies that authorize the write (as for hotel holds and
+        // blog posts): if the browser's account already changed, the save is refused, never made for the other account.
+        const created = await apiClient<Favorite>('/favorites', { method: 'POST', body: JSON.stringify(body), headers: { 'X-Expected-User-Id': by } });
         if (created.userId === by) markSaved(by, target, created.favoriteId);
         if (!current()) return;
         setNote('Saved to your favourites.');
@@ -88,7 +90,11 @@ export function FavoriteButton({ target, onChanged, name }: FavoriteButtonProps)
     } catch (error) {
       // An answer for the previous account is never shown to, or stored for, the next one.
       if (!current()) return;
-      if (error instanceof ApiError && (error.status === 409 || (error.status === 404 && favoriteId))) {
+      if (error instanceof ApiError && error.status === 409 && /account changed/i.test(error.message)) {
+        // Refused by the proxy: another account is signed in now. Read the session so the button follows it.
+        setNote('Your account changed in another tab. Nothing was saved.');
+        void refresh();
+      } else if (error instanceof ApiError && (error.status === 409 || (error.status === 404 && favoriteId))) {
         // Saved or removed elsewhere (another tab, an older page): read the real state again.
         reloadFavorites(by);
         setNote(error.status === 409 ? 'Already in your favourites.' : 'It was already removed.');
