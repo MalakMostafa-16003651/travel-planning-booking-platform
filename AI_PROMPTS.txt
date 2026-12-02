@@ -420,6 +420,19 @@ How the output was used:
 Added CommentsService.postIdsForComments with an e2e test; blog comments 11/11 and
 reports 18/18 pass. Details: docs/work-logs/16002290.md entry 21.
 ================================================
+Date: 2026-12-02
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-02, PAY-03 (issue #208)
+
+Prompt (summary):
+"so nothing is left i want you to check everything" (final check of all Person 8 work on develop).
+
+How the output was used:
+Explained every main Person 8 query on a disposable MongoDB; added the 5 missing indexes
+(refunds by booking and by PaymentIntent, the expired-hold sweep) with a test, and fixed two
+outdated blog comments. Details: docs/work-logs/16002290.md entry 22.
+================================================
 Date: 2026-11-24
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -687,6 +700,26 @@ this PC with unchanged backend code; recorded in my work log.
 Date: 2026-11-28
 Student: 16005523 (Osama, Person 6)
 Tool: Claude Code (Anthropic)
+Related requirements: BON-02, GEN-05
+
+Prompt summary:
+While waiting for the team leader's decision on my review endpoint, build the favourites
+bonus from the latest develop: a reusable favourite button for hotels and public
+itineraries, and a favourites page with two tabs, using the existing favourites API
+exactly. Do not mount it in teammates' files; post the mounting steps on the pull request.
+
+How the output was used:
+Added FavoriteButton with a pressed state, sign-in return and one request at a time, backed
+by one shared read of the traveler's saved list because the API has no "is this saved?"
+read. Added /favorites with Hotels and Public itineraries tabs, Remove after confirmation
+and a safe "no longer available" row that never shows hidden content. Six Chrome checks
+pass against a disposable local backend; typecheck and both builds pass. Kiki mounted the
+button on her itinerary pages and confirmed her checks pass.
+================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
 Related requirements: HTL-17, HTL-20, HTL-21, GEN-11
 
 Prompt summary:
@@ -933,6 +966,31 @@ delete a reported comment, direct moderation without a report, and the admin-onl
 locally with Chrome against the fixture. The first runs failed on two wrong labels in the test
 itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
 5 passed.
+================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: BON-02 (favourites), GEN-02 (accessibility)
+
+Prompt summary:
+PR #181 (Osama, BON-02 favourites) listed this student as the pending peer integration
+reviewer with exact mounting instructions. Asked to start with the FavoriteButton mount.
+
+How the output was used:
+Mounted Osama's FavoriteButton on HotelCard (search results) and /hotels/[id] (detail page),
+next to the star rating on each, branched from his still-open feature/BON-02-favourites
+branch (not yet merged to develop). Verified live against a real disposable backend: guest
+save redirects to sign-in and returns to the exact page+query; authenticated save persists
+across reload and is shared between the search card and detail page (one favorites fetch);
+a target saved or removed in another tab self-corrects on click (409/404 handling) with the
+matching note; a hotel deactivated after being saved shows "This hotel is no longer
+available" on /favorites with no name leaked; a signed-in HOTEL_MODERATOR sees no usable
+button once the session finishes resolving (an early-paint sighting during loading was ruled
+out as a real gap in favorite-button.tsx's own role guard, confirmed by re-checking after the
+session fetch settled). Confirmed the button is never nested inside the card's <Link>.
+npm run typecheck/build pass clean against feature/BON-02-favourites. No test/debug files or
+credentials committed; local Mongo, both dev servers and scratch scripts stopped and removed
+before committing.
 ================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
@@ -1204,3 +1262,35 @@ How the output was used:
 Confirmed the two-traveler report check was already done, and added a browser test for the
 report -> admin preview -> hide/unhide -> private path against Arwa's #157 (passes, itinerary
 suite 18/18, her admin specs 9/9). Answered on #157. Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-12-02
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, ACC-15, GEN-07
+
+Prompt summary:
+Do the team leader's follow-ups after my admin PRs merged: use Omar's comment-to-post lookup (#192)
+for reported-comment links, mount Lama's HotelCreateForm (#164) and Gamila's AirlineCreateForm
+(#193) on /admin/providers with a list refresh, and check both forms.
+
+How the output was used:
+GET /api/admin/reports now adds postId to COMMENT rows through ContentModerationService (Omar's
+read-only method; deleted comments get none), and /admin/reports links them to
+/blog/{postId}#comments. /admin/providers has "Add an airline" and "Add a hotel"; after a create it
+shows the unfiltered list with the new provider first. Added a backend e2e case, updated the comment
+browser test, added frontend/tests/admin-providers.spec.ts, and seeded the official cities in the
+browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
+================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: BLG-13 (peer check of ItineraryPicker/ItineraryPreview use), BON-02
+
+Prompt:
+check if it merges / what is still left / do 1
+
+How the output was used:
+Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
+(picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
+locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.

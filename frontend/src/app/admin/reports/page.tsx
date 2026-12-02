@@ -23,13 +23,17 @@ const reported = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
  * Admin preview routes supplied by the content owners (registry: owners provide permitted
  * navigation). Itineraries (Kiki, #170): /itineraries/{id} shows any PUBLIC trip to an admin,
  * hidden ones included, read-only; it answers "not found" if the owner has since made the trip
- * private (ACC-11). Blog posts (Malak): /blog/{id} shows hidden posts to admins. Comments and
- * reviews have no page of their own, so they are shown by type and ID only.
+ * private (ACC-11). Blog posts (Malak, Omar): /blog/{id} shows hidden posts to admins. Comments
+ * open on their post at /blog/{postId}#comments, where admins see hidden comments. Reviews have no
+ * page of their own yet, so they are shown by type and ID only.
  */
 function previewHref(report: AdminReport): string | null {
   const id = encodeURIComponent(report.targetId);
   if (report.targetType === 'ITINERARY') return `/itineraries/${id}`;
   if (report.targetType === 'POST') return `/blog/${id}`;
+  // The backend adds the comment's post while the comment exists (Omar's lookup, #192); a deleted
+  // comment has no postId and so no link.
+  if (report.targetType === 'COMMENT' && report.postId) return `/blog/${encodeURIComponent(report.postId)}#comments`;
   return null;
 }
 

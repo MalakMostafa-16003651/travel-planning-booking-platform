@@ -52,8 +52,11 @@ not exist yet.
   without a click; delete asks again. 404 explains that the ID or type is wrong or that the
   itinerary is private (private itineraries are never moderated, ACC-11).
 - Content preview links come from the content owners: itineraries open `/itineraries/{id}`
-  (Kiki) and blog posts open `/blog/{id}` (Malak confirmed admins can view hidden posts there).
-  Comments and reviews have no page of their own, so they show type and ID only.
+  (Kiki) and blog posts open `/blog/{id}` (admins see hidden posts there). Comments open on their
+  post at `/blog/{postId}#comments`, where admins see hidden comments: `GET /api/admin/reports` adds
+  `postId` to COMMENT rows through Omar's read-only `CommentsService.postIdsForComments` (#192),
+  and a deleted comment has no `postId`, so its report has no link. Reviews have no page of their
+  own yet, so they show type and ID only.
 
 ## Bookings and audit log (ACC-17, GEN-07)
 
@@ -78,10 +81,11 @@ not exist yet.
   hotel holds released, moderators and Confirmed customers notified; it does not suspend moderator
   accounts. Reactivate notifies moderators. The result says how many people were notified; 409 asks
   the admin to reload.
-- Create forms are supplied by their owners and plug in on this page: Gamila's `AirlineCreateForm`
-  (#133) and Lama's `HotelCreateForm` (#164). Until they are on `develop`, the page has no create
-  entry point.
-- Needs the backend list from PR #177 at runtime.
+- "Add an airline" (Airlines tab) and "Add a hotel" (Hotels tab) open the owners' forms:
+  Gamila's `AirlineCreateForm` (#193) and Lama's `HotelCreateForm` (#164). The forms validate and
+  show their own API errors. After a create, the page says "… was added." and shows the unfiltered
+  list of that type again, where the new provider is first. Switching tabs closes an open form.
+- Uses the backend provider list from PR #177 (on `develop`).
 
 ## Moderators (ACC-13, ACC-14)
 
@@ -156,5 +160,16 @@ In Chromium against a sample-data stand-in for the API: landing cards, admin and
 rows, suspend with a reason, reactivate, short-reason and weak-password errors without a
 request, temporary password set and the field cleared, a 409 race message, traveler denied,
 and no sideways scroll at 360, 768, 1024 and 1440 px. `npm run typecheck` and `npm run build`
-pass. The real-backend journey (reset, then the forced change at sign-in) is pending the team
-test setup and should be run together with Malak.
+pass.
+
+Real backend (`scripts/auth-backend.cjs`: compiled Nest, disposable MongoDB, Chrome), run locally:
+- `tests/admin-accounts.spec.ts` 4/4: temporary password and the forced change at the next
+  sign-in, suspend and reactivate with audit entries and notifications, the admin-only guard, and
+  the two-account switch (page, actions and dialog hidden; traveler gets Access denied).
+- `tests/admin-moderation.spec.ts` 5/5: dismiss, hide (all open reports close), unhide from
+  Content, delete a reported comment, the comment Preview at `/blog/{postId}#comments`, direct
+  moderation and the role guard. Kiki added the itinerary admin path (18/18 with #157).
+- `tests/admin-providers.spec.ts` 2/2: create an airline and a hotel, validation, duplicate code,
+  list refresh and audit entries.
+- Backend `reports-moderation.e2e` 19/19, including `postId` for existing, hidden and deleted
+  comments.
