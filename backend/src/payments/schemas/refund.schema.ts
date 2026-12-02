@@ -54,3 +54,9 @@ export class Refund {
 
 export const RefundSchema = SchemaFactory.createForClass(Refund);
 RefundSchema.index({ stripeRefundId: 1 }, { unique: true, name: 'refunds_stripe_refund_unique' });
+// #208: refunds are looked up by booking (cancel, status, retry) and by PaymentIntent (webhook).
+// Without these, each lookup scanned the whole collection. Partial, because each refund has one booking field.
+RefundSchema.index({ flightBookingId: 1 }, { partialFilterExpression: { flightBookingId: { $exists: true } }, name: 'refunds_flight_booking' });
+RefundSchema.index({ hotelBookingId: 1 }, { partialFilterExpression: { hotelBookingId: { $exists: true } }, name: 'refunds_hotel_booking' });
+RefundSchema.index({ flightBookingChangeId: 1 }, { partialFilterExpression: { flightBookingChangeId: { $exists: true } }, name: 'refunds_flight_change' });
+RefundSchema.index({ stripePaymentIntentId: 1 }, { name: 'refunds_payment_intent' });

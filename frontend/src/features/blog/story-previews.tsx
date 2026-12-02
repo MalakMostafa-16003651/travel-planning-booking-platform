@@ -6,7 +6,7 @@ import { loadPublicPosts } from './server';
 
 /**
  * Home "Travel stories" slot for Malak's HomeContent: the newest published posts as small cards.
- * Server Component. It reads the same public, cookie-free, 60-second cached list as /blog, so it never
+ * Server Component. It reads the same public, cookie-free, never-cached list as /blog, so it never
  * shows drafts, hidden posts or anything personal. Usage: <HomeContent stories={<BlogStoryPreviews />} />.
  */
 export async function BlogStoryPreviews({ limit = 3 }: { limit?: number }) {
