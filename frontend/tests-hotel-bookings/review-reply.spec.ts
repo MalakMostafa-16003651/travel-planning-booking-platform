@@ -3,7 +3,7 @@ import { fixture, main, signIn, type Account, type Hotel } from './support';
 
 test('only the reply author at the hotel can edit or delete a public reply', async ({ page, context, browser }) => {
   const hotel = await fixture<Hotel>('hotel');
-  await fixture('seed-reviews', { hotelId: hotel.hotelId, count: 1 });
+  await fixture('seed-reviews', { hotelId: hotel.hotelId, count: 2 });
   const author = await fixture<Account>('hotel-moderator', { hotelId: hotel.hotelId });
   const colleague = await fixture<Account>('hotel-moderator', { hotelId: hotel.hotelId });
   const path = '/hotels/' + hotel.hotelId;
@@ -18,14 +18,18 @@ test('only the reply author at the hotel can edit or delete a public reply', asy
   await expect(review.getByRole('button', { name: 'Edit reply' })).toBeVisible();
   await expect(review.getByRole('button', { name: 'Delete reply' })).toBeVisible();
 
+  const assignment = page.waitForResponse(response => response.ok() && new URL(response.url()).pathname === '/api/hotels/me');
   const otherTab = await context.newPage();
   await signIn(otherTab, colleague);
   await otherTab.close();
   await page.bringToFront();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await assignment;
+  const unanswered = main(page).getByRole('article').filter({ hasText: 'Seeded review 2' });
+  await expect(unanswered.getByRole('button', { name: 'Reply as the hotel' })).toBeVisible();
+  await expect(review.getByText('Thank you for the review.')).toBeVisible();
   await expect(review.getByRole('button', { name: 'Edit reply' })).toHaveCount(0);
   await expect(review.getByRole('button', { name: 'Delete reply' })).toHaveCount(0);
-  await expect(review.getByText('Thank you for the review.')).toBeVisible();
 
   const guest = await browser.newPage();
   try {

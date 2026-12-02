@@ -1153,6 +1153,21 @@ the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
 
+================================================
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: GEN-09, HTL-26
+
+Prompt summary:
+Help clear the remaining review and merge blockers, including reply controls on PR #198.
+
+How the output was used:
+Added a viewer-owned reply flag to the uncached hotel reviews response. The
+hotel view uses it with the assigned-hotel check for editing and deletion.
+Verified the public view keeps the moderator's identity private.
+================================================
+
 
 ================================================
 Date: 2026-11-24
