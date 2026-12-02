@@ -806,7 +806,6 @@ first, resolving one AI_PROMPTS.txt conflict.
 (notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
 last check). No test/debug files or credentials committed.
 ================================================
-================================================
 Date: 2026-11-29
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -834,6 +833,10 @@ Ran the checks I had listed for the student, on develop combined with the pendin
 paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
 screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
 in a separate PR. Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
 Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
 
 Prompt:
@@ -843,6 +846,7 @@ How the output was used:
 Kept the Clone button at its natural width and passed server-rendered country names to the editor.
 Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
 docs/work-logs/16001313.md.
+================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
@@ -1069,6 +1073,32 @@ Recorded the approved owner-only reservation review lookup for #179. Corrected
 the hotel moderator reply methods and the Stripe environment file paths after
 checking the controller, service, backend configuration, and frontend setup.
 ================================================
+Date: 2026-12-01
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, BLG-01, BLG-04, BLG-13
+
+Prompt summary:
+Audit M2 integration and merge the cleared pull requests.
+
+How the output was used:
+Bound blog editors and their itinerary picker state to the signed-in traveler.
+Bound new post creation to that traveler through the existing proxy check and
+added a browser check for switching accounts with an editor still open.
+================================================
+Date: 2026-12-01
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, GEN-15
+
+Prompt summary:
+Continue Malak's integration work and send teammates their remaining actions.
+
+How the output was used:
+Pointed airline moderator sign-in and the Workspace link to the merged airline
+dashboard. Kept existing bookmarks and return paths. Updated the account smoke
+fixture and browser assertions to use a real disposable airline assignment.
+================================================
 
 Date: 2026-12-02
 Student: 16003651 (Malak, Person 1)
@@ -1082,6 +1112,77 @@ How the output was used:
 Kept the reservation hidden until the browser confirms the owner. Verified
 the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
+================================================
+
+
+================================================
+Date: 2026-11-24
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Read the M2 split and handoff documents and the flights and airports API contracts, then build the flight search form, flight card and /flights results page (FLT-11, FLT-12, FLT-15, GEN-06), and fix the two review findings on the price filter and the selection reset.
+Use: Applied the generated components and helpers, ran typecheck and build, opened PR #130, posted the selection format and seat-selector props for the booking teammate, and applied the review fixes (price kept in dollars in the URL, selection cleared on every new search). Reviewed against the peer reviewer's and team leader's comments.
+================================================
+
+================================================
+Date: 2026-11-25
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the public flight details page from the GET /flights/:flightId response (FLT-17, GEN-06).
+Use: Applied the generated page and component, ran typecheck and build, and opened a pull request into develop for review.
+================================================
+
+================================================
+Date: 2026-11-25
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline profile with logo upload and the moderator's own flights list (FLT-01, FLT-30), then fix the review findings: hide links to pages not in the PR yet, and reset both views when another account signs in.
+Use: Applied the generated pages and shared guard, ran typecheck and build, tested the profile, logo upload, status filter and the two-account switch in Chrome, opened PR #151 and applied the review fixes before merge. Created two test moderators with the team leader's accounts and kept all credentials out of the repository.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline create form for the admin providers page (FLT-01) and a display-only seat selector for the booking page (FLT-28) to the props agreed with the teammates.
+Use: Applied the two generated components, ran typecheck and build, opened PR #193 and posted the usage on issues #131 and #133. Reviewed against the agreed SeatSelectorProps and the backend rules.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Turn the review comments on PR #151 into code: a friendly airline code message and keeping the flights status filter and page in the URL (GEN-04, GEN-05).
+Use: Applied the generated changes to the airline profile form, the flights list and its page, ran typecheck and build, tested the changes in Chrome as an airline moderator and opened PR #200 for review.
+================================================
+
+
+================================================
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: GEN-05
+
+Prompt summary:
+Review the airline moderator pagination before merging PR #200.
+
+How the output was used:
+Reused the shared page parser for malformed URL values. Verified the backend
+and frontend builds and the Chrome checks for reload, Back, and invalid pages
+with disposable data.
+================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-09, GEN-10, ACC-11 (itinerary side of Arwa's /admin/reports and /admin/content)
+
+Prompt:
+here is arwas handoff (Person 2 M2 handoff PDF), then: ok
+
+How the output was used:
+Confirmed the two-traveler report check was already done, and added a browser test for the
+report -> admin preview -> hide/unhide -> private path against Arwa's #157 (passes, itinerary
+suite 18/18, her admin specs 9/9). Answered on #157. Details: docs/work-logs/16001313.md.
 ================================================
 Date: 2026-12-02
 Student: 16002483 (Arwa, Person 2)
