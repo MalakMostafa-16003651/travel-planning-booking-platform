@@ -96,8 +96,8 @@ out, not only coloured.
 | Ismail, links in | `/checkout/flight/{flightBookingId}` and `/checkout/flight-change/{flightBookingChangeId}` (issue #140) | Implemented |
 | Ismail, return pages | Paid flight: `/bookings/flights/{flightBookingId}/ticket` (it waits for the webhook itself). Leaving or expired: `/bookings/flights/{flightBookingId}`. Paid change: `/bookings/flights/{flightBookingId}/change?change={flightBookingChangeId}`; the booking id is read from `GET /api/flight-booking-changes/{id}` | Implemented |
 | Ismail, equal or lower fare | Never sent to checkout. If it arrives, checkout shows "Nothing to pay for this change" and links to the change page | Implemented |
-| Osama, hotels | Links in: `/checkout/hotel/{hotelBookingId}`. Return page: `/bookings/hotels/{hotelBookingId}` (his reserved route). A 503 "Hotel checkout is temporarily unavailable" is shown as an error | Implemented; his pages are pending, so the return link is Not found until they are merged |
-| Ismail, Osama, status | `PaymentRefundStatus` from `@/features/payments` (see below), to replace `features/flight-bookings/refund-status.tsx` | Ready, examples at `/dev/ui/payments` |
+| Osama, hotels | Links in: `/checkout/hotel/{hotelBookingId}`. Return page: `/bookings/hotels/{hotelBookingId}` (his reserved route). A 503 "Hotel checkout is temporarily unavailable" is shown as an error | Used: hold panel and new-booking flow link in (#176) |
+| Ismail, Osama, status | `PaymentRefundStatus` from `@/features/payments` (see below) | Used on the flight booking, flight change and hotel reservation pages; examples at `/dev/ui/payments` |
 | Ismail | `BookingStepper`, `HoldTimer`, `effectiveStatus` from `@/components/booking` | Used |
 | Malak | `BookingEmailGate` around payment and `isEmailVerificationRequiredError` for its 403 | Used |
 | Arwa and every money consumer | `MONEY_FIELDS` and the formatters in `features/payments/money.ts` | Ready |
@@ -195,32 +195,44 @@ that was paid and then cancelled says so instead of "hold ended".
 
 ### By hand, with real Stripe test mode
 
-1. Put the test secret key in the repository-root `.env` and the matching publishable key in `frontend/.env.local`.
-2. Forward webhooks to the local backend and copy the printed `whsec_...` into
-   `STRIPE_WEBHOOK_SECRET`:
+1. Accept the Stripe sandbox invite, pick the team sandbox in the top-left account menu, then open
+   **Developers → API keys** (or search "API keys"). Put the secret key `sk_test_...` in the
+   repository-root `.env` as `STRIPE_SECRET_KEY` and the publishable key `pk_test_...` in
+   `frontend/.env.local`. Never paste either in a chat, issue or commit.
+2. Install the Stripe CLI. On Windows without `winget`, download
+   `stripe_<version>_windows_x86_64.zip` from https://github.com/stripe/stripe-cli/releases/latest,
+   unzip it and add the folder to your user `Path`. Run `stripe login` once.
+3. Forward the four events the backend handles to the local backend, and copy the printed
+   `whsec_...` into `STRIPE_WEBHOOK_SECRET` in the root `.env` (restart the backend after):
 
-   ```bash
-   stripe listen --all-snapshot --forward-to localhost:3000/api/payments/webhook
+   ```powershell
+   # From the repository root: use the sandbox key from .env, so the CLI listens to the team sandbox
+   $env:STRIPE_API_KEY = (Select-String -Path .env -Pattern '^STRIPE_SECRET_KEY=(.*)$').Matches[0].Groups[1].Value
+   stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,charge.refunded,refund.updated --forward-to localhost:3000/api/payments/webhook
    ```
 
-3. Hold a flight, open its payment link, accept the policies and pay with:
+   The current CLI stops with "must specify events to forward" when no events are given (#215).
+   Without the `STRIPE_API_KEY` line, `stripe listen` uses the account `stripe login` picked, which
+   may not be the team sandbox: then payments stay "still processing".
+
+4. Hold a flight, open its payment link, accept the policies and pay with:
    - `4242 4242 4242 4242`, any future date, any CVC: success. The result page turns to Payment
      confirmed when the webhook arrives; stop `stripe listen` to see the "still processing" state.
    - `4000 0000 0000 0002`: declined. The reason shows; Try again starts a retry.
    - `4000 0025 0000 3155`: 3-D Secure. Stripe redirects back to `/checkout/result`.
 
-Hotel checkout is tried by holding a hotel booking through the API (`POST /api/hotel-bookings`
-in Swagger) and opening `/checkout/hotel/{hotelBookingId}`: Osama's booking pages are not on
-`develop` yet. The backend's hotel payment hooks are connected; it answers 503 only if they are not.
+5. Hotel: reserve a room at `/bookings/hotels/new` and pay the same way; the result returns to
+   `/bookings/hotels/{hotelBookingId}`.
+6. Refunds: cancel the paid flight booking and the hotel reservation from their pages. Their
+   `PaymentRefundStatus` shows Refund pending, then Refunded once `charge.refunded` /
+   `refund.updated` arrive (press Check again).
 
 ## Known limits
 
 - The backend has no "read my acceptance" endpoint, so after a reload the traveler ticks the box
   again. Accepting again only refreshes the stored timestamp.
-- Osama's hotel booking pages are pending, so the hotel return link is Not found until they merge.
 - "Payment SUCCEEDED but the booking still PENDING inside its hold" has no browser test: the signed
   webhook confirms the booking in the same request, so the state is too short to hold in a test.
-- `PaymentRefundStatus` is not yet mounted on Ismail's or Osama's pages; they swap it in.
 - The policies name an airline only by id, so checkout labels it by its flight numbers
   ("Airline of MS1234").
 - The fake Stripe.js proves our wiring, not Stripe's own form; real Stripe is checked by hand as above.
