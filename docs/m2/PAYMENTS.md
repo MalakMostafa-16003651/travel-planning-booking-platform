@@ -197,8 +197,9 @@ that was paid and then cancelled says so instead of "hold ended".
 
 1. Accept the Stripe sandbox invite, pick the team sandbox in the top-left account menu, then open
    **Developers → API keys** (or search "API keys"). Put the secret key `sk_test_...` in the
-   repository-root `.env` as `STRIPE_SECRET_KEY` and the publishable key `pk_test_...` in
-   `frontend/.env.local`. Never paste either in a chat, issue or commit.
+   repository-root `.env` as `STRIPE_SECRET_KEY=sk_test_...` and the publishable key in
+   `frontend/.env.local` as `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...`. Never paste either in
+   a chat, issue or commit.
 2. Install the Stripe CLI. On Windows without `winget`, download
    `stripe_<version>_windows_x86_64.zip` from https://github.com/stripe/stripe-cli/releases/latest,
    unzip it and add the folder to your user `Path`. Run `stripe login` once.
@@ -206,14 +207,23 @@ that was paid and then cancelled says so instead of "hold ended".
    `whsec_...` into `STRIPE_WEBHOOK_SECRET` in the root `.env` (restart the backend after):
 
    ```powershell
-   # From the repository root: use the sandbox key from .env, so the CLI listens to the team sandbox
-   $env:STRIPE_API_KEY = (Select-String -Path .env -Pattern '^STRIPE_SECRET_KEY=(.*)$').Matches[0].Groups[1].Value
-   stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,charge.refunded,refund.updated --forward-to localhost:3000/api/payments/webhook
+   # From the repository root. Reads STRIPE_SECRET_KEY from .env (spaces around = and quotes are
+   # allowed) and starts the listener only if it is a real test key: sk_test_ followed by letters/digits.
+   $line = Get-Content .env -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*STRIPE_SECRET_KEY\s*=' } | Select-Object -First 1
+   $key = if ($line) { (($line -split '=', 2)[1]).Trim() -replace '^["'']|["'']$', '' } else { '' }
+   if ($key -cmatch '^sk_test_[A-Za-z0-9]+$') {
+     $env:STRIPE_API_KEY = $key
+     stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,charge.refunded,refund.updated --forward-to localhost:3000/api/payments/webhook
+   } else {
+     Write-Host 'Stopped: the root .env needs STRIPE_SECRET_KEY=sk_test_... (a test key from the team sandbox).' -ForegroundColor Red
+   }
    ```
 
+   The key stays in this PowerShell window only and is never printed. A missing line, a placeholder
+   such as `sk_test_...`, or a live key (`sk_live_...`) stops before `stripe listen` starts.
    The current CLI stops with "must specify events to forward" when no events are given (#215).
-   Without the `STRIPE_API_KEY` line, `stripe listen` uses the account `stripe login` picked, which
-   may not be the team sandbox: then payments stay "still processing".
+   Without `STRIPE_API_KEY`, `stripe listen` uses the account `stripe login` picked, which may not
+   be the team sandbox: then payments stay "still processing".
 
 4. Hold a flight, open its payment link, accept the policies and pay with:
    - `4242 4242 4242 4242`, any future date, any CVC: success. The result page turns to Payment
