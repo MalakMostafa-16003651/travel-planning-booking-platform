@@ -1215,3 +1215,11 @@ shows the unfiltered list with the new provider first. Added a backend e2e case,
 browser test, added frontend/tests/admin-providers.spec.ts, and seeded the official cities in the
 browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
 ================================================
+
+================================================
+Date: 2026-12-02
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's create-flight form with cabins and the manage page to edit times, edit cabins and cancel a flight (FLT-03, FLT-04, FLT-05, FLT-06).
+Use: Applied the generated form, manage page and flights list links, ran typecheck and build, and opened PR #212. Applied the team leader's review fixes and the peer reviewer's fix for saving new times.
+================================================
