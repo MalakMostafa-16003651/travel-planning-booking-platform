@@ -317,6 +317,17 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
     });
   });
 
+  it('#208: refund lookups by booking and by PaymentIntent, and the expired-hold sweep, use an index', async () => {
+    const plan = async (collection: string, filter: Record<string, unknown>) =>
+      JSON.stringify((await fixture.connection.collection(collection).find(filter).explain('queryPlanner')).queryPlanner.winningPlan);
+    const id = new Types.ObjectId();
+    for (const field of ['flightBookingId', 'hotelBookingId', 'flightBookingChangeId']) {
+      assert.match(await plan('refunds', { [field]: id, reason: 'CANCELLED' }), /IXSCAN/, field);
+    }
+    assert.match(await plan('refunds', { stripePaymentIntentId: 'pi_x' }), /IXSCAN/);
+    assert.match(await plan('payments', { bookingType: 'flight', status: 'PENDING' }), /IXSCAN/);
+  });
+
   it('lists the refund endpoint in Swagger with PAY-03', async () => {
     const document = (await fixture.http().get('/api/docs-json').expect(200)).body;
     assert.match(document.paths['/api/refunds/{id}'].get.summary, /^PAY-03/);
