@@ -48,7 +48,7 @@ function serverErrors(cause: unknown): Errors {
  * BLG-01, BLG-04, BLG-08, BLG-10 and BLG-13: one editor for new and existing posts. A new post is saved
  * first; images are then added on its edit page, because the image endpoints need the post id.
  */
-export function PostEditor({ post, notice }: { post?: Post; notice?: string }) {
+export function PostEditor({ ownerId, post, notice }: { ownerId: string; post?: Post; notice?: string }) {
   const router = useRouter();
   const id = useId();
   const [saved, setSaved] = useState<Post | undefined>(post);
@@ -107,7 +107,9 @@ export function PostEditor({ post, notice }: { post?: Post; notice?: string }) {
     if (saved && itineraryId !== initial) body.itineraryId = itineraryId || null;
     try {
       const result = await apiClient<Post>(saved ? `/posts/${encodeURIComponent(saved.postId)}` : '/posts', {
-        method: saved ? 'PATCH' : 'POST', body: JSON.stringify(body),
+        method: saved ? 'PATCH' : 'POST',
+        headers: saved ? undefined : { 'X-Expected-User-Id': ownerId },
+        body: JSON.stringify(body),
       });
       if (!saved) {
         router.push(`${postHref(result.postId)}/edit?saved=${result.status === 'PUBLISHED' ? 'published' : 'draft'}`);

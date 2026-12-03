@@ -6,6 +6,7 @@ import { buttonClassName } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { AdminNav } from '@/features/admin/admin-nav';
+import { ProviderCreatePanel } from '@/features/admin/provider-create-panel';
 import { AdminAccessDenied, AdminLoadFailed } from '@/features/admin/page-states';
 import { ProviderActions } from '@/features/admin/provider-actions';
 import { PROVIDER_STATUSES, PROVIDER_TYPES, providerTypeLabels, type AdminProvider, type ProviderType } from '@/features/admin/provider-types';
@@ -77,8 +78,9 @@ export default async function AdminProvidersPage({ searchParams }: { searchParam
         <FilterSelect name="status" label="Status" value={filters.status} anyLabel="Active and deactivated" options={[{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Deactivated' }]} />
       </TableFilters>
 
-      {/* Create forms are supplied by their owners (registry): Gamila's AirlineCreateForm (#133) and
-          Lama's HotelCreateForm (#164). They plug in here once they are on develop. */}
+      {/* Create forms are supplied by their owners (registry): Gamila's AirlineCreateForm (#193) and
+          Lama's HotelCreateForm (#164). Keyed by type so switching tabs closes an open form. */}
+      <ProviderCreatePanel key={type} type={type} />
 
       {result.kind === 'invalid' && <ErrorAlert title="Check the filters" message={result.message} />}
       {result.kind === 'error' && <AdminLoadFailed message={result.message} retryHref={returnTo} />}

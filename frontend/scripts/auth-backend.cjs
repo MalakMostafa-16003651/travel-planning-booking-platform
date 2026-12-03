@@ -90,6 +90,7 @@ async function main() {
   const { configureApplication } = backendRequire('./dist/configure-application.js');
   const { PasswordService } = backendRequire('./dist/auth/password.service.js');
   const { CurrenciesService } = backendRequire('./dist/currencies/currencies.service.js');
+  const { ReferenceDataService } = backendRequire('./dist/reference-data/reference-data.service.js');
   const builder = Test.createTestingModule({ imports: [AppModule] });
   const mailFixture = installMailFixture(backendRequire, builder);
   const testing = await builder.compile();
@@ -119,6 +120,8 @@ async function main() {
   await app.init();
   await Promise.all(Object.values(connection.models).map((model) => model.init()));
   await app.get(CurrenciesService).seedSupported();
+  // Official cities, so admin pages that pick a city (the hotel create form on /admin/providers) work.
+  await app.get(ReferenceDataService).seedSupported();
 
   const accountDefinitions = [
     ['traveler', 'USER', false],
@@ -135,6 +138,7 @@ async function main() {
     ['idle-session', 'USER', false],
   ];
   const accounts = [];
+  const airline = await connection.models.Airline.create({ name: 'Smoke Test Air', code: 'SMK' });
   for (const [key, role, passwordChangeRequired, status = 'ACTIVE'] of accountDefinitions) {
     const password = 'M2SmokeOnly2026';
     const email = `smoke-${key}@example.test`;
@@ -144,6 +148,9 @@ async function main() {
       role, status, mustChangePassword: passwordChangeRequired,
       termsAcceptedAt: new Date(), emailVerifiedAt: new Date(),
     });
+    if (role === 'AIRLINE_MODERATOR') {
+      await connection.models.ModeratorAssignment.create({ moderatorId: created._id, airlineId: airline._id });
+    }
     accounts.push({ key, email, password, role, passwordChangeRequired, userId: created._id.toString() });
     if (key === 'deactivate-blocked') {
       const departureAt = new Date(Date.now() + 86_400_000);

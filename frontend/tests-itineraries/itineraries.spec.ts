@@ -545,6 +545,14 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   await expect(linked.getByText('Counts in budget')).toBeVisible();
   // 2 nights x $90.00, read live from the booking.
   await expect(grandTotal(page)).toHaveText('$180.00');
+  // View booking opens Osama's reservation detail for exactly this booking.
+  const hotelRow = linked.getByRole('listitem').filter({ hasText: 'Linked Nile Hotel' });
+  await expect(hotelRow.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/hotels/${stay.hotelBookingId}`);
+  await hotelRow.getByRole('link', { name: 'View booking' }).click();
+  await expect(page).toHaveURL(new RegExp(`/bookings/hotels/${stay.hotelBookingId}$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Linked Nile Hotel' })).toBeVisible();
+  await page.goBack();
+  await expect(linked.getByText('Linked Nile Hotel', { exact: true })).toBeVisible();
 
   // Flight: only its local departure day (day 1).
   await linked.getByRole('button', { name: 'Link a booking' }).click();
@@ -759,6 +767,118 @@ test('the editor is rendered with country names (no code flash) and Clone keeps 
   await expect(clone).toBeVisible();
   const width = (await clone.boundingBox())!.width;
   expect(width, 'Clone button width at 768 px').toBeLessThan(260);
+  await context.close();
+});
+
+test('GEN-09/GEN-10: an admin opens a reported itinerary from /admin/reports, hides and unhides it; private trips cannot be previewed or moderated', async ({ page, browser }) => {
+  await newTraveler(page, 'Reported Nile Author');
+  const id = await seedTrip(page, 'Reported Nile trip', ['EG'], ['Cairo'], 'PUBLIC');
+
+  // A traveler reports it through Arwa's ReportAction on the public page.
+  const reader = await browser.newPage();
+  await newTraveler(reader, 'Worried Reader');
+  await reader.goto(`/explore/itineraries/${id}`);
+  await reader.getByRole('button', { name: 'Report this itinerary' }).click();
+  await reader.getByRole('dialog', { name: 'Report this itinerary' }).getByLabel('Reason').fill('Unsafe advice about the desert.');
+  await reader.getByRole('dialog', { name: 'Report this itinerary' }).getByRole('button', { name: 'Send report' }).click();
+  await expect(reader.getByRole('main').getByText('Reported. Thank you.')).toBeVisible();
+
+  // The admin sees it in /admin/reports and the Preview link opens the itinerary admin preview route.
+  const adminPage = await browser.newPage();
+  await signIn(adminPage, await fixture<Account>('user', { name: 'Moderating Admin', role: 'ADMIN' }));
+  await adminPage.goto('/admin/reports?targetType=ITINERARY');
+  const row = adminPage.getByRole('row').filter({ hasText: id });
+  await expect(row).toContainText('Unsafe advice about the desert.');
+  await expect(row).toContainText('Worried Reader');
+  await row.getByRole('link', { name: 'Preview' }).click();
+  await expect(adminPage).toHaveURL(new RegExp(`/itineraries/${id}$`));
+  await expect(adminPage.getByRole('heading', { level: 1, name: 'Reported Nile trip' })).toBeVisible();
+  await expect(adminPage.getByRole('main').getByRole('button', { name: 'Clone to my itineraries' })).toHaveCount(0);
+  await expect(adminPage.getByRole('main').getByRole('button', { name: 'Report this itinerary' })).toHaveCount(0);
+
+  // "Moderate directly" prefills Content with the itinerary; hiding closes the open report.
+  await adminPage.goto('/admin/reports?targetType=ITINERARY');
+  await adminPage.getByRole('row').filter({ hasText: id }).getByRole('link', { name: 'Moderate directly' }).click();
+  await expect(adminPage).toHaveURL(/\/admin\/content\?type=itinerary&id=/);
+  await adminPage.getByRole('button', { name: 'Hide', exact: true }).click();
+  await expect(adminPage.getByRole('main').getByText('The public itinerary is now hidden. 1 open report was closed.')).toBeVisible();
+
+  // Hidden: the admin preview flags it; other travelers and search no longer see it; the author still does.
+  await adminPage.goto(`/itineraries/${id}`);
+  await expect(adminPage.getByRole('main').getByText('Hidden by an administrator')).toBeVisible();
+  await reader.goto(`/explore/itineraries/${id}`);
+  await expect(reader.getByRole('heading', { name: /not found/i })).toBeVisible();
+  await reader.goto('/explore/itineraries?q=Reported+Nile');
+  await expect(reader.getByRole('main').getByText('No itineraries match these filters')).toBeVisible();
+  await page.goto(`/itineraries/${id}`);
+  await expect(page.getByRole('main').getByText('Hidden by an administrator')).toBeVisible();
+
+  // Unhide brings it back for everyone.
+  await adminPage.goto(`/admin/content?type=itinerary&id=${id}`);
+  await adminPage.getByRole('button', { name: 'Unhide' }).click();
+  await expect(adminPage.getByRole('main').getByText('The public itinerary is visible again.')).toBeVisible();
+  await reader.goto(`/explore/itineraries/${id}`);
+  await expect(reader.getByRole('heading', { level: 1, name: 'Reported Nile trip' })).toBeVisible();
+
+  // The owner makes it private: the Preview link now reaches a 404, and Content refuses it (ACC-11).
+  await call(page, 'PATCH', `/itineraries/${id}`, { visibility: 'PRIVATE' });
+  await adminPage.goto('/admin/reports?targetType=ITINERARY&status=CONTENT_HIDDEN');
+  await adminPage.getByRole('row').filter({ hasText: id }).getByRole('link', { name: 'Preview' }).click();
+  await expect(adminPage.getByRole('heading', { name: /not found/i })).toBeVisible();
+  await adminPage.goto(`/admin/content?type=itinerary&id=${id}`);
+  await adminPage.getByRole('button', { name: 'Hide', exact: true }).click();
+  await expect(adminPage.getByRole('main').getByText('No public itinerary with this ID. Check the type and the ID. Private itineraries cannot be moderated.')).toBeVisible();
+  await adminPage.close();
+  await reader.close();
+});
+
+test('BON-02: travelers save a public itinerary; making it private leaves only a safe unavailable row', async ({ page, browser }) => {
+  await newTraveler(page, 'Saved Author');
+  const id = await seedTrip(page, 'Favourite Cairo loop', ['EG'], ['Cairo', 'Cairo'], 'PUBLIC');
+  // The owner sees Edit, not Save.
+  await page.goto(`/explore/itineraries/${id}`);
+  await expect(page.getByRole('link', { name: 'Edit your itinerary' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /favourites/ })).toHaveCount(0);
+
+  // Guest: Save sends them to sign in and back to the same itinerary.
+  const context = await browser.newContext();
+  const reader = await context.newPage();
+  await reader.goto(`/explore/itineraries/${id}`);
+  await reader.getByRole('button', { name: 'Save Favourite Cairo loop to favourites' }).click();
+  await expect(reader).toHaveURL(/\/login\?returnTo=%2Fexplore%2Fitineraries%2F/);
+  const account = await fixture<Account>('user', { name: 'Saving Traveler' });
+  await reader.getByLabel('Email').fill(account.email);
+  await reader.getByLabel('Password').fill(account.password);
+  await reader.getByRole('button', { name: /sign in/i }).click();
+  await expect(reader).toHaveURL(new RegExp(`/explore/itineraries/${id}$`));
+
+  const save = reader.getByRole('button', { name: /Favourite Cairo loop/ }).filter({ hasText: /Save/ });
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  await save.click();
+  await expect(reader.getByRole('main').getByText('Saved to your favourites.')).toBeVisible();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+
+  // The saved state is the server's: it survives a reload and shows on the other read route too.
+  await reader.goto(`/itineraries/${id}`);
+  await expect(reader.getByRole('button', { name: /Saved: Favourite Cairo loop/ })).toHaveAttribute('aria-pressed', 'true');
+  await reader.goto('/favorites?tab=itineraries');
+  await expect(reader.getByRole('main').getByRole('link', { name: 'Favourite Cairo loop' })).toBeVisible();
+
+  // The author makes it private: the favourite stays, but shows nothing of the trip (ITN-20, ACC-11).
+  await call(page, 'PATCH', `/itineraries/${id}`, { visibility: 'PRIVATE' });
+  await reader.reload();
+  await expect(reader.getByRole('main').getByText('This itinerary is no longer available')).toBeVisible();
+  await expect(reader.getByRole('main').getByText('Favourite Cairo loop')).toHaveCount(0);
+  await reader.goto(`/explore/itineraries/${id}`);
+  await expect(reader.getByRole('heading', { name: /not found/i })).toBeVisible();
+
+  // Public again: the same favourite is usable again, without saving twice.
+  await call(page, 'PATCH', `/itineraries/${id}`, { visibility: 'PUBLIC' });
+  await reader.goto(`/explore/itineraries/${id}`);
+  await expect(reader.getByRole('button', { name: /Saved: Favourite Cairo loop/ })).toHaveAttribute('aria-pressed', 'true');
+  await reader.getByRole('button', { name: /Saved: Favourite Cairo loop/ }).click();
+  await expect(reader.getByRole('main').getByText('Removed from your favourites.')).toBeVisible();
+  await expect(reader.getByRole('button', { name: 'Save Favourite Cairo loop to favourites' })).toHaveAttribute('aria-pressed', 'false');
   await context.close();
 });
 

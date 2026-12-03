@@ -135,7 +135,7 @@ test('GEN-10 hide: hiding a reported post closes all its open reports; only the 
   }
 });
 
-test('GEN-10 delete: deleting a reported comment removes it and closes its report; comments have no preview link', async ({ page, browser }) => {
+test('GEN-10 comments: a reported comment previews on its post; after delete the report has no link', async ({ page, browser }) => {
   const author = await traveler(browser, 'Author');
   const reporter = await traveler(browser, 'Reporter');
   const moderator = await admin(browser);
@@ -146,13 +146,23 @@ test('GEN-10 delete: deleting a reported comment removes it and closes its repor
     const commentId = comment.data.commentId;
     await report(author, 'COMMENT', commentId);
 
-    const rows = await reportRows(moderator.page, commentId, '?targetType=COMMENT');
+    let rows = await reportRows(moderator.page, commentId, '?targetType=COMMENT');
     await expect(rows).toHaveCount(1);
-    await expect(rows.first().getByRole('link', { name: 'Preview' })).toHaveCount(0);
+    // The backend adds the comment's post (#192), so Preview opens the post at its comments.
+    const preview = rows.first().getByRole('link', { name: 'Preview' });
+    await expect(preview).toHaveAttribute('href', `/blog/${postId}#comments`);
+    await preview.click();
+    await expect(moderator.page).toHaveURL(new RegExp(`/blog/${postId}#comments$`));
+    await expect(moderator.page.getByText('A comment that will be reported.')).toBeVisible();
+
+    rows = await reportRows(moderator.page, commentId, '?targetType=COMMENT');
     await rows.first().getByRole('button', { name: `Delete the reported comment from ${author.name}` }).click();
     await moderator.page.getByRole('dialog', { name: 'Delete this comment?' }).getByRole('button', { name: 'Delete comment' }).click();
     await expect(rows).toHaveCount(0);
-    await expect(await reportRows(moderator.page, commentId, '?status=CONTENT_DELETED&targetType=COMMENT')).toHaveCount(1);
+    const closed = await reportRows(moderator.page, commentId, '?status=CONTENT_DELETED&targetType=COMMENT');
+    await expect(closed).toHaveCount(1);
+    // The comment no longer exists, so there is nothing to open: no broken link.
+    await expect(closed.first().getByRole('link', { name: 'Preview' })).toHaveCount(0);
     expect((await auditFor(moderator.page, 'CONTENT_DELETED')).some(entry => entry.targetId === commentId)).toBe(true);
 
     const comments = await (await page.request.get(`/api/posts/${postId}/comments`)).json() as { items: { commentId: string }[] };
