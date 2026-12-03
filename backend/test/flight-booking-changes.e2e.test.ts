@@ -451,4 +451,13 @@ describe('FLT-27 replacement holds, Stripe differences and refund receipts', { c
     assert.equal(report.items.length,1);assert.equal(report.items[0].airlineId,airlineId.toString());assert.equal(report.items[0].grossRevenueMinor,20000);assert.equal(report.items[0].bookings,1);
   });
 
+  it('#208: change and refund-retry lookups use an index',async()=>{
+    await Promise.all(Object.values(f.connection.models).map(model=>model.init()));
+    const plan=async(name:string,filter:Record<string,unknown>)=>JSON.stringify((await col(name).find(filter).explain('queryPlanner')).queryPlanner.winningPlan);
+    const id=new Types.ObjectId();
+    assert.match(await plan('flightbookingchanges',{flightBookingId:id,status:'CONFIRMED',refundDue:true}),/flight_changes_booking_status/);
+    assert.match(await plan('flightbookingchanges',{flightBookingId:id,status:'CONFIRMED'}),/flight_changes_booking_status/);
+    assert.match(await plan('flightbookings',{refundDue:true}),/flight_bookings_refund_due/);
+  });
+
 });

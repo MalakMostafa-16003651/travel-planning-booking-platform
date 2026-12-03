@@ -1303,6 +1303,22 @@ browser test, added frontend/tests/admin-providers.spec.ts, and seeded the offic
 browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
 ================================================
 ================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-24, FLT-27, GEN-05
+
+Prompt:
+check some people mentioned me wanting me to peer stuff and issued things for me so go take a
+look at the pull requests, issues, etc
+
+How the output was used:
+Peer-checked Omar's refund indexes (#213), then added the two indexes my own module was
+missing (booking changes by booking and status; bookings owed a refund), with a test that
+checks the query plans. Details: docs/work-logs/16002979.md section 13.
+================================================
+
+================================================
 Date: 2026-11-29
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
