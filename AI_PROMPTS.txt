@@ -992,6 +992,32 @@ npm run typecheck/build pass clean against feature/BON-02-favourites. No test/de
 credentials committed; local Mongo, both dev servers and scratch scripts stopped and removed
 before committing.
 ================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-26 (bonus, moderator reply), HTL-24, GEN-02 (accessibility)
+
+Prompt summary:
+Continuing the earlier FavoriteButton task's stated order: mount Osama's ReviewList on
+/hotels/[id] in place of the ReviewsSection stand-in, and build the HTL-26 bonus reply UI.
+
+How the output was used:
+Replaced ReviewsSection with ReviewList (deleted the now-dead stand-in). Built
+frontend/src/features/review-replies/: a shared my-hotel-store.ts (one GET /api/hotels/me read
+per moderator account, mirroring the favorites-store pattern), review-reply-action.tsx (create,
+edit and delete a reply, styled like ReviewEditor's own textarea/character count/ConfirmDialog),
+and hotel-reviews.tsx. Hit a real bug: /hotels/[id] is a Server Component and can't pass
+renderReviewAction (a function) directly to the Client Component ReviewList ("Functions cannot
+be passed directly to Client Components") - fixed with hotel-reviews.tsx, a small client wrapper
+that owns the callback itself. Verified live against a disposable backend with two hotels, two
+moderators and a real COMPLETED booking + review: guest/traveler see the review and Report
+action with no reply control; the review's own author sees neither Report nor reply; the
+assigned moderator can create/edit (prefills, shows "edited")/delete a reply; a different
+hotel's moderator gets no reply control at all, checked against the real hotel assignment, not
+just the role. npm run typecheck/build pass clean. Posted the result on #179 (PR #198). No
+test/debug files or credentials committed; local Mongo and both dev servers stopped and removed
+before committing.
+================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
@@ -1193,6 +1219,22 @@ the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
 
+================================================
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: GEN-09, HTL-26
+
+Prompt summary:
+Help clear the remaining review and merge blockers, including reply controls on PR #198.
+
+How the output was used:
+Added a viewer-owned reply flag to the uncached hotel reviews response. The
+hotel view uses it with the assigned-hotel check for editing and deletion.
+Verified the public view keeps the moderator's identity private.
+================================================
+
+
 
 ================================================
 Date: 2026-11-24
@@ -1281,6 +1323,22 @@ shows the unfiltered list with the new provider first. Added a backend e2e case,
 browser test, added frontend/tests/admin-providers.spec.ts, and seeded the official cities in the
 browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
 ================================================
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-24, FLT-27, GEN-05
+
+Prompt:
+check some people mentioned me wanting me to peer stuff and issued things for me so go take a
+look at the pull requests, issues, etc
+
+How the output was used:
+Peer-checked Omar's refund indexes (#213), then added the two indexes my own module was
+missing (booking changes by booking and status; bookings owed a refund), with a test that
+checks the query plans. Details: docs/work-logs/16002979.md section 13.
+================================================
+
 ================================================
 Date: 2026-11-29
 Student: 16001313 (Person 7)
