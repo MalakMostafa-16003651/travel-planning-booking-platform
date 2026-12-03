@@ -14,6 +14,8 @@ export interface ReviewReply {
   text: string;
   repliedAt: string;
   editedAt?: string;
+  /** Present in the hotel reviews list only for the moderator who wrote the reply. */
+  isOwn?: boolean;
 }
 
 export interface Review {

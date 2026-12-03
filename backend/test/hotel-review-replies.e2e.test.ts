@@ -110,6 +110,21 @@ describe('HTL-26 (bonus) hotel replies to reviews', { concurrency: false }, () =
     assert.equal(JSON.stringify(page.body).includes(moderator.userId), false);
   });
 
+  it('HTL-26: only the reply author receives its ownership flag on the uncached review list', async () => {
+    await reply(reviewId, { text: 'Thank you for the review.' }, moderator).expect(201);
+
+    for (const viewer of [moderator, colleague, otherModerator, guest, undefined]) {
+      const request = fixture.http().get('/api/hotels/' + hotelId + '/reviews');
+      if (viewer) request.set('Cookie', viewer.cookie);
+      const result = await request.expect(200).expect('Cache-Control', 'no-store');
+      const reviewed = result.body.items.find((item: { reviewId: string }) => item.reviewId === reviewId);
+
+      assert.equal(reviewed.reply.text, 'Thank you for the review.');
+      assert.equal(reviewed.reply.isOwn, viewer === moderator ? true : undefined);
+      assert.equal(JSON.stringify(reviewed.reply).includes(moderator.userId), false);
+    }
+  });
+
   it('HTL-26: one reply per review; a second reply is 409 and concurrent replies store exactly one', async () => {
     await reply(reviewId, { text: 'First.' }, moderator).expect(201);
     assert.equal((await reply(reviewId, { text: 'Second.' }, colleague).expect(409)).body.message, 'This review already has a reply');
