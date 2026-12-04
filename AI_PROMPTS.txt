@@ -1352,3 +1352,23 @@ How the output was used:
 Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
 (picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
 locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-21, #208 (query indexes)
+
+Prompt summary:
+Add the optional index for the hotel refund retry sweep in a separate small PR, only in
+my hotel-bookings schema. Show the before and after with explain on a disposable local
+MongoDB, add a small test like the one in #213, and run my hotel-bookings and reviews
+backend tests and the build.
+
+How the output was used:
+Added one index { status, refundDue, updatedAt, _id } to the hotel booking schema. On
+30,000 seeded reservations the sweep went from reading 5,036 index keys and documents
+with an in-memory sort to reading exactly the 100 it returns, in index order. Added a
+test that the sweep's winning plan uses the new index with no collection scan or sort.
+Builds pass; 107 hotel-bookings and review tests pass (one Swagger read reset once and
+passed on rerun).
