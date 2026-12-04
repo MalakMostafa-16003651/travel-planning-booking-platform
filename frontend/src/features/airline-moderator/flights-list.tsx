@@ -84,6 +84,8 @@ export function FlightsList({ page, status }: { page: number; status: FlightStat
               </p>
               <div className="flex flex-wrap gap-3 text-sm font-semibold">
                 <Link href={`/moderator/airline/flights/${f.flightId}`}>Manage</Link>
+                <Link href={`/moderator/airline/passengers?flightId=${f.flightId}`}>Passengers</Link>
+                <Link href={`/moderator/airline/passengers?flightId=${f.flightId}`}>Passengers</Link>
               </div>
             </li>
           ))}
