@@ -11,6 +11,8 @@ export class ReviewReplyResponseDto {
   @ApiProperty({ example: 'Thank you for staying with us. We look forward to welcoming you again.' }) text!: string;
   @ApiProperty() repliedAt!: Date;
   @ApiPropertyOptional({ description: 'Set when the reply was edited.' }) editedAt?: Date;
+  @ApiPropertyOptional({ description: 'True in the uncached hotel review list only for the moderator who wrote this reply.' })
+  isOwn?: boolean;
 }
 
 export class ReviewDto {
