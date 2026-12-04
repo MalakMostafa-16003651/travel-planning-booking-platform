@@ -31,3 +31,5 @@ export type FlightBookingChangeDocument = HydratedDocument<FlightBookingChange>;
 export const FlightBookingChangeSchema = SchemaFactory.createForClass(FlightBookingChange);
 FlightBookingChangeSchema.index({ flightBookingId: 1 }, { unique: true, partialFilterExpression: { status: BookingStatus.PENDING }, name: 'one_pending_flight_change' });
 FlightBookingChangeSchema.index({ status: 1, holdExpiresAt: 1 });
+// #208: refunds and the change guard read a booking's changes by flightBookingId + status (CONFIRMED, refundDue).
+FlightBookingChangeSchema.index({ flightBookingId: 1, status: 1 }, { name: 'flight_changes_booking_status' });

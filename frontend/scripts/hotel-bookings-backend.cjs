@@ -101,6 +101,14 @@ async function main() {
       const { email, password } = await newUser(query);
       return { email, password };
     },
+    async 'hotel-moderator'({ hotelId }) {
+      const { userId, email, password } = await newUser({ name: 'Hotel Moderator', role: 'HOTEL_MODERATOR' });
+      const now = new Date();
+      await connection.collection('moderatorassignments').insertOne({
+        moderatorId: new Types.ObjectId(userId), hotelId: new Types.ObjectId(hotelId), createdAt: now, updatedAt: now,
+      });
+      return { email, password };
+    },
     /**
      * An active hotel with bookable rooms for the next year. `capacities` and `prices` (minor units) are
      * comma-separated, one value per room, cheapest first so the available-rooms order is predictable.
