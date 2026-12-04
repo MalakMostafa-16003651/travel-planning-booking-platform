@@ -458,8 +458,13 @@ test.describe('BLG-10 and BLG-13: images and an attached itinerary', () => {
 
     await page.goto(`/blog/${postId}/edit`);
     await main(page).getByRole('button', { name: 'Remove post images' }).click();
-    await page.getByRole('dialog', { name: 'Remove this image?' }).getByRole('button', { name: 'Remove' }).click();
-    await expect(main(page).getByText('0 / 5')).toBeVisible();
+    const [removed] = await Promise.all([
+      page.waitForResponse(response => response.request().method() === 'DELETE'
+        && new URL(response.url()).pathname.startsWith(`/api/posts/${postId}/images/`)),
+      page.getByRole('dialog', { name: 'Remove this image?' }).getByRole('button', { name: 'Remove' }).click(),
+    ]);
+    expect(removed.ok()).toBe(true);
+    await expect(main(page).getByRole('region', { name: 'Images' }).getByText('0 / 5', { exact: true })).toBeVisible();
     await page.goto(`/blog/${postId}`);
     await expect(main(page).getByRole('list', { name: 'Photos' })).toHaveCount(0);
   });

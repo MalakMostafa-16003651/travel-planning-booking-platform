@@ -1389,3 +1389,18 @@ Tool: Claude (Anthropic)
 Prompt summary: Build the airline moderator's create-flight form with cabins and the manage page to edit times, edit cabins and cancel a flight (FLT-03, FLT-04, FLT-05, FLT-06).
 Use: Applied the generated form, manage page and flights list links, ran typecheck and build, and opened PR #212. Applied the team leader's review fixes and the peer reviewer's fix for saving new times.
 ================================================
+
+================================================
+Date: 2026-12-04
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirement: PAY-01, BLG-10, M2 final integration and setup
+
+Prompt summary: Check the latest GitHub and complete the remaining M2 work the team lead can handle.
+
+How the output was used:
+Prepared the release checklist and corrected setup instructions. Used the
+checkout trace to add an elapsed-time deadline and test recovery after a
+stalled request. Tightened the blog image-removal test to wait for the
+successful DELETE. Kept shared-service evidence separate from local fixtures.
+================================================
