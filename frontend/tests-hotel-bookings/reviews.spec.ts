@@ -291,6 +291,47 @@ test('the completed-stay editor and list drop the previous traveler\'s hidden re
   await expect(editor.getByRole('button', { name: 'Edit review' })).toBeVisible();
 });
 
+test('reporting a hotel review: a guest signs in and returns, the report is sent once, and a repeat report is explained (GEN-09)', async ({ page }) => {
+  const hotel = await fixture<Hotel>('hotel', { capacities: '2' });
+  await newTraveler(page);
+  const stay = await completedStay(page, hotel);
+  expect((await api(page, 'POST', `/hotel-bookings/${stay.id}/review`, { rating: 2, comment: 'Review to be reported' })).status).toBe(201);
+
+  // A guest on the public hotel page: Report sends them to sign in and back to the same page.
+  await page.context().clearCookies();
+  const hotelPage = `/hotels/${hotel.hotelId}`;
+  await page.goto(hotelPage);
+  const reviews = main(page).getByRole('region', { name: 'Guest reviews' });
+  const row = reviews.getByRole('article').filter({ hasText: 'Review to be reported' });
+  await row.getByRole('button', { name: 'Report this review' }).click();
+  await expect(page).toHaveURL(/\/login\?/);
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe(hotelPage);
+  const reporter = await fixture<Account>('user', { name: 'Reporting Traveler' });
+  await page.getByLabel('Email').fill(reporter.email);
+  await page.getByLabel('Password').fill(reporter.password);
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await expect(page).toHaveURL(new RegExp(`${hotelPage}$`));
+
+  // A successful report: a double click on Send still sends one report.
+  const reports: string[] = [];
+  page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/reports') reports.push(request.url()); });
+  await row.getByRole('button', { name: 'Report this review' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Report this review' });
+  await dialog.getByLabel('Reason').fill('This review is not about the hotel.');
+  await dialog.getByRole('button', { name: 'Send report' }).dblclick();
+  await expect(row.getByText('Reported. Thank you.')).toBeVisible();
+  expect(reports).toHaveLength(1);
+
+  // A repeat report of the same review after a reload: the backend's one-report rule is explained, not an error.
+  await page.reload();
+  await row.getByRole('button', { name: 'Report this review' }).click();
+  await dialog.getByLabel('Reason').fill('Reporting the same review again.');
+  await dialog.getByRole('button', { name: 'Send report' }).click();
+  await expect(row.getByText('You already reported this review.')).toBeVisible();
+  await expect(main(page).getByRole('alert')).toHaveCount(0);
+  expect(reports).toHaveLength(2);
+});
+
 test('reviews come in the backend\'s pages of ten, newest first (HTL-24, GEN-05)', async ({ page }) => {
   await newTraveler(page);
   const { hotel, id } = await completedStay(page);
