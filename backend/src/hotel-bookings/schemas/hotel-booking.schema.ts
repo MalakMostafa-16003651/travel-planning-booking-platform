@@ -139,5 +139,7 @@ HotelBookingSchema.index({ userId: 1, status: 1, checkIn: 1 });
 HotelBookingSchema.index({ hotelId: 1, status: 1, checkIn: 1 });
 HotelBookingSchema.index({ status: 1, holdExpiresAt: 1 });
 HotelBookingSchema.index({ status: 1, checkIn: 1 });
+// #208: the refund retry sweep (CANCELLED + refundDue, oldest update first) reads only due rows, already in order.
+HotelBookingSchema.index({ status: 1, refundDue: 1, updatedAt: 1, _id: 1 }, { name: 'hotel_bookings_refund_due_sweep' });
 HotelBookingSchema.index({ 'rooms.roomId': 1, status: 1 });
 HotelBookingSchema.index({ bookingReference: 1 }, { unique: true, sparse: true, name: 'hotel_bookings_reference_unique' });
