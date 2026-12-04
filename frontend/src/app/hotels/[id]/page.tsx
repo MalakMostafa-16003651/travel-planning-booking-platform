@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { FavoriteButton } from "@/features/favorites";
 import { PhotoGallery } from "@/features/hotels/hotel-detail/PhotoGallery";
-import { ReviewsSection } from "@/features/hotels/hotel-detail/ReviewsSection";
 import { RoomSelector } from "@/features/hotels/hotel-detail/RoomSelector";
 import { StayCheckForm } from "@/features/hotels/hotel-detail/StayCheckForm";
 import { getHotelDetail } from "@/features/hotels/hotel-detail/server-fetch";
+import { HotelReviews } from "@/features/review-replies";
 
 // Rendering: dynamic. Profile is mostly public, but availableRooms/reviews are
 // request-specific (stay dates, and a signed-in moderator/admin sees more).
@@ -37,11 +38,14 @@ export default async function HotelDetailPage({
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="m-0">{hotel.name}</h1>
-          {hotel.starClass && (
-            <span className="flex items-center gap-0.5 text-sand" aria-label={`${hotel.starClass} star hotel`}>
-              {Array.from({ length: hotel.starClass }, (_, index) => <Star key={index} size={18} fill="currentColor" aria-hidden="true" />)}
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {hotel.starClass && (
+              <span className="flex items-center gap-0.5 text-sand" aria-label={`${hotel.starClass} star hotel`}>
+                {Array.from({ length: hotel.starClass }, (_, index) => <Star key={index} size={18} fill="currentColor" aria-hidden="true" />)}
+              </span>
+            )}
+            <FavoriteButton target={{ type: "hotel", id: hotel.hotelId }} name={hotel.name} />
+          </div>
         </div>
         <p className="muted">{hotel.address}, {hotel.city}, {hotel.countryCode}</p>
       </div>
@@ -83,7 +87,7 @@ export default async function HotelDetailPage({
         )}
       </section>
 
-      {hotel.reviews && <ReviewsSection hotelId={hotel.hotelId} initialPage={hotel.reviews} />}
+      <HotelReviews hotelId={hotel.hotelId} />
     </div>
   );
 }

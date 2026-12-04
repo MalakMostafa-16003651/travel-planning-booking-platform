@@ -700,6 +700,26 @@ this PC with unchanged backend code; recorded in my work log.
 Date: 2026-11-28
 Student: 16005523 (Osama, Person 6)
 Tool: Claude Code (Anthropic)
+Related requirements: BON-02, GEN-05
+
+Prompt summary:
+While waiting for the team leader's decision on my review endpoint, build the favourites
+bonus from the latest develop: a reusable favourite button for hotels and public
+itineraries, and a favourites page with two tabs, using the existing favourites API
+exactly. Do not mount it in teammates' files; post the mounting steps on the pull request.
+
+How the output was used:
+Added FavoriteButton with a pressed state, sign-in return and one request at a time, backed
+by one shared read of the traveler's saved list because the API has no "is this saved?"
+read. Added /favorites with Hotels and Public itineraries tabs, Remove after confirmation
+and a safe "no longer available" row that never shows hidden content. Six Chrome checks
+pass against a disposable local backend; typecheck and both builds pass. Kiki mounted the
+button on her itinerary pages and confirmed her checks pass.
+================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
 Related requirements: HTL-17, HTL-20, HTL-21, GEN-11
 
 Prompt summary:
@@ -947,6 +967,57 @@ locally with Chrome against the fixture. The first runs failed on two wrong labe
 itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
 5 passed.
 ================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: BON-02 (favourites), GEN-02 (accessibility)
+
+Prompt summary:
+PR #181 (Osama, BON-02 favourites) listed this student as the pending peer integration
+reviewer with exact mounting instructions. Asked to start with the FavoriteButton mount.
+
+How the output was used:
+Mounted Osama's FavoriteButton on HotelCard (search results) and /hotels/[id] (detail page),
+next to the star rating on each, branched from his still-open feature/BON-02-favourites
+branch (not yet merged to develop). Verified live against a real disposable backend: guest
+save redirects to sign-in and returns to the exact page+query; authenticated save persists
+across reload and is shared between the search card and detail page (one favorites fetch);
+a target saved or removed in another tab self-corrects on click (409/404 handling) with the
+matching note; a hotel deactivated after being saved shows "This hotel is no longer
+available" on /favorites with no name leaked; a signed-in HOTEL_MODERATOR sees no usable
+button once the session finishes resolving (an early-paint sighting during loading was ruled
+out as a real gap in favorite-button.tsx's own role guard, confirmed by re-checking after the
+session fetch settled). Confirmed the button is never nested inside the card's <Link>.
+npm run typecheck/build pass clean against feature/BON-02-favourites. No test/debug files or
+credentials committed; local Mongo, both dev servers and scratch scripts stopped and removed
+before committing.
+================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-26 (bonus, moderator reply), HTL-24, GEN-02 (accessibility)
+
+Prompt summary:
+Continuing the earlier FavoriteButton task's stated order: mount Osama's ReviewList on
+/hotels/[id] in place of the ReviewsSection stand-in, and build the HTL-26 bonus reply UI.
+
+How the output was used:
+Replaced ReviewsSection with ReviewList (deleted the now-dead stand-in). Built
+frontend/src/features/review-replies/: a shared my-hotel-store.ts (one GET /api/hotels/me read
+per moderator account, mirroring the favorites-store pattern), review-reply-action.tsx (create,
+edit and delete a reply, styled like ReviewEditor's own textarea/character count/ConfirmDialog),
+and hotel-reviews.tsx. Hit a real bug: /hotels/[id] is a Server Component and can't pass
+renderReviewAction (a function) directly to the Client Component ReviewList ("Functions cannot
+be passed directly to Client Components") - fixed with hotel-reviews.tsx, a small client wrapper
+that owns the callback itself. Verified live against a disposable backend with two hotels, two
+moderators and a real COMPLETED booking + review: guest/traveler see the review and Report
+action with no reply control; the review's own author sees neither Report nor reply; the
+assigned moderator can create/edit (prefills, shows "edited")/delete a reply; a different
+hotel's moderator gets no reply control at all, checked against the real hotel assignment, not
+just the role. npm run typecheck/build pass clean. Posted the result on #179 (PR #198). No
+test/debug files or credentials committed; local Mongo and both dev servers stopped and removed
+before committing.
+================================================
 Date: 2026-11-25
 Student: 16002483 (Arwa, Person 2)
 Tool: Claude Code (Anthropic)
@@ -1087,6 +1158,27 @@ the hotel moderator reply methods and the Stripe environment file paths after
 checking the controller, service, backend configuration, and frontend setup.
 ================================================
 Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: GEN-03 (confirm before a destructive action)
+
+Prompt summary:
+Reviewed ten teammate handoff PDFs for anything waiting on me. Found that Hicham and Kiki
+had both asked (in their handoffs) whether removing an image in my shared MediaUploader
+could confirm first - it still fired immediately. Asked to fix it.
+
+How the output was used:
+Added an optional renderTrigger prop to the shared ConfirmDialog (used in 14 other places
+already) instead of forking it, since it only needed to accept a compact icon trigger in
+place of its default full-width labeled button; fully additive, no other caller affected.
+Rewired MediaUploader's remove button through it, keeping the same circular icon/spinner.
+Verified live: a disposable backend+hotel+moderator, uploaded a test photo, confirmed
+clicking remove opens the dialog without removing anything, "Keep image" leaves it in
+place, and "Remove" actually deletes it. npm run typecheck/build pass clean on develop.
+No test/debug files committed; local Mongo and backend stopped and removed before
+committing.
+================================================
+Date: 2026-12-01
 Student: 16003651 (Malak, Person 1)
 Tool: Codex (OpenAI)
 Related requirements: ACC-11, BLG-01, BLG-04, BLG-13
@@ -1126,6 +1218,22 @@ Kept the reservation hidden until the browser confirms the owner. Verified
 the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
+
+================================================
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: GEN-09, HTL-26
+
+Prompt summary:
+Help clear the remaining review and merge blockers, including reply controls on PR #198.
+
+How the output was used:
+Added a viewer-owned reply flag to the uncached hotel reviews response. The
+hotel view uses it with the assigned-hotel check for editing and deletion.
+Verified the public view keeps the moderator's identity private.
+================================================
+
 
 
 ================================================
@@ -1168,6 +1276,22 @@ Prompt summary: Turn the review comments on PR #151 into code: a friendly airlin
 Use: Applied the generated changes to the airline profile form, the flights list and its page, ran typecheck and build, tested the changes in Chrome as an airline moderator and opened PR #200 for review.
 ================================================
 
+
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: ACC-06
+
+Prompt:
+why 39/40 whats the problem ... well how about you fix it regardless
+
+How the output was used:
+Found with temporary logging why the idle sign-out test flaked: a second "signed out"
+response cleared the "session ended" notice set by the first. A one-line guard in the
+session provider fixes it; the test went from 11 failures in 13 runs to 8 of 8 passing,
+and the base suite is 40/40. Details: docs/work-logs/16002979.md section 12.
+================================================
 
 ================================================
 Date: 2026-12-02
@@ -1215,6 +1339,35 @@ shows the unfiltered list with the new provider first. Added a backend e2e case,
 browser test, added frontend/tests/admin-providers.spec.ts, and seeded the official cities in the
 browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
 ================================================
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-24, FLT-27, GEN-05
+
+Prompt:
+check some people mentioned me wanting me to peer stuff and issued things for me so go take a
+look at the pull requests, issues, etc
+
+How the output was used:
+Peer-checked Omar's refund indexes (#213), then added the two indexes my own module was
+missing (booking changes by booking and status; bookings owed a refund), with a test that
+checks the query plans. Details: docs/work-logs/16002979.md section 13.
+================================================
+
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: BLG-13 (peer check of ItineraryPicker/ItineraryPreview use), BON-02
+
+Prompt:
+check if it merges / what is still left / do 1
+
+How the output was used:
+Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
+(picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
+locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
 
 ================================================
 Date: 2026-12-02

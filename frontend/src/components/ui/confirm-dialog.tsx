@@ -15,6 +15,8 @@ export interface ConfirmDialogProps {
   disabled?: boolean;
   onConfirm: () => Promise<void> | void;
   children?: ReactNode;
+  /** A custom trigger (e.g. a compact icon button) instead of the default labeled Button. Must call the given onClick. */
+  renderTrigger?: (props: { onClick: (event: MouseEvent<HTMLButtonElement>) => void; disabled: boolean }) => ReactNode;
 }
 
 export function ConfirmDialog({
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   disabled = false,
   onConfirm,
   children,
+  renderTrigger,
 }: ConfirmDialogProps) {
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -65,9 +68,11 @@ export function ConfirmDialog({
 
   return (
     <>
-      <Button variant={variant} disabled={disabled} onClick={openDialog} aria-haspopup="dialog">
-        {triggerLabel}
-      </Button>
+      {renderTrigger ? renderTrigger({ onClick: openDialog, disabled }) : (
+        <Button variant={variant} disabled={disabled} onClick={openDialog} aria-haspopup="dialog">
+          {triggerLabel}
+        </Button>
+      )}
       <dialog
         ref={dialogRef}
         aria-labelledby={`${id}-title`}
