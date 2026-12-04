@@ -1,0 +1,94 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { FormField } from '@/components/ui/form-field';
+import { Input } from '@/components/ui/input';
+import { LoadingState } from '@/components/ui/loading-state';
+import { apiClient } from '@/lib/api/client';
+import { formatPrice } from '@/lib/flights/format';
+import type { Airline } from './types';
+
+interface Tier { days: string; percent: string }
+
+/** FLT-08 (extra-baggage policy) and FLT-09 (cancellation refund tiers). */
+export function PoliciesForm() {
+  const [airline, setAirline] = useState<Airline | null>(null);
+  const [price, setPrice] = useState('');
+  const [maxBags, setMaxBags] = useState('');
+  const [tiers, setTiers] = useState<Tier[]>([]);
+  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    apiClient<Airline>('/airlines/me').then(a => {
+      setAirline(a);
+      setPrice(String(a.baggagePolicy.pricePerExtraBag / 100));
+      setMaxBags(String(a.baggagePolicy.maxExtraBagsPerPassenger));
+      setTiers([...a.cancellationTiers].sort((x, y) => y.daysBeforeDeparture - x.daysBeforeDeparture).map(t => ({ days: String(t.daysBeforeDeparture), percent: String(t.refundPercentage) })));
+    }).catch(e => setError(e instanceof Error ? e.message : 'Could not load policies.'));
+  }, []);
+
+  function validate() {
+    const e: Record<string, string> = {};
+    if (!(Number(price) > 0)) e.price = 'Price per extra bag must be above 0.';
+    if (!(Number.isInteger(Number(maxBags)) && Number(maxBags) >= 0)) e.maxBags = 'Whole number, 0 or more.';
+    const seen = new Set<string>();
+    tiers.forEach((t, i) => {
+      if (!(Number.isInteger(Number(t.days)) && Number(t.days) >= 0 && t.days !== '')) e[`d${i}`] = 'Whole days, 0 or more.';
+      else if (seen.has(t.days)) e[`d${i}`] = 'Each day threshold must be unique.';
+      seen.add(t.days);
+      if (!(t.percent !== '' && Number(t.percent) >= 0 && Number(t.percent) <= 100)) e[`p${i}`] = '0 to 100.';
+    });
+    return e;
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setNotice(''); setError('');
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length || !airline) return;
+    setBusy(true);
+    try {
+      const updated = await apiClient<Airline>('/airlines/me/policies', { method: 'PATCH', body: JSON.stringify({
+        baggagePolicy: { pricePerExtraBag: Math.round(Number(price) * 100), maxExtraBagsPerPassenger: Number(maxBags) },
+        cancellationTiers: tiers.map(t => ({ daysBeforeDeparture: Number(t.days), refundPercentage: Number(t.percent) })),
+      }) });
+      setAirline(updated); setNotice('Policies saved.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.'); } finally { setBusy(false); }
+  }
+
+  if (!airline && !error) return <LoadingState label="Loading policies…" />;
+  if (!airline) return <ErrorAlert message={error} />;
+  return (
+    <form onSubmit={save} noValidate className="stack md:max-w-2xl">
+      <h1 className="m-0">Airline policies</h1>
+      {error && <ErrorAlert message={error} />}
+      {notice && <p role="status" className="m-0 text-sm">{notice}</p>}
+      <Card className="grid gap-4 sm:grid-cols-2">
+        <h2 className="m-0 text-base sm:col-span-2">Extra baggage</h2>
+        <FormField id="pol-price" label="Price per extra bag (USD)" error={errors.price} hint={`Currently ${formatPrice(airline.baggagePolicy.pricePerExtraBag)}`}><Input type="number" min={0} step="0.01" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
+        <FormField id="pol-max" label="Max extra bags per passenger" error={errors.maxBags}><Input type="number" min={0} value={maxBags} onChange={e => setMaxBags(e.target.value)} /></FormField>
+      </Card>
+      <Card className="grid gap-4">
+        <h2 className="m-0 text-base">Cancellation refunds</h2>
+        <p className="m-0 text-sm text-muted">A cancellation uses the tier with the highest day threshold that does not exceed the days left before departure. Otherwise the refund is 0%.</p>
+        {tiers.length === 0 && <p className="m-0 text-sm text-muted">No tiers: cancellations are not refunded.</p>}
+        {tiers.map((t, i) => (
+          <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <FormField id={`tier-d-${i}`} label="Days before departure (at least)" error={errors[`d${i}`]}><Input type="number" min={0} value={t.days} onChange={e => setTiers(ts => ts.map((x, j) => j === i ? { ...x, days: e.target.value } : x))} /></FormField>
+            <FormField id={`tier-p-${i}`} label="Refund %" error={errors[`p${i}`]}><Input type="number" min={0} max={100} value={t.percent} onChange={e => setTiers(ts => ts.map((x, j) => j === i ? { ...x, percent: e.target.value } : x))} /></FormField>
+            <Button variant="secondary" aria-label={`Remove tier ${i + 1}`} onClick={() => setTiers(ts => ts.filter((_, j) => j !== i))}>Remove</Button>
+          </div>
+        ))}
+        <div><Button variant="secondary" onClick={() => setTiers(ts => [...ts, { days: '', percent: '' }])}>Add tier</Button></div>
+      </Card>
+      <div><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save policies'}</Button></div>
+    </form>
+  );
+}
