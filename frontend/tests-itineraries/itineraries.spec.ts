@@ -290,6 +290,7 @@ test('activities with photos, budget entries and transport feed backend-converte
 
   // Remove the photo as the owner.
   await day1.getByRole('button', { name: 'Remove photos for pyramids at sunrise' }).click();
+  await page.getByRole('dialog', { name: 'Remove this image?' }).getByRole('button', { name: 'Remove' }).click();
   await expect(day1.getByText('0 / 5')).toBeVisible();
 });
 

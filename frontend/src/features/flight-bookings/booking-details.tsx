@@ -10,6 +10,7 @@ import { HoldPanel } from './hold-panel';
 import { LinkButton } from './link-button';
 import { PaymentRefundStatus } from '@/features/payments';
 import { RefundSummary } from './refund-status';
+import { SeatsCard } from './seats-card';
 import { searchHref } from './selection';
 import { CopyReference, TicketActions } from './ticket-actions';
 import type { AirlineBrand, Airport, FlightBooking } from './types';
@@ -38,6 +39,8 @@ export function BookingDetails({ booking, airports, airlines = {}, serverNow }: 
   const [outbound] = booking.segments;
   const beforeDeparture = new Date(outbound.departureAt) > new Date(serverNow);
   const manageable = status === 'CONFIRMED' && beforeDeparture;
+  // FLT-28: the backend allows seats on a live hold or a Confirmed booking while a flight is still ahead.
+  const seatable = (status === 'PENDING' || status === 'CONFIRMED') && booking.segments.some(segment => new Date(segment.departureAt) > new Date(serverNow));
   const ticketable = (status === 'CONFIRMED' || status === 'COMPLETED') && !!booking.bookingReference;
   const id = booking.flightBookingId;
   const searchAgain = searchHref(booking.segments, booking.passengers);
@@ -71,6 +74,7 @@ export function BookingDetails({ booking, airports, airlines = {}, serverNow }: 
             </FlightTicket>
           ))}
           <Travelers booking={booking} />
+          {seatable && <SeatsCard booking={booking} />}
           {manageable && (
             <>
               <Card className="grid gap-4">
