@@ -105,7 +105,7 @@ export class ReviewsService {
     const names = await this.users.getDisplayNames(reviews.map((review) => review.userId.toString()));
     const rating = stats.get(hotel._id.toString());
     return {
-      items: reviews.map((review) => this.shape(review, names)),
+      items: reviews.map((review) => this.shape(review, names, viewer)),
       page,
       pageSize: REVIEWS_PAGE_SIZE,
       total,
@@ -217,8 +217,10 @@ export class ReviewsService {
   }
 
   /** ACC-12: the author id is returned only while the name is; a deactivated author is "Deleted user". */
-  private shape(review: ReviewDocument, names: Map<string, string>): ReviewDto {
+  private shape(review: ReviewDocument, names: Map<string, string>, viewer?: Viewer): ReviewDto {
     const name = names.get(review.userId.toString());
+    const reply = review.reply;
+    const ownsReply = viewer?.role === UserRole.HOTEL_MODERATOR && reply?.moderatorId.toString() === viewer.userId;
     return {
       reviewId: review._id.toString(),
       hotelId: review.hotelId.toString(),
@@ -227,7 +229,12 @@ export class ReviewsService {
       isHidden: review.isHidden,
       author: name === undefined ? { userId: null, name: DELETED_USER_NAME } : { userId: review.userId.toString(), name },
       // HTL-26: the hotel's reply, without the moderator's identity.
-      reply: review.reply ? { text: review.reply.text, repliedAt: review.reply.repliedAt, editedAt: review.reply.editedAt } : null,
+      reply: reply ? {
+        text: reply.text,
+        repliedAt: reply.repliedAt,
+        editedAt: reply.editedAt,
+        ...(ownsReply ? { isOwn: true } : {}),
+      } : null,
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
     };

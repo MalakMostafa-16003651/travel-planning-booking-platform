@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api/client";
 
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png"];
@@ -64,12 +65,11 @@ export function MediaUploader({ label, value, maxCount, onUpload, onRemove, help
 
   async function handleRemove(item: MediaItem) {
     if (!onRemove) return;
-    setError(null);
     setRemovingId(item.id);
     try {
       await onRemove(item);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Couldn’t remove that image. Please try again.");
+      throw new Error(cause instanceof ApiError ? cause.message : "Couldn’t remove that image. Please try again.");
     } finally {
       setRemovingId(null);
     }
@@ -88,15 +88,28 @@ export function MediaUploader({ label, value, maxCount, onUpload, onRemove, help
             {/* eslint-disable-next-line @next/next/no-img-element -- images are served from our own API, not an optimizable remote host */}
             <img src={item.url} alt={label} className="size-full object-cover" />
             {onRemove && (
-              <button
-                type="button"
-                onClick={() => handleRemove(item)}
-                disabled={disabled || removingId === item.id}
-                aria-label={`Remove ${label.toLowerCase()}`}
-                className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-full border border-border bg-card text-ink shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {removingId === item.id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
-              </button>
+              <ConfirmDialog
+                disabled={disabled}
+                triggerLabel={`Remove ${label.toLowerCase()}`}
+                title="Remove this image?"
+                description="This removes it immediately. This cannot be undone."
+                confirmLabel="Remove"
+                pendingLabel="Removing…"
+                cancelLabel="Keep image"
+                onConfirm={() => handleRemove(item)}
+                renderTrigger={({ onClick, disabled: triggerDisabled }) => (
+                  <button
+                    type="button"
+                    onClick={onClick}
+                    disabled={triggerDisabled || removingId === item.id}
+                    aria-label={`Remove ${label.toLowerCase()}`}
+                    aria-haspopup="dialog"
+                    className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-full border border-border bg-card text-ink shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {removingId === item.id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
+                  </button>
+                )}
+              />
             )}
           </div>
         ))}

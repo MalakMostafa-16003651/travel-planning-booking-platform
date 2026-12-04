@@ -290,6 +290,7 @@ test('activities with photos, budget entries and transport feed backend-converte
 
   // Remove the photo as the owner.
   await day1.getByRole('button', { name: 'Remove photos for pyramids at sunrise' }).click();
+  await page.getByRole('dialog', { name: 'Remove this image?' }).getByRole('button', { name: 'Remove' }).click();
   await expect(day1.getByText('0 / 5')).toBeVisible();
 });
 
@@ -830,6 +831,56 @@ test('GEN-09/GEN-10: an admin opens a reported itinerary from /admin/reports, hi
   await expect(adminPage.getByRole('main').getByText('No public itinerary with this ID. Check the type and the ID. Private itineraries cannot be moderated.')).toBeVisible();
   await adminPage.close();
   await reader.close();
+});
+
+test('BON-02: travelers save a public itinerary; making it private leaves only a safe unavailable row', async ({ page, browser }) => {
+  await newTraveler(page, 'Saved Author');
+  const id = await seedTrip(page, 'Favourite Cairo loop', ['EG'], ['Cairo', 'Cairo'], 'PUBLIC');
+  // The owner sees Edit, not Save.
+  await page.goto(`/explore/itineraries/${id}`);
+  await expect(page.getByRole('link', { name: 'Edit your itinerary' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /favourites/ })).toHaveCount(0);
+
+  // Guest: Save sends them to sign in and back to the same itinerary.
+  const context = await browser.newContext();
+  const reader = await context.newPage();
+  await reader.goto(`/explore/itineraries/${id}`);
+  await reader.getByRole('button', { name: 'Save Favourite Cairo loop to favourites' }).click();
+  await expect(reader).toHaveURL(/\/login\?returnTo=%2Fexplore%2Fitineraries%2F/);
+  const account = await fixture<Account>('user', { name: 'Saving Traveler' });
+  await reader.getByLabel('Email').fill(account.email);
+  await reader.getByLabel('Password').fill(account.password);
+  await reader.getByRole('button', { name: /sign in/i }).click();
+  await expect(reader).toHaveURL(new RegExp(`/explore/itineraries/${id}$`));
+
+  const save = reader.getByRole('button', { name: /Favourite Cairo loop/ }).filter({ hasText: /Save/ });
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  await save.click();
+  await expect(reader.getByRole('main').getByText('Saved to your favourites.')).toBeVisible();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+
+  // The saved state is the server's: it survives a reload and shows on the other read route too.
+  await reader.goto(`/itineraries/${id}`);
+  await expect(reader.getByRole('button', { name: /Saved: Favourite Cairo loop/ })).toHaveAttribute('aria-pressed', 'true');
+  await reader.goto('/favorites?tab=itineraries');
+  await expect(reader.getByRole('main').getByRole('link', { name: 'Favourite Cairo loop' })).toBeVisible();
+
+  // The author makes it private: the favourite stays, but shows nothing of the trip (ITN-20, ACC-11).
+  await call(page, 'PATCH', `/itineraries/${id}`, { visibility: 'PRIVATE' });
+  await reader.reload();
+  await expect(reader.getByRole('main').getByText('This itinerary is no longer available')).toBeVisible();
+  await expect(reader.getByRole('main').getByText('Favourite Cairo loop')).toHaveCount(0);
+  await reader.goto(`/explore/itineraries/${id}`);
+  await expect(reader.getByRole('heading', { name: /not found/i })).toBeVisible();
+
+  // Public again: the same favourite is usable again, without saving twice.
+  await call(page, 'PATCH', `/itineraries/${id}`, { visibility: 'PUBLIC' });
+  await reader.goto(`/explore/itineraries/${id}`);
+  await expect(reader.getByRole('button', { name: /Saved: Favourite Cairo loop/ })).toHaveAttribute('aria-pressed', 'true');
+  await reader.getByRole('button', { name: /Saved: Favourite Cairo loop/ }).click();
+  await expect(reader.getByRole('main').getByText('Removed from your favourites.')).toBeVisible();
+  await expect(reader.getByRole('button', { name: 'Save Favourite Cairo loop to favourites' })).toHaveAttribute('aria-pressed', 'false');
+  await context.close();
 });
 
 test('GEN-05: the shared Pagination pages the own-itinerary list by URL', async ({ page }) => {
