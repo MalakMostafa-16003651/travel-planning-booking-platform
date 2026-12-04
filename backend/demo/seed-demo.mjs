@@ -4,7 +4,8 @@
 // Safety: this script never talks to a backend you started yourself. It starts its OWN private
 // backend (the compiled app, on a random local port) connected ONLY to DEMO_MONGODB_URI, with every
 // .env file ignored. It refuses to run unless that database's name contains "demo" and differs from
-// the MONGODB_URI in the root .env (the team database). Records are then created through that
+// the MONGODB_URI in the root .env (the team database, read with the app's own dotenv parser), and it
+// confirms the database with a plain connection before the app starts. Records are then created through that
 // backend's public API, so they pass the same validation, transactions and audit logging as the app.
 //
 //   cd backend && npm run build
@@ -18,6 +19,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { demoDatabaseName, demoTargetRefusal } from './demo-target.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const backendDir = resolve(here, '..');
@@ -25,42 +27,39 @@ const accountsFile = join(here, 'demo-accounts.local.json');
 
 // ---------- 1. refuse anything that is not clearly a separate demo database ----------
 
-/** "mongodb+srv://u:p@host/db?x" → { host: "host", db: "db" }, without keeping the credentials. */
-function parseMongo(uri) {
-  const match = /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)\/([^?]*)/.exec(uri ?? '');
-  return match ? { host: match[1].toLowerCase(), db: decodeURIComponent(match[2]) } : null;
-}
-
-function teamDatabase() {
-  const envFile = resolve(backendDir, '../.env');
-  if (!existsSync(envFile)) return null;
-  const line = readFileSync(envFile, 'utf8').split(/\r?\n/).find(text => text.startsWith('MONGODB_URI='));
-  return line ? parseMongo(line.slice('MONGODB_URI='.length).trim().replace(/^["']|["']$/g, '')) : null;
-}
-
 const demoUri = process.env.DEMO_MONGODB_URI?.trim();
-const demo = parseMongo(demoUri);
-if (!demo || !demo.db) {
-  console.error('Set DEMO_MONGODB_URI to a MongoDB connection string that ends with a database name, for example /travel-booking-demo.');
+const rootEnv = resolve(backendDir, '../.env');
+const refusal = demoTargetRefusal(demoUri, existsSync(rootEnv) ? readFileSync(rootEnv, 'utf8') : null);
+if (refusal) {
+  console.error(refusal);
   process.exit(1);
 }
-if (!/demo/i.test(demo.db)) {
-  console.error(`Refusing: the database name "${demo.db}" does not contain "demo". Use a separate database such as travel-booking-demo.`);
-  process.exit(1);
-}
-const team = teamDatabase();
-if (team && team.db === demo.db && team.host === demo.host) {
-  console.error('Refusing: DEMO_MONGODB_URI points at the same database as MONGODB_URI in the root .env (the team database).');
-  process.exit(1);
-}
+const demoDb = demoDatabaseName(demoUri);
 if (!existsSync(join(backendDir, 'dist/app.module.js'))) {
   console.error('Build the backend first: npm run build');
   process.exit(1);
 }
 
-// ---------- 2. a private backend on the demo database only ----------
-
 const backendRequire = createRequire(join(backendDir, 'package.json'));
+
+/**
+ * Before the app (its models, indexes and maintenance jobs) starts: connect with the plain driver, confirm
+ * the server answers for exactly the demo database, and disconnect. Nothing is written here.
+ */
+async function confirmDemoDatabase() {
+  const { MongoClient } = backendRequire('mongoose').mongo;
+  const client = new MongoClient(demoUri, { serverSelectionTimeoutMS: 10_000 });
+  try {
+    await client.connect();
+    const db = client.db();
+    await db.command({ ping: 1 });
+    if (db.databaseName !== demoDb) throw new Error('The connection string does not open the demo database.');
+  } finally {
+    await client.close();
+  }
+}
+
+// ---------- 2. a private backend on the demo database only ----------
 
 async function startDemoBackend() {
   backendRequire('reflect-metadata');
@@ -84,14 +83,9 @@ async function startDemoBackend() {
   configureApplication(app);
   await app.listen(0, '127.0.0.1');
   const connection = app.get(getConnectionToken());
-  if (connection.db.databaseName !== demo.db) {
-    await app.close();
-    throw new Error('The private backend did not open the demo database.');
-  }
   return { app, connection, api: `http://127.0.0.1:${app.getHttpServer().address().port}/api` };
 }
 
-/** Reference data and one administrator, the same way seed:references, seed:airports, seed:currencies and seed:admin do. */
 async function prepareDemoDatabase(app, connection) {
   await app.get(backendRequire('./dist/reference-data/reference-data.service.js').ReferenceDataService).seedSupported();
   await app.get(backendRequire('./dist/airports/airports.service.js').AirportsService).seedPredefined();
@@ -350,7 +344,8 @@ async function seed(adminAccount) {
 }
 
 async function main() {
-  console.log(`Seeding demo data into the "${demo.db}" database through a private backend (all .env files ignored).`);
+  console.log(`Checking the "${demoDb}" database, then seeding it through a private backend (all .env files ignored).`);
+  await confirmDemoDatabase();
   const backend = await startDemoBackend();
   try {
     api = backend.api;
