@@ -41,7 +41,7 @@ function AirlineMark({ airline }: { airline: AirlineBrand }) {
     <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
       {airline.logo
         ? <img src={airline.logo} alt="" className="h-7 w-auto max-w-24 object-contain" />
-        : <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border border-border text-[10px] font-bold tracking-wide">{airline.code}</span>}
+        : <span aria-hidden="true" className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full border border-border px-1.5 text-[10px] font-bold tracking-wide">{airline.code}</span>}
       <span className="truncate">{airline.name}</span>
     </span>
   );
