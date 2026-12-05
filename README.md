@@ -10,15 +10,17 @@ GIU Software Project I — Winter 2026
 | Payments | Stripe **test mode** (PaymentIntents and Refunds; card data never reaches the backend) |
 | Exchange rates | FXRatesAPI, called only from the backend and cached daily in MongoDB |
 
-The official requirements workbook (104 mandatory and 11 bonus IDs) and the project description PDF are
-authoritative. [docs/requirements/milestone-1-ownership-matrix.md](docs/requirements/milestone-1-ownership-matrix.md)
-gives every requirement ID with its full text, its owner and its current backend status.
+The [official requirements workbook](docs/references/official-requirements.xlsx)
+defines the 104 mandatory requirements and 11 bonuses. The
+[revised project description](docs/references/revised-project-description.pdf)
+defines the course deliverables. The [optimized M2 split](docs/references/milestone-2-team-split.pdf)
+assigns ownership.
 
 ## Repository layout
 
 ```
 backend/            NestJS API (feature modules under backend/src, tests under backend/test)
-frontend/           Shared M2 frontend starter; see frontend/README.md
+frontend/           Integrated M2 Next.js application (see frontend/README.md)
 docs/m2/            Route ownership, integration handoffs and team setup/review checklist
 docs/references/    Unchanged official workbook, revised description and unified M2 split
 docs/requirements/  ownership matrix and the agreed shared contracts between modules
@@ -54,7 +56,8 @@ Backend modules, by the team's eight-person split:
    | `FXRATES_API_KEY` | for exchange rates | FXRatesAPI key, kept server-side. Without rates, the budget summary falls back to the last cached rates (503 if none were ever cached). |
    | `SMTP_*`, `PASSWORD_RESET_URL`, `EMAIL_VERIFICATION_URL`, `EMAIL_VERIFICATION_REQUIRED` | no | Optional bonus email features (ACC-02, ACC-07, GEN-01-B). Leave blank to keep email off. |
 
-3. From `backend/`, install and seed the shared database. Each seed command is safe to run again: it adds missing records and never deletes or changes existing ones.
+3. From `backend/`, install the locked dependencies. Run the reference seed commands when setting up
+   the designated database. The reference seeds add missing records and preserve existing data.
 
    ```bash
    npm ci
@@ -77,8 +80,9 @@ Backend modules, by the team's eight-person split:
    ```
 
    `seed:references` loads the official countries, cities and attractions; `seed:airports` the airports with
-   their IANA time zones; `seed:currencies` the supported currencies (GEN-12). `seed:admin` creates an
-   administrator interactively. There is no admin self-registration (ACC-18).
+   their IANA time zones, and `seed:currencies` the supported currencies (GEN-12). Use the designated
+   admin account for an existing shared database. On initial setup, `seed:admin` creates an
+   administrator interactively (ACC-18).
 
 4. Run the API:
 
@@ -100,13 +104,21 @@ Everyone and their coding assistant should begin with the
 [single M2 start-here guide](docs/m2/START_HERE.md), which links the current
 **26-page optimized split** and the shared implementation/handoff instructions.
 
-Run `npm ci` then `npm run dev` from `frontend/` and open
-<http://localhost:3001>. The browser calls the real API through a same-origin
-proxy to the backend on port 3000. Exact versions are locked. Follow the
+From `frontend/`, run `npm ci`, copy `.env.example` to `.env.local`, and
+run `npm run dev`. Open <http://localhost:3001>. The browser calls the real API
+through a same-origin proxy to the backend on port 3000. Configure the Stripe test
+publishable key in `.env.local` before starting or building the frontend when
+checking checkout. Follow the
 [frontend README](frontend/README.md) for environment, cookies and checks;
 [team setup](docs/m2/TEAM_SETUP.md) and [route/handoff registry](docs/m2/ROUTES_AND_HANDOFFS.md)
 keep ownership and review arrangements explicit. Team members branch from the
-latest `develop` after the foundation is merged, then open focused PRs into it.
+latest `develop` and open focused PRs into it.
+
+## M2 release and demo
+
+Follow the [release checklist](docs/m2/RELEASE_CHECKLIST.md) to rehearse the
+four roles on a fresh checkout, record which checks used the designated test
+services, and prepare the final `develop` to `main` release PR.
 
 ## Tests
 
