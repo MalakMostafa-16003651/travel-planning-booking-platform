@@ -1246,7 +1246,6 @@ serif headings, navy header and footer, a full-width home hero with the flight s
 floating over it, and restyled shared buttons, cards and fields. All six team browser
 suites were rerun. Details: docs/work-logs/16002979.md section 10.
 ================================================
-=======
 
 ================================================
 Date: 2026-12-02
@@ -1349,7 +1348,6 @@ How the output was used:
 Confirmed the two-traveler report check was already done, and added a browser test for the
 report -> admin preview -> hide/unhide -> private path against Arwa's #157 (passes, itinerary
 suite 18/18, her admin specs 9/9). Answered on #157. Details: docs/work-logs/16001313.md.
-=======
 ================================================
 Date: 2026-12-02
 Student: 16002483 (Arwa, Person 2)
@@ -1398,4 +1396,27 @@ How the output was used:
 Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
 (picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
 locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
-==================================
+================================================
+
+================================================
+Date: 2026-12-02
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's create-flight form with cabins and the manage page to edit times, edit cabins and cancel a flight (FLT-03, FLT-04, FLT-05, FLT-06).
+Use: Applied the generated form, manage page and flights list links, ran typecheck and build, and opened PR #212. Applied the team leader's review fixes and the peer reviewer's fix for saving new times.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirement: PAY-01, BLG-10, M2 final integration and setup
+
+Prompt summary: Check the latest GitHub and complete the remaining M2 work the team lead can handle.
+
+How the output was used:
+Prepared the release checklist and corrected setup instructions. Used the
+checkout trace to add an elapsed-time deadline and test recovery after a
+stalled request. Tightened the blog image-removal test to wait for the
+successful DELETE. Kept shared-service evidence separate from local fixtures.
+================================================

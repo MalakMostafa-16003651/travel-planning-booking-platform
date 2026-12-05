@@ -15,8 +15,7 @@ import type { CheckoutLinks } from './routes';
 import type { CheckoutType, Payment } from './types';
 
 const EVERY_MS = 2000;
-// About a minute, then the traveler decides. An open tab must not keep an idle session alive forever.
-const MAX_CHECKS = 30;
+const WATCH_MS = 60_000;
 
 export interface ResultWatchProps {
   type: CheckoutType;
@@ -57,10 +56,11 @@ export function ResultWatch({ type, bookingId, initialPayment, initialBooking, s
   const [now, setNow] = useState(serverNow);
   const offset = useRef<number | null>(null);
   const [checks, setChecks] = useState(0);
+  const [timedOut, setTimedOut] = useState(false);
   const [error, setError] = useState('');
   const [stop, setStop] = useState<Stop>(null);
   const outcome = paymentOutcome(payment, booking, now);
-  const stopped = checks >= MAX_CHECKS || stop !== null;
+  const stopped = timedOut || stop !== null;
 
   useEffect(() => {
     if (offset.current === null) offset.current = new Date(serverNow).getTime() - Date.now();
@@ -68,9 +68,15 @@ export function ResultWatch({ type, bookingId, initialPayment, initialBooking, s
 
   useEffect(() => {
     if (outcome !== 'waiting' || stopped) return;
+    // Even a stalled status request must leave the traveler a way to check again.
+    const deadline = window.setTimeout(() => setTimedOut(true), WATCH_MS);
+    return () => window.clearTimeout(deadline);
+  }, [outcome, stopped]);
+
+  useEffect(() => {
+    if (outcome !== 'waiting' || stopped) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
-      // A hidden tab skips the request but still counts, so the watch ends after about a minute either way.
       if (!document.hidden) {
         const [paid, booked] = await Promise.allSettled([
           apiClient<Payment>(`/payments/${encodeURIComponent(payment._id)}`, { signal: controller.signal }),
@@ -95,7 +101,7 @@ export function ResultWatch({ type, bookingId, initialPayment, initialBooking, s
       <p aria-live="polite" className="sr-only">{stop?.kind === 'signed-out' ? 'Your session has ended.' : headlines[outcome]}</p>
       <Body
         outcome={outcome} payment={payment} booking={booking} stop={stop} stopped={stopped} error={error}
-        links={links} retryHref={retryHref} here={here} doneLabel={doneLabel} onCheckAgain={() => setChecks(0)}
+        links={links} retryHref={retryHref} here={here} doneLabel={doneLabel} onCheckAgain={() => setTimedOut(false)}
       />
     </div>
   );
