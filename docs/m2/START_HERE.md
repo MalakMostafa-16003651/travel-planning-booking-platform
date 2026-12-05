@@ -80,10 +80,10 @@ chats do not automatically exchange updates or see one another's private history
 > report exact IDs, changed files, tests and blockers. Keep credentials out of the
 > chat and never claim unrun tests or completed owner work.
 
-## Current limits
+## Final acceptance
 
-The shared account UI and its setup are documented in the
-[frontend README](../../frontend/README.md). Human handoff/access confirmations,
-shared Atlas smoke and the domain integrations tracked in
-[issue #127](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/127)
-remain team checks.
+Use the [release checklist](RELEASE_CHECKLIST.md) for the fresh-checkout demo
+and release prerequisites. Record each owner's result against the exact tested
+revision in [issue #222](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/222).
+Track the remaining airline policy and passenger manifest interfaces in
+[issue #221](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/221).

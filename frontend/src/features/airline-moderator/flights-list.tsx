@@ -1,9 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClassName } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { FormField } from '@/components/ui/form-field';
@@ -52,6 +53,7 @@ export function FlightsList({ page, status }: { page: number; status: FlightStat
     <div className="stack">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0">Your flights</h1>
+        <Link href="/moderator/airline/flights/new" className={buttonClassName('primary')}>Create flight</Link>
       </div>
       <div className="max-w-xs">
         <FormField id="status" label="Status">
@@ -80,6 +82,9 @@ export function FlightsList({ page, status }: { page: number; status: FlightStat
               <p className="m-0 text-sm text-muted">
                 {f.cabins.length === 0 ? 'No cabins yet' : f.cabins.map(c => `${cabinLabel(c.cabinClass)}: ${c.seatsRemaining} left, ${formatPrice(c.price)}`).join(' · ')}
               </p>
+              <div className="flex flex-wrap gap-3 text-sm font-semibold">
+                <Link href={`/moderator/airline/flights/${f.flightId}`}>Manage</Link>
+              </div>
             </li>
           ))}
         </ul>

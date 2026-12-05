@@ -433,6 +433,19 @@ Explained every main Person 8 query on a disposable MongoDB; added the 5 missing
 (refunds by booking and by PaymentIntent, the expired-hold sweep) with a test, and fixed two
 outdated blog comments. Details: docs/work-logs/16002290.md entry 22.
 ================================================
+Date: 2026-12-03
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-01, PAY-03 (issue #215)
+
+Prompt (summary):
+"check everything to make sure we are on track" / "tell me if there is any mistake so we can fix it".
+
+How the output was used:
+Updated docs/m2/PAYMENTS.md: the stripe listen command now lists the four handled events (the
+new CLI requires it), Windows install and key locations, and three outdated "pending" lines.
+Details: docs/work-logs/16002290.md entry 23.
+================================================
 Date: 2026-11-24
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1279,6 +1292,22 @@ Use: Applied the generated changes to the airline profile form, the flights list
 
 ================================================
 Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: ACC-06
+
+Prompt:
+why 39/40 whats the problem ... well how about you fix it regardless
+
+How the output was used:
+Found with temporary logging why the idle sign-out test flaked: a second "signed out"
+response cleared the "session ended" notice set by the first. A one-line guard in the
+session provider fixes it; the test went from 11 failures in 13 runs to 8 of 8 passing,
+and the base suite is 40/40. Details: docs/work-logs/16002979.md section 12.
+================================================
+
+================================================
+Date: 2026-12-02
 Student: 16003651 (Malak, Person 1)
 Tool: Codex (OpenAI)
 Related requirements: GEN-05
@@ -1352,6 +1381,29 @@ How the output was used:
 Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
 (picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
 locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
+
+================================================
+Date: 2026-12-02
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's create-flight form with cabins and the manage page to edit times, edit cabins and cancel a flight (FLT-03, FLT-04, FLT-05, FLT-06).
+Use: Applied the generated form, manage page and flights list links, ran typecheck and build, and opened PR #212. Applied the team leader's review fixes and the peer reviewer's fix for saving new times.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirement: PAY-01, BLG-10, M2 final integration and setup
+
+Prompt summary: Check the latest GitHub and complete the remaining M2 work the team lead can handle.
+
+How the output was used:
+Prepared the release checklist and corrected setup instructions. Used the
+checkout trace to add an elapsed-time deadline and test recovery after a
+stalled request. Tightened the blog image-removal test to wait for the
+successful DELETE. Kept shared-service evidence separate from local fixtures.
+================================================
 
 ================================================
 Date: 2026-12-04
