@@ -7,6 +7,7 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { useSession } from '@/features/auth/session-provider';
 import { apiClient } from '@/lib/api/client';
 import { formatPrice } from '@/lib/flights/format';
 import type { Airline } from './types';
@@ -15,6 +16,10 @@ interface Tier { days: string; percent: string }
 
 /** FLT-08 (extra-baggage policy) and FLT-09 (cancellation refund tiers). */
 export function PoliciesForm() {
+  const { user } = useSession();
+  // The account this form was loaded for. A save sends it, so a form left open in a tab whose account
+  // has since changed is refused instead of saving to the other account's airline.
+  const [loadedFor] = useState(user?.userId);
   const [airline, setAirline] = useState<Airline | null>(null);
   const [price, setPrice] = useState('');
   const [maxBags, setMaxBags] = useState('');
@@ -36,13 +41,15 @@ export function PoliciesForm() {
   function validate() {
     const e: Record<string, string> = {};
     if (!(Number(price) > 0)) e.price = 'Price per extra bag must be above 0.';
-    if (!(Number.isInteger(Number(maxBags)) && Number(maxBags) >= 0)) e.maxBags = 'Whole number, 0 or more.';
+    else if (!/^\d+(\.\d{1,2})?$/.test(price.trim()) || Math.round(Number(price) * 100) < 1) e.price = 'Use at most 2 decimals, for example 12.50.';
+    // A blank field is 0 in Number(), so check it is not blank: clearing it must not silently set 0 extra bags.
+    if (maxBags.trim() === '' || !(Number.isInteger(Number(maxBags)) && Number(maxBags) >= 0)) e.maxBags = 'Whole number, 0 or more.';
     const seen = new Set<string>();
     tiers.forEach((t, i) => {
-      if (!(Number.isInteger(Number(t.days)) && Number(t.days) >= 0 && t.days !== '')) e[`d${i}`] = 'Whole days, 0 or more.';
+      if (!(Number.isInteger(Number(t.days)) && Number(t.days) >= 0 && t.days.trim() !== '')) e[`d${i}`] = 'Whole days, 0 or more.';
       else if (seen.has(t.days)) e[`d${i}`] = 'Each day threshold must be unique.';
       seen.add(t.days);
-      if (!(t.percent !== '' && Number(t.percent) >= 0 && Number(t.percent) <= 100)) e[`p${i}`] = '0 to 100.';
+      if (!(t.percent.trim() !== '' && Number(t.percent) >= 0 && Number(t.percent) <= 100)) e[`p${i}`] = '0 to 100.';
     });
     return e;
   }
@@ -55,10 +62,14 @@ export function PoliciesForm() {
     if (Object.keys(found).length || !airline) return;
     setBusy(true);
     try {
-      const updated = await apiClient<Airline>('/airlines/me/policies', { method: 'PATCH', body: JSON.stringify({
-        baggagePolicy: { pricePerExtraBag: Math.round(Number(price) * 100), maxExtraBagsPerPassenger: Number(maxBags) },
-        cancellationTiers: tiers.map(t => ({ daysBeforeDeparture: Number(t.days), refundPercentage: Number(t.percent) })),
-      }) });
+      const updated = await apiClient<Airline>('/airlines/me/policies', {
+        method: 'PATCH',
+        headers: loadedFor ? { 'X-Expected-User-Id': loadedFor } : undefined,
+        body: JSON.stringify({
+          baggagePolicy: { pricePerExtraBag: Math.round(Number(price) * 100), maxExtraBagsPerPassenger: Number(maxBags) },
+          cancellationTiers: tiers.map(t => ({ daysBeforeDeparture: Number(t.days), refundPercentage: Number(t.percent) })),
+        }),
+      });
       setAirline(updated); setNotice('Policies saved.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.'); } finally { setBusy(false); }
   }
