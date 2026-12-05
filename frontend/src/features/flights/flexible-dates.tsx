@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '@/lib/api/client';
 import { criteriaToParams, formatPrice } from '@/lib/flights/format';
-import type { SearchCriteria } from '@/lib/flights/types';
+import type { FlightSort, SearchCriteria } from '@/lib/flights/types';
 
 interface Fare { date: string; lowestFare: number }
 /** The fares on screen, with the route and range they were loaded for. */
@@ -26,7 +26,12 @@ function dayLabel(date: string): string {
  * Clicking a date opens the same search for that date. The strip is an extra: if its fares cannot be
  * loaded, the results below are unaffected and the dates simply show no fare.
  */
-export function FlexibleDates({ criteria }: { criteria: SearchCriteria }) {
+export function FlexibleDates({ criteria, sortBy, minPrice, maxPrice }: {
+  criteria: SearchCriteria;
+  sortBy?: FlightSort;
+  minPrice: string;
+  maxPrice: string;
+}) {
   const { departureAirportCode, arrivalAirportCode, departureDate, roundTrip, returnDate } = criteria;
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(departureDate) && !Number.isNaN(Date.parse(`${departureDate}T00:00:00Z`));
   const days = useMemo(() => (valid ? [-3, -2, -1, 0, 1, 2, 3].map(offset => addDays(departureDate, offset)) : []), [valid, departureDate]);
@@ -52,7 +57,11 @@ export function FlexibleDates({ criteria }: { criteria: SearchCriteria }) {
   function href(date: string): string {
     // A round trip cannot return before it leaves: move the return date with the departure if needed.
     const nextReturn = roundTrip && returnDate && returnDate < date ? date : returnDate;
-    return `/flights?${criteriaToParams({ ...criteria, departureDate: date, returnDate: nextReturn })}`;
+    const params = criteriaToParams({ ...criteria, departureDate: date, returnDate: nextReturn });
+    if (sortBy) params.set('sortBy', sortBy);
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
+    return `/flights?${params}`;
   }
 
   return (

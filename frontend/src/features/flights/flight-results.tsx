@@ -148,7 +148,7 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
   return (
     <div className="stack">
       {controls}
-      <FlexibleDates criteria={criteria} />
+      <FlexibleDates criteria={criteria} sortBy={sortBy} minPrice={minPrice} maxPrice={maxPrice} />
       {loading && <LoadingState label="Searching flights…" />}
       {error && <ErrorAlert message={error} title="Search failed" />}
       {!loading && !error && result?.kind === 'one' && renderList('Flights', result.page, outbound, setOutbound)}

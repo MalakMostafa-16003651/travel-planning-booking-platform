@@ -32,14 +32,26 @@ test('shows 7 dates around the chosen one with their lowest fares, and highlight
   expect(requested).toContain('arrivalAirportCode=DXB');
 });
 
-test('clicking a date reruns the search for that date', async ({ page }) => {
+test('clicking a date preserves applied filters and restarts the search on page one', async ({ page }) => {
   await page.route('**/api/flights/search/fares*', route => route.fulfill({ json: [{ date: '2027-01-12', lowestFare: 20000 }] }));
-  await page.goto(search);
+  await page.goto(search + '&sortBy=duration&minPrice=150&maxPrice=350&page=4');
   const strip = main(page).getByRole('navigation', { name: 'Flexible dates' });
   await expect(strip.getByRole('link').nth(5)).toContainText('$200.00');
+  const nextDateRequest = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname === '/api/flights/search' && url.searchParams.get('departureDate') === '2027-01-12';
+  });
   await strip.getByRole('link').nth(5).click();
   await expect(page).toHaveURL(/departureDate=2027-01-12/);
-  await expect(page).toHaveURL(/departureAirportCode=CAI/);
+  const chosen = new URL(page.url()).searchParams;
+  expect(Object.fromEntries(chosen)).toMatchObject({
+    departureAirportCode: 'CAI', sortBy: 'duration', minPrice: '150', maxPrice: '350',
+  });
+  expect(chosen.has('page')).toBe(false);
+  const requested = new URL((await nextDateRequest).url()).searchParams;
+  expect(Object.fromEntries(requested)).toMatchObject({
+    sortBy: 'duration', minPrice: '15000', maxPrice: '35000', page: '1',
+  });
   // The strip is now centred on the new date.
   await expect(strip.getByRole('link').nth(3)).toHaveAttribute('aria-current', 'date');
   await expect(strip.getByRole('link').nth(3)).toContainText('Tue');

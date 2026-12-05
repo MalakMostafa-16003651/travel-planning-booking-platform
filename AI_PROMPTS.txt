@@ -1465,3 +1465,20 @@ Student: 16001391 (Gamila, Person 3)
 Tool: Claude (Anthropic)
 Prompt summary: I shared Ismail's optional issue #206 (flexible dates on flight results) and asked Claude to help build it: a read-only lowest-fare-per-day endpoint in the flights module, a 7-date strip on the results page, and tests for both.
 Use of output: Claude drafted the endpoint, the strip component and the tests. I added them to my branch, reviewed them, and ran the backend test, typecheck, build and the Playwright tests myself. My first full run failed in 9 existing tests because a file Claude supplied came from an older copy. I restored my version from develop and added only the two new lines. Final results: backend test 4/4, strip tests 3/3, full bookings config 47 passed.
+
+================================================
+Date: 2026-12-05
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: FLT-11, FLT-15
+
+Prompt summary: Review PR #226 against current develop and keep the applied sort and price filters when a traveler chooses a nearby date.
+
+How the output was used:
+Synced develop while preserving both contributors' prompt entries. Preserved the applied
+sort and price bounds on date links, reset results to page one, and extended the Chrome
+regression to verify URL values and the backend request in USD minor units. Backend builds
+and frontend typecheck passed. The four fare tests and three flexible-date browser tests
+passed on disposable data. The live proxy returned the seeded fare with HTTP 200 and
+rejected an impossible calendar date with HTTP 400.
+================================================
