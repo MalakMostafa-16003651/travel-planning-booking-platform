@@ -13,6 +13,7 @@ import { ApiError, apiClient } from '@/lib/api/client';
 import { cabinLabel, criteriaToParams, dollarsToMinor } from '@/lib/flights/format';
 import { CABIN_CLASSES, type CabinClass, type Flight, type FlightSelection, type FlightSort, type Page, type SearchCriteria } from '@/lib/flights/types';
 import { FlightCard } from './flight-card';
+import { FlexibleDates } from './flexible-dates';
 
 interface RoundTripResult { outbound: Page<Flight>; return: Page<Flight> }
 type Result = { kind: 'one'; page: Page<Flight> } | { kind: 'round'; data: RoundTripResult };
@@ -147,6 +148,7 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
   return (
     <div className="stack">
       {controls}
+      <FlexibleDates criteria={criteria} />
       {loading && <LoadingState label="Searching flights…" />}
       {error && <ErrorAlert message={error} title="Search failed" />}
       {!loading && !error && result?.kind === 'one' && renderList('Flights', result.page, outbound, setOutbound)}
