@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { pageHref, readPage, type SearchParams } from '@/components/data-table';
 import { buttonClassName } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { getServerSession } from '@/lib/api/server-session';
@@ -25,9 +26,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title, description: `${dayCount}-day public itinerary${cities.length ? ` through ${cities.join(', ')}` : ''}.` };
 }
 
-export default async function PublicItineraryPage({ params }: Params) {
-  const { id } = await params;
-  const here = `/explore/itineraries/${encodeURIComponent(id)}`;
+export default async function PublicItineraryPage({ params, searchParams }: Params & { searchParams: Promise<SearchParams> }) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const pathname = `/explore/itineraries/${encodeURIComponent(id)}`;
+  const dayPage = readPage(query, 'dayPage');
+  const dayPageHref = (page: number) => pageHref(pathname, query, page, 'dayPage');
+  const here = dayPageHref(dayPage);
   const [result, countryNames, viewer] = await Promise.all([loadPublicItinerary(id), loadCountryNames(), getServerSession().catch(() => null)]);
   if (result.kind === 'not-found') notFound();
   if (result.kind !== 'ok') {
@@ -42,6 +46,8 @@ export default async function PublicItineraryPage({ params }: Params) {
         itinerary={itinerary}
         countryNames={countryNames}
         isOwner={false}
+        requestedDayPage={dayPage}
+        dayPageHref={dayPageHref}
         actions={isOwner
           ? <Link href={`/itineraries/${encodeURIComponent(id)}/edit`} className={buttonClassName('primary')}>Edit your itinerary</Link>
           : <><FavoriteButton target={{ type: 'itinerary', id: itinerary.itineraryId }} name={itinerary.title} /><CloneButton itineraryId={itinerary.itineraryId} returnTo={here} /><ReportAction targetType="ITINERARY" targetId={itinerary.itineraryId} /></>}

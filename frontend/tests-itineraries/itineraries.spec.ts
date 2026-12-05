@@ -896,6 +896,56 @@ test('GEN-05: the shared Pagination pages the own-itinerary list by URL', async 
   await expect(pages.getByText('Showing 11–11 of 11')).toBeVisible();
 });
 
+test('GEN-05: itinerary days paginate, keep their saved order, and close an empty last page', async ({ page, browser }) => {
+  await newTraveler(page, 'Long Trip Planner');
+  const id = await seedTrip(page, 'Eleven days in Cairo', ['EG'], [], 'PUBLIC');
+  for (let day = 1; day <= 11; day += 1) {
+    await call(page, 'POST', `/itineraries/${id}/days`, { city: 'Cairo', notes: `Cairo plan ${day}` });
+  }
+
+  await page.goto(`/itineraries/${id}/edit`);
+  const days = page.getByRole('list', { name: 'Itinerary days grouped by city' });
+  const rows = days.getByRole('button', { name: /^Edit day \d+$/ });
+  const pages = page.getByRole('navigation', { name: 'Itinerary day pages' });
+  await expect(groupHeadings(page)).toHaveText(['Cairo']);
+  await expect(rows).toHaveCount(10);
+  await expect(pages.getByText('Page 1 of 2')).toBeVisible();
+  await expect(days.getByText('Cairo plan 11', { exact: true })).toHaveCount(0);
+
+  // Moving the last visible day follows it onto page two after the full trip is saved.
+  await days.getByRole('button', { name: 'Move day 10 later' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Day moved to position 11.' })).toBeVisible();
+  await expect(pages.getByText('Page 2 of 2')).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(days.getByText('Cairo plan 10', { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(pages.getByText('Page 1 of 2')).toBeVisible();
+  await expect(days.getByText('Cairo plan 11', { exact: true })).toBeVisible();
+  await expect(days.getByText('Cairo plan 10', { exact: true })).toHaveCount(0);
+  await pages.getByRole('button', { name: 'Next' }).click();
+  await expect(days.getByText('Cairo plan 10', { exact: true })).toBeVisible();
+
+  const guest = await browser.newPage();
+  await guest.goto(`/explore/itineraries/${id}`);
+  const publicDays = guest.getByRole('list', { name: 'Days grouped by city' });
+  const publicRows = publicDays.getByRole('heading', { name: /^Day \d+ ·/ });
+  const publicPages = guest.getByRole('navigation', { name: 'Itinerary day pages' });
+  await expect(publicRows).toHaveCount(10);
+  await expect(publicDays.getByText('Cairo plan 11', { exact: true })).toBeVisible();
+  await publicPages.getByRole('link', { name: 'Next' }).click();
+  await expect(guest).toHaveURL(/\?dayPage=2$/);
+  await expect(publicRows).toHaveCount(1);
+  await expect(publicDays.getByText('Cairo plan 10', { exact: true })).toBeVisible();
+  await guest.close();
+
+  await days.getByRole('button', { name: 'Delete day 11', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete day 11?' }).getByRole('button', { name: 'Delete day' }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(pages).toHaveCount(0);
+  await expect(days.getByText('Cairo plan 11', { exact: true })).toBeVisible();
+});
+
 // ---------------------------------------------------------------- GEN-10 hand-off to Arwa: admin preview routes
 
 test('admins preview hidden public itineraries at /itineraries/[id] only; private ones stay owner-only', async ({ page, browser }) => {
