@@ -1392,6 +1392,12 @@ Use: Applied the generated form, manage page and flights list links, ran typeche
 
 ================================================
 Date: 2026-12-04
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's policies page for the extra-baggage price and the cancellation refund tiers (FLT-08, FLT-09) and the per-flight passenger and booking list with CSV export (FLT-29), following the team leader's issue #221.
+Use: Applied the generated policies form, passenger list and pages, added the Policies link to the airline navigation and a Passengers link to the flights list, ran typecheck and build, and tested in Chrome: invalid policy input, saved policies after reload, another airline's data not shown, and the passenger list with CSV download. Opened a pull request into develop and used the disposable backend test setup instead of the shared Atlas for the booking checks.
+================================================
+
 Student: 16003651 (Malak, Person 1)
 Tool: Codex (OpenAI)
 Related Requirement: PAY-01, BLG-10, M2 final integration and setup

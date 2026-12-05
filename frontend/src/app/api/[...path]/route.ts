@@ -32,7 +32,8 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
     headers.set('cookie', authCookies(request.headers.get('cookie') || ''));
     const expectedUser = request.headers.get('x-expected-user-id');
     const checksExpectedUser = (target.pathname === '/api/users/me' && request.method === 'PATCH') ||
-      (request.method === 'POST' && ['/api/users/me/deactivate', '/api/hotel-bookings', '/api/posts', '/api/favorites'].includes(target.pathname));
+  (target.pathname === '/api/airlines/me/policies' && request.method === 'PATCH') ||
+  (request.method === 'POST' && ['/api/users/me/deactivate', '/api/hotel-bookings', '/api/posts', '/api/favorites'].includes(target.pathname));
     if (checksExpectedUser && expectedUser) {
       // Check the exact cookies that will authorize the write if the user switched tabs or accounts.
       const session = await fetch(new URL('/api/auth/me', origin), {
