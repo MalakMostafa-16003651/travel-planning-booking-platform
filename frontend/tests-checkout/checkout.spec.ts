@@ -488,14 +488,36 @@ test.describe('Edge cases from review', () => {
     await expect(page.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/flights/${id}`);
   });
 
-  test('a long wait ends in "still processing" with Check again', async ({ page }) => {
-    test.setTimeout(150_000);
+  test('a stalled status request still gives the traveler Check again after a minute', async ({ page }) => {
+    await page.clock.install();
     const id = await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
-    await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible({ timeout: 100_000 });
-    await expect(main(page).getByText('Your payment is still processing')).toBeVisible();
-    await fixture('paid', { intent: (await paymentFor({ booking: id })).intent });
-    await page.getByRole('button', { name: 'Check again' }).click();
-    await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toBeVisible();
+    let releasePoll!: () => void;
+    const stalledPoll = new Promise<void>(resolve => { releasePoll = resolve; });
+    const statusUrl = /\/api\/payments\/[a-f0-9]{24}$/;
+    await page.route(statusUrl, async route => {
+      await stalledPoll;
+      await route.abort().catch(() => {});
+    }, { times: 1 });
+
+    try {
+      const firstPoll = page.waitForRequest(statusUrl);
+      await page.getByRole('button', { name: 'Pay $150.00' }).click();
+      await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
+      const request = await firstPoll;
+      const { paymentId, intent } = await paymentFor({ booking: id });
+      expect(new URL(request.url()).pathname).toBe(`/api/payments/${paymentId}`);
+      await page.clock.fastForward(60_000);
+      const checkAgain = page.getByRole('button', { name: 'Check again' });
+      await expect(checkAgain).toBeVisible();
+      await expect(main(page).getByText('Your payment is still processing')).toBeVisible();
+
+      releasePoll();
+      expect((await fixture<{ status: number }>('paid', { intent })).status).toBe(200);
+      await checkAgain.click();
+      await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toBeVisible();
+      expect((await paymentFor({ booking: id })).paymentId).toBe(paymentId);
+    } finally {
+      releasePoll();
+    }
   });
 });

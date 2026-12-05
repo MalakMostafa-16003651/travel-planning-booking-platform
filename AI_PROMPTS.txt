@@ -1398,3 +1398,35 @@ Prompt summary: Build the airline moderator's policies page for the extra-baggag
 Use: Applied the generated policies form, passenger list and pages, added the Policies link to the airline navigation and a Passengers link to the flights list, ran typecheck and build, and tested in Chrome: invalid policy input, saved policies after reload, another airline's data not shown, and the passenger list with CSV download. Opened a pull request into develop and used the disposable backend test setup instead of the shared Atlas for the booking checks.
 ================================================
 
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirement: PAY-01, BLG-10, M2 final integration and setup
+
+Prompt summary: Check the latest GitHub and complete the remaining M2 work the team lead can handle.
+
+How the output was used:
+Prepared the release checklist and corrected setup instructions. Used the
+checkout trace to add an elapsed-time deadline and test recovery after a
+stalled request. Tightened the blog image-removal test to wait for the
+successful DELETE. Kept shared-service evidence separate from local fixtures.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-21, #208 (query indexes)
+
+Prompt summary:
+Add the optional index for the hotel refund retry sweep in a separate small PR, only in
+my hotel-bookings schema. Show the before and after with explain on a disposable local
+MongoDB, add a small test like the one in #213, and run my hotel-bookings and reviews
+backend tests and the build.
+
+How the output was used:
+Added one index { status, refundDue, updatedAt, _id } to the hotel booking schema. On
+30,000 seeded reservations the sweep went from reading 5,036 index keys and documents
+with an in-memory sort to reading exactly the 100 it returns, in index order. Added a
+test that the sweep's winning plan uses the new index with no collection scan or sort.
+Builds pass; 107 hotel-bookings and review tests pass (one Swagger read reset once and
+passed on rerun).
