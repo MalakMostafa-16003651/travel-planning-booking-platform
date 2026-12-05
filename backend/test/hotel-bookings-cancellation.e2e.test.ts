@@ -276,6 +276,13 @@ describe('HTL-21 whole hotel cancellation and refunds', { concurrency: false }, 
     assert.equal((await stored())?.status, 'CANCELLED'); assert.equal(stripe.calls.createRefund, 1);
   });
 
+  it('#208: the refund retry sweep reads only due reservations, already in order, from its own index', async () => {
+    const plan = JSON.stringify((await bookings().find({ status: 'CANCELLED', refundDue: true, refundAmount: { $gt: 0 } })
+      .sort({ updatedAt: 1, _id: 1 }).limit(100).explain('queryPlanner')).queryPlanner.winningPlan);
+    assert.match(plan, /"indexName":"hotel_bookings_refund_due_sweep"/);
+    assert.doesNotMatch(plan, /COLLSCAN|"stage":"SORT"/);
+  });
+
   it('documents quote, confirmation, ownership errors and the authoritative refund status in Swagger', async () => {
     const doc = (await fixture.http().get('/api/docs-json').expect(200)).body;
     for (const [path, method] of [['/api/hotel-bookings/{id}/cancellation-quote', 'get'], ['/api/hotel-bookings/{id}/cancel', 'post']]) {

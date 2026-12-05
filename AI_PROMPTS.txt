@@ -1404,3 +1404,23 @@ checkout trace to add an elapsed-time deadline and test recovery after a
 stalled request. Tightened the blog image-removal test to wait for the
 successful DELETE. Kept shared-service evidence separate from local fixtures.
 ================================================
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-21, #208 (query indexes)
+
+Prompt summary:
+Add the optional index for the hotel refund retry sweep in a separate small PR, only in
+my hotel-bookings schema. Show the before and after with explain on a disposable local
+MongoDB, add a small test like the one in #213, and run my hotel-bookings and reviews
+backend tests and the build.
+
+How the output was used:
+Added one index { status, refundDue, updatedAt, _id } to the hotel booking schema. On
+30,000 seeded reservations the sweep went from reading 5,036 index keys and documents
+with an in-memory sort to reading exactly the 100 it returns, in index order. Added a
+test that the sweep's winning plan uses the new index with no collection scan or sort.
+Builds pass; 107 hotel-bookings and review tests pass (one Swagger read reset once and
+passed on rerun).
