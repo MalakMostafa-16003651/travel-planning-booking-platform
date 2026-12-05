@@ -28,6 +28,12 @@ or packages were added.
 | `/explore/itineraries/[id]` | ITN-21 public read view with author, Clone and Report | Dynamic SSR from the anonymous public endpoint, `no-store` |
 | `/dev/ui/itineraries` | Picker/preview examples | Development only |
 
+**Day pagination (GEN-05).** The editor uses the shared Pagination controls
+to display ten days per page. Move controls save the complete itinerary order
+and follow the moved day across a page boundary after a successful save. The
+owner and public read views use `dayPage` links. City-stop summaries, hotel
+search dates, budget totals and PDF exports still use the full itinerary.
+
 **Why no ISR for public itineraries.** Description section 9 suggests static/ISR for suitable public pages, and it
 was considered here. It was rejected because an itinerary can stop being public through actions this domain cannot
 observe or invalidate: an administrator hiding it (GEN-10) or its author deactivating (ACC-12). A cached copy could
