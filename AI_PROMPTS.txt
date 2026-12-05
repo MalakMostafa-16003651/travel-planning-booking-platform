@@ -1231,6 +1231,21 @@ Kept the reservation hidden until the browser confirms the owner. Verified
 the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-23, FLT-25, FLT-01
+
+Prompt:
+tell me a few extra things we can add ... to make the site look way more realistic ...
+Okay do them all
+
+How the output was used:
+The Person 4 part: the e-ticket became a boarding pass with a dark stub, the airline's logo
+and name, and a QR boarding code per flight. Other suggestions went to their owners as
+issues, and a demo-data seed script went into its own PR. Details:
+docs/work-logs/16002979.md section 11.
+================================================
 
 ================================================
 Date: 2026-12-02
