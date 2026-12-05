@@ -47,8 +47,8 @@ export function PoliciesForm() {
     const seen = new Set<string>();
     tiers.forEach((t, i) => {
       if (!(Number.isInteger(Number(t.days)) && Number(t.days) >= 0 && t.days.trim() !== '')) e[`d${i}`] = 'Whole days, 0 or more.';
-      else if (seen.has(t.days)) e[`d${i}`] = 'Each day threshold must be unique.';
-      seen.add(t.days);
+      else if (seen.has(String(Number(t.days)))) e[`d${i}`] = 'Each day threshold must be unique.';
+      seen.add(String(Number(t.days)));
       if (!(t.percent.trim() !== '' && Number(t.percent) >= 0 && Number(t.percent) <= 100)) e[`p${i}`] = '0 to 100.';
     });
     return e;

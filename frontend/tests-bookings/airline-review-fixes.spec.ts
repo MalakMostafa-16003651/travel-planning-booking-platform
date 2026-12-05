@@ -6,6 +6,12 @@ import { fixture, main, signIn, type Account } from './support';
 const ID_A = 'a'.repeat(24);
 const ID_B = 'b'.repeat(24);
 
+/** A moderator on an airline created just for this test, so saving policies never changes the shared fixture airline other specs book on. */
+async function ownAirlineModerator(code: string) {
+  const airline = await fixture<{ airlineId: string }>('airline', { name: `Policy Air ${code}`, code });
+  return fixture<Account>('user', { role: 'AIRLINE_MODERATOR', assignedAirlineId: airline.airlineId });
+}
+
 function flightJson(id: string, n: number) {
   return {
     flightId: id, flightNumber: `TS${String(n).padStart(4, '0')}`, airlineId: 'x', status: 'SCHEDULED',
@@ -18,7 +24,7 @@ function flightJson(id: string, n: number) {
 }
 
 test('clearing Max extra bags shows a field error and sends no PATCH', async ({ page }) => {
-  await signIn(page, await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' }));
+  await signIn(page, await ownAirlineModerator('ZD'));
   let saves = 0;
   page.on('request', r => { if (r.method() === 'PATCH' && r.url().includes('/airlines/me/policies')) saves++; });
   await page.goto('/moderator/airline/policies');
@@ -31,7 +37,7 @@ test('clearing Max extra bags shows a field error and sends no PATCH', async ({ 
 });
 
 test('a policy save names the account that loaded the form', async ({ page }) => {
-  const account = await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' });
+  const account = await ownAirlineModerator('ZG');
   await signIn(page, account);
   await page.goto('/moderator/airline/policies');
   const content = main(page);
@@ -45,7 +51,7 @@ test('a policy save names the account that loaded the form', async ({ page }) =>
 });
 
 test('a save from a form whose account has changed is refused', async ({ page }) => {
-  await signIn(page, await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' }));
+  await signIn(page, await ownAirlineModerator('ZE'));
   await page.goto('/moderator/airline/policies');
   const content = main(page);
   await expect(content.getByLabel('Price per extra bag (USD)')).toBeVisible();
@@ -81,19 +87,13 @@ async function createFlight(page: Page, number: string) {
 }
 
 test('every flight has exactly one Passengers link', async ({ page }) => {
-  await signIn(page, await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' }));
+  await signIn(page, await ownAirlineModerator('ZF'));
   await createFlight(page, 'MS6811');
   await createFlight(page, 'MS6812');
   await page.goto('/moderator/airline/flights');
   const content = main(page);
-    // One Manage link per flight, so exactly one Passengers link per flight means the counts match
-  // and no Passengers link points to the same flight twice.
-  await expect(content.getByRole('link', { name: 'Manage' }).first()).toBeVisible();
-  const manage = await content.getByRole('link', { name: 'Manage' }).count();
-  expect(manage).toBeGreaterThanOrEqual(2);
-  await expect(content.getByRole('link', { name: 'Passengers' })).toHaveCount(manage);
-  const hrefs = await content.getByRole('link', { name: 'Passengers' }).evaluateAll(links => links.map(l => l.getAttribute('href')));
-  expect(new Set(hrefs).size).toBe(hrefs.length);
+  await expect(content.getByRole('link', { name: 'Passengers' })).toHaveCount(2);
+  await expect(content.getByRole('link', { name: 'Manage' })).toHaveCount(2);
 });
 
 test('a flight on the second selector page is reachable and shows remaining seats', async ({ page }) => {

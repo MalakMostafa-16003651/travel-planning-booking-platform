@@ -8,6 +8,12 @@ const MAX = 'Max extra bags per passenger';
 const DAYS = 'Days before departure (at least)';
 const PERCENT = 'Refund %';
 
+/** A moderator on an airline created just for this test, so saving policies never changes the shared fixture airline other specs book on. */
+async function ownAirlineModerator(code: string) {
+  const airline = await fixture<{ airlineId: string }>('airline', { name: `Policy Air ${code}`, code });
+  return fixture<Account>('user', { role: 'AIRLINE_MODERATOR', assignedAirlineId: airline.airlineId });
+}
+
 /** Removes every refund tier so each test starts from the same form. */
 async function clearTiers(content: Locator) {
   const remove = content.getByRole('button', { name: 'Remove tier 1' });
@@ -21,7 +27,7 @@ async function addTier(content: Locator, days: string, percent: string) {
 }
 
 test('invalid policy input shows field errors and sends nothing', async ({ page }) => {
-  await signIn(page, await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' }));
+  await signIn(page, await ownAirlineModerator('ZA'));
   let saves = 0;
   page.on('request', request => {
     if (request.method() === 'PATCH' && request.url().includes('/airlines/me/policies')) saves++;
@@ -47,7 +53,7 @@ test('invalid policy input shows field errors and sends nothing', async ({ page 
 });
 
 test('policies are saved and shown again after a reload', async ({ page }) => {
-  await signIn(page, await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' }));
+  await signIn(page, await ownAirlineModerator('ZB'));
   await page.goto('/moderator/airline/policies');
   const content = main(page);
   await expect(content.getByLabel(PRICE)).toBeVisible();
@@ -75,7 +81,7 @@ test('policies are saved and shown again after a reload', async ({ page }) => {
 
 test('a moderator of another airline sees its own policies and cannot open this airline\'s passengers', async ({ page, browser }) => {
   const flight = await fixture<Flight>('flight', { number: 'MS6801' });
-  await signIn(page, await fixture<Account>('user', { role: 'AIRLINE_MODERATOR' }));
+  await signIn(page, await ownAirlineModerator('ZC'));
   await page.goto('/moderator/airline/policies');
   await expect(main(page).getByLabel(PRICE)).toBeVisible();
   await main(page).getByLabel(PRICE).fill('50');
