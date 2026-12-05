@@ -1,9 +1,7 @@
-# M2 shared frontend foundation
+# M2 frontend
 
-Continue in this repository; do not generate another frontend. The starting backend
-is fetched `develop` `7665c5849a186823b227be99de3b51bb412ad17b` (20 November 2026).
-Node **24** is shared with M1. Dependencies use exact versions and package-lock.json;
-use `npm ci`, not an unreviewed dependency upgrade.
+Run this Next.js application with the Nest API from the same revision. Use Node
+**24** and install the exact locked dependencies with `npm ci`.
 
 Everyone starts with [docs/m2/START_HERE.md](../docs/m2/START_HERE.md) and the
 26-page optimized split. Named shared builders are listed in the handoff registry;
@@ -31,8 +29,13 @@ The typecheck command generates them first, so it also works in a fresh clone.
 1. Follow the root/backend README to configure the private repository-root `.env`
    and start the real Nest API on `http://localhost:3000`.
 2. In `frontend/`, run `npm ci` (`npm.cmd ci` on PowerShell).
-3. Copy `.env.example` to `.env.local`. Its only setting is the server-only fixed
-   `BACKEND_URL=http://localhost:3000`; the default already matches local setup.
+3. Copy `.env.example` to `.env.local`. The server-only
+   `BACKEND_URL=http://localhost:3000` matches the default local API.
+   For checkout, set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` to the team sandbox's
+   test publishable key before starting the dev server or running a production
+   build. Rebuild the production frontend after changing it. Store Stripe secret
+   and webhook signing keys in the repository-root `.env`. See the
+   [Stripe test-mode walkthrough](../docs/m2/PAYMENTS.md#by-hand-with-real-stripe-test-mode).
 4. Run `npm run dev`, then open `http://localhost:3001`.
 
 Always use **localhost** throughout a browser session. The backend's Secure
@@ -58,9 +61,10 @@ No frontend secrets or tokens belong in public environment variables.
   Proofs arrive in URL fragments, are held in memory, and are removed from the
   address bar when read. Completion requires an explicit action.
 
-The public home provides `HomeContent` slots for owner-supplied flight, hotel,
-itinerary and story components. Their exports and the final domain landing
-routes are tracked in [issue #127](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/127).
+The public home combines flight and hotel search, public itinerary previews and
+blog stories. The [route and handoff registry](../docs/m2/ROUTES_AND_HANDOFFS.md)
+records ownership and integration contracts. For the actual sign-in destinations
+and setup checks, see [team setup](../docs/m2/TEAM_SETUP.md).
 
 The root layout renders static public pages, with client controls for forms,
 navigation and live session state. The private profile verifies the server session
@@ -146,5 +150,6 @@ For production packaging run `npm run build`, then `npm start` on 3001. Keep the
 fixed backend private and configure HTTPS/origins for the actual deployment before
 claiming the optional deployment bonus.
 
-See [team setup](../docs/m2/TEAM_SETUP.md), [routes and handoffs](../docs/m2/ROUTES_AND_HANDOFFS.md),
+See the [release checklist](../docs/m2/RELEASE_CHECKLIST.md) for the fresh-checkout
+demo, [team setup](../docs/m2/TEAM_SETUP.md), [routes and handoffs](../docs/m2/ROUTES_AND_HANDOFFS.md),
 and the [unchanged official references](../docs/references/README.md).
