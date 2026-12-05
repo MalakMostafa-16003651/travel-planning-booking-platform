@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { Pagination } from '@/components/data-table';
 import { buttonClassName } from '@/components/ui/button';
 import { Clock, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BudgetSummaryPanel } from './budget-summary';
+import { DAY_PAGE_SIZE, getItineraryDayPage } from './day-pagination';
 import { PdfExport } from './pdf-export';
 import { categoryLabels, formatDateRange, formatDayDate, money, pluralize, transportLabels, visibilityLabels } from './format';
 import type { Activity, Itinerary } from './types';
@@ -14,13 +16,16 @@ import type { Activity, Itinerary } from './types';
  * Read-only itinerary (ITN-03 owner view, ITN-21 public view). It renders only what the
  * backend returned for this viewer; linked bookings are owner-only and absent otherwise.
  */
-export function ItineraryView({ itinerary, countryNames, isOwner, actions }: {
+export function ItineraryView({ itinerary, countryNames, isOwner, actions, requestedDayPage, dayPageHref }: {
   itinerary: Itinerary;
   countryNames: Record<string, string>;
   isOwner: boolean;
   actions?: ReactNode;
+  requestedDayPage: number;
+  dayPageHref: (page: number) => string;
 }) {
   const daysById = new Map(itinerary.days.map(day => [day.dayId, day]));
+  const { page, totalPages, groups } = getItineraryDayPage(itinerary, requestedDayPage);
   return (
     <article className="stack">
       <header className="grid gap-3">
@@ -52,7 +57,7 @@ export function ItineraryView({ itinerary, countryNames, isOwner, actions }: {
         <EmptyState title="No days planned yet" description={isOwner ? 'Open the editor to add the first day.' : 'The author has not added any days yet.'} />
       ) : (
         <ol className="m-0 grid list-none gap-8 p-0" aria-label="Days grouped by city">
-          {itinerary.cityGroups.map(group => (
+          {groups.map(({ group, dayIds }) => (
             <li key={`${group.firstDayNumber}-${group.city}`} className="grid gap-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
                 <h2 className="m-0 text-xl">{group.city}{group.countryCode && <span className="text-base font-normal text-muted"> · {countryNames[group.countryCode] ?? group.countryCode}</span>}</h2>
@@ -62,7 +67,7 @@ export function ItineraryView({ itinerary, countryNames, isOwner, actions }: {
                 </p>
               </div>
               <ol className="m-0 grid list-none gap-4 p-0">
-                {group.dayIds.map(dayId => {
+                {dayIds.map(dayId => {
                   const day = daysById.get(dayId);
                   if (!day) return null;
                   return (
@@ -94,6 +99,16 @@ export function ItineraryView({ itinerary, countryNames, isOwner, actions }: {
             </li>
           ))}
         </ol>
+      )}
+      {totalPages > 1 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={itinerary.days.length}
+          pageSize={DAY_PAGE_SIZE}
+          label="Itinerary day pages"
+          hrefForPage={dayPageHref}
+        />
       )}
 
       {itinerary.transportCosts.length > 0 && (

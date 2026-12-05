@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { pageHref, readPage, type SearchParams } from '@/components/data-table';
 import { buttonClassName } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { loginHref } from '@/config/routes';
@@ -17,9 +18,12 @@ import { loadCountryNames, loadItinerary } from '@/features/itineraries/server';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Itinerary', robots: { index: false } };
 
-export default async function ItineraryPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const here = `/itineraries/${encodeURIComponent(id)}`;
+export default async function ItineraryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const pathname = `/itineraries/${encodeURIComponent(id)}`;
+  const dayPage = readPage(query, 'dayPage');
+  const dayPageHref = (page: number) => pageHref(pathname, query, page, 'dayPage');
+  const here = dayPageHref(dayPage);
   const [result, countryNames, viewer] = await Promise.all([loadItinerary(id), loadCountryNames(), getServerSession().catch(() => null)]);
   if (result.kind === 'not-found' || result.kind === 'forbidden') notFound();
   if (result.kind === 'unauthenticated') redirect(loginHref(here));
@@ -35,8 +39,10 @@ export default async function ItineraryPage({ params }: { params: Promise<{ id: 
         itinerary={itinerary}
         countryNames={countryNames}
         isOwner={isOwner}
+        requestedDayPage={dayPage}
+        dayPageHref={dayPageHref}
         actions={isOwner
-          ? <Link href={`${here}/edit`} className={buttonClassName('primary')}>Edit itinerary</Link>
+          ? <Link href={`${pathname}/edit`} className={buttonClassName('primary')}>Edit itinerary</Link>
           : itinerary.visibility === 'PUBLIC' && !itinerary.isHidden
             ? <><FavoriteButton target={{ type: 'itinerary', id: itinerary.itineraryId }} name={itinerary.title} /><CloneButton itineraryId={itinerary.itineraryId} returnTo={here} /><ReportAction targetType="ITINERARY" targetId={itinerary.itineraryId} /></>
             : undefined}
