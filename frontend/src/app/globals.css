@@ -65,7 +65,8 @@
   a { color: var(--brand-primary); text-underline-offset: 4px; }
   button, input, select, textarea { font: inherit; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-  :focus-visible { outline: 3px solid var(--brand-sand); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 3px; }
+  :where(.site-header, .hero, .site-footer) :focus-visible { outline-color: var(--brand-sand); }
   button:disabled { cursor: not-allowed; opacity: .6; }
   button, a { touch-action: manipulation; }
   ::selection { background: var(--brand-sand); color: var(--brand-ink); }

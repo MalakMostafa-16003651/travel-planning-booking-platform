@@ -41,7 +41,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
     <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-full bg-ink py-2 pl-4 pr-2 text-sm font-medium text-white shadow-float">
       <CheckCircle2 size={18} aria-hidden="true" className="shrink-0 text-sand" />
       <span>{toast.message}</span>
-      <button type="button" onClick={() => onDismiss(toast.id)} aria-label="Dismiss" className="grid size-8 place-items-center rounded-full text-white/80 hover:bg-white/10">
+      <button type="button" onClick={() => onDismiss(toast.id)} aria-label="Dismiss" className="grid size-8 place-items-center rounded-full text-white/80 hover:bg-white/10 focus-visible:outline-sand">
         <X size={16} aria-hidden="true" />
       </button>
     </div>

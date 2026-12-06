@@ -101,7 +101,7 @@ export function CopyReference({ reference }: { reference: string }) {
     try {
       await navigator.clipboard.writeText(reference);
       setMessage('');
-      toast(`Booking reference ${reference} copied`);
+      toast('Booking reference copied');
     } catch {
       setMessage('Select the reference to copy it');
     }
