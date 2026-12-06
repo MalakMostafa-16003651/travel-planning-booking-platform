@@ -1013,7 +1013,8 @@ test('GEN-05 pages 11 activities in both itinerary views and clamps the editor a
   }
 
   await page.goto('/itineraries/' + id + '/edit');
-  await page.getByText('Activities and budget for day 1', { exact: false }).click();
+  const editorDays = page.getByRole('list', { name: 'Itinerary days grouped by city' });
+  await editorDays.getByText('Activities and budget for day 1', { exact: false }).click();
   const activities = page.getByRole('region', { name: 'Activities for day 1' });
   const pager = activities.getByRole('navigation', { name: 'Activities for day 1 pages' });
   await expect(activities.getByRole('listitem')).toHaveCount(10);
@@ -1031,13 +1032,14 @@ test('GEN-05 pages 11 activities in both itinerary views and clamps the editor a
 
   const guest = await browser.newPage();
   await guest.goto('/explore/itineraries/' + id);
-  const guestPager = guest.getByRole('navigation', { name: 'Activities for day 1 pages' });
+  const guestDays = guest.getByRole('list', { name: 'Days grouped by city' });
+  const guestPager = guestDays.getByRole('navigation', { name: 'Activities for day 1 pages' });
   await expect(guestPager.getByText('Page 1 of 2')).toBeVisible();
-  await expect(guest.getByText('Cairo activity 1', { exact: true })).toBeVisible();
-  await expect(guest.getByText('Cairo activity 11 updated', { exact: true })).toHaveCount(0);
+  await expect(guestDays.getByText('Cairo activity 1', { exact: true })).toBeVisible();
+  await expect(guestDays.getByText('Cairo activity 11 updated', { exact: true })).toHaveCount(0);
   await guestPager.getByRole('button', { name: 'Next' }).click();
-  await expect(guest.getByText('Cairo activity 11 updated', { exact: true })).toBeVisible();
-  await expect(guest.getByText('Cairo activity 1', { exact: true })).toHaveCount(0);
+  await expect(guestDays.getByText('Cairo activity 11 updated', { exact: true })).toBeVisible();
+  await expect(guestDays.getByText('Cairo activity 1', { exact: true })).toHaveCount(0);
   await guest.close();
 
   await activities.getByRole('button', { name: 'Delete Cairo activity 11 updated' }).click();
