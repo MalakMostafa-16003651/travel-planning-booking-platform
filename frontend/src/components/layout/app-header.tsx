@@ -10,8 +10,8 @@ export function AppHeader({ notificationSlot, accountSlot }: { notificationSlot?
       <header className="site-header">
         <div className="page-container site-header-inner">
           <Link href="/" className="brand" aria-label="Travel Planning, home">
-            <span className="brand-symbol"><Compass size={24} strokeWidth={1.6} aria-hidden="true" /></span>
-            <span>Travel Planning<span className="block text-sm font-normal tracking-normal text-muted">&amp; Booking</span></span>
+            <span className="brand-symbol"><Compass size={22} strokeWidth={1.5} aria-hidden="true" /></span>
+            <span>Travel Planning <span className="brand-amp">&amp;</span> Booking<span className="brand-tagline">Flights · Stays · Itineraries</span></span>
           </Link>
           <nav aria-label="Account" className="header-actions">
             {notificationSlot}
