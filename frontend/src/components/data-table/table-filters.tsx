@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { buttonClassName } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
@@ -65,12 +66,17 @@ export function FilterSelect({ name, label, value, options, anyLabel = 'All' }: 
 }
 
 /** A date-only filter (YYYY-MM-DD in the URL). The page decides how the date maps to the API. */
-export function FilterDate({ name, label, value, min, max }: { name: string; label: string; value?: string; min?: string; max?: string }) {
-  const id = `filter-${name}`;
+export function FilterDate({ name, label, value, min, max, error }: {
+  name: string;
+  label: string;
+  value?: string;
+  min?: string;
+  max?: string;
+  error?: string;
+}) {
   return (
-    <div className="grid gap-2">
-      <label htmlFor={id} className="text-sm font-semibold text-ink">{label}</label>
-      <Input id={id} name={name} type="date" defaultValue={value ?? ''} min={min} max={max} />
-    </div>
+    <FormField id={`filter-${name}`} label={label} error={error}>
+      <Input name={name} type="date" defaultValue={value ?? ''} min={min} max={max} />
+    </FormField>
   );
 }

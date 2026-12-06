@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { MediaUploader, type MediaItem } from '@/features/media/media-uploader';
 import * as api from './api';
+import { NestedListPagination, useNestedListPage } from './nested-list-pagination';
 import { money, parseAmount } from './format';
 import { MAX_ACTIVITY_IMAGES, type Activity, type Itinerary, type ItineraryDay } from './types';
 import type { Attraction, Currency } from './use-catalog';
@@ -66,6 +67,7 @@ export function ActivityEditor({ itineraryId, day, cityId, attractions, currenci
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const { visible, pagination, showAppendedItem } = useNestedListPage(day.activities);
   const cityAttractions = attractions.filter(attraction => attraction.cityId === cityId);
   const attractionName = (id?: string) => attractions.find(attraction => attraction.attractionId === id)?.name;
 
@@ -74,7 +76,7 @@ export function ActivityEditor({ itineraryId, day, cityId, attractions, currenci
       <h4 className="m-0 text-base">Activities</h4>
       {day.activities.length === 0 && !adding && <p className="m-0 text-sm text-muted">No activities yet.</p>}
       <ul className="m-0 grid list-none gap-3 p-0">
-        {day.activities.map(activity => (
+        {visible.map(activity => (
           <li key={activity.activityId} className="grid gap-3 rounded-control border border-border bg-card p-3">
             {editing === activity.activityId ? (
               <ActivityForm
@@ -150,6 +152,7 @@ export function ActivityEditor({ itineraryId, day, cityId, attractions, currenci
           </li>
         ))}
       </ul>
+      <NestedListPagination {...pagination} label={`Activities for day ${day.dayNumber} pages`} disabled={busy || adding || editing !== null} />
       {adding ? (
         <div className="rounded-control border border-dashed border-border p-3">
           <ActivityForm
@@ -170,7 +173,10 @@ export function ActivityEditor({ itineraryId, day, cityId, attractions, currenci
               if (draft.endTime) input.endTime = draft.endTime;
               if (cost !== null) Object.assign(input, { cost, currency: draft.currency });
               const ok = await mutate(() => api.addActivity(itineraryId, day.dayId, input), 'Activity added.');
-              if (ok) setAdding(false);
+              if (ok) {
+                setAdding(false);
+                showAppendedItem();
+              }
               return ok;
             }}
           />

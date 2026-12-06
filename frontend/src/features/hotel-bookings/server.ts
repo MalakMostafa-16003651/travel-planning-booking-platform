@@ -10,9 +10,6 @@ import type { HotelBooking, HotelBookingGroup, HotelBookingPage } from './types'
 const TIMEOUT_MS = 15_000;
 /** Lists are 10 per page; a traveler with more than 50 upcoming stays is not searched further. */
 const MAX_LIST_PAGES = 5;
-/** Available rooms come 10 per page; a selection has at most 10 rooms, but they can be on any page. */
-const MAX_ROOM_PAGES = 20;
-
 export type Loaded<T> =
   | { kind: 'ok'; data: T }
   | { kind: 'unauthenticated' }
@@ -55,12 +52,14 @@ export function loadHotel(hotelId: string): Promise<Loaded<HotelDetail>> {
 export async function loadSelectedRooms(selection: HotelSelection): Promise<Loaded<{ rooms: AvailableRoom[]; missing: string[] }>> {
   const wanted = new Set(selection.roomIds);
   const found = new Map<string, AvailableRoom>();
-  for (let page = 1; page <= MAX_ROOM_PAGES; page += 1) {
+  let totalPages = 1;
+  for (let page = 1; page <= totalPages; page += 1) {
     const query = new URLSearchParams({ checkIn: selection.checkIn, checkOut: selection.checkOut, page: String(page) });
     const result = await load<Page<AvailableRoom>>(`/hotels/${encodeURIComponent(selection.hotelId)}/rooms/available?${query}`, 'The rooms could not be loaded. Please try again.');
     if (result.kind !== 'ok') return result;
+    if (page === 1) totalPages = result.data.totalPages;
     for (const room of result.data.items) if (wanted.has(room.roomId.toLowerCase())) found.set(room.roomId.toLowerCase(), room);
-    if (found.size === wanted.size || page >= result.data.totalPages) break;
+    if (found.size === wanted.size || result.data.items.length === 0) break;
   }
   const rooms = selection.roomIds.flatMap(id => found.get(id) ?? []);
   return { kind: 'ok', data: { rooms, missing: selection.roomIds.filter(id => !found.has(id)) } };

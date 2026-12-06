@@ -60,8 +60,8 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
     to: dateParam(params, 'to'),
   };
   const filtered = Boolean(filters.type || filters.status || filters.from || filters.to);
-  const rangeError = filters.from && filters.to && filters.from > filters.to ? 'The "from" date must be on or before the "to" date.' : null;
-  const result = rangeError ? null : await loadBookings(filters, returnTo);
+  const invalidRange = filters.from && filters.to && filters.from > filters.to;
+  const result = invalidRange ? null : await loadBookings(filters, returnTo);
   if (result?.kind === 'forbidden') return <AdminAccessDenied />;
 
   return (
@@ -76,11 +76,20 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
       <TableFilters action={PATH} label="Filter bookings">
         <FilterSelect name="type" label="Type" value={filters.type} anyLabel="Flights and hotels" options={[{ value: 'FLIGHT', label: 'Flights' }, { value: 'HOTEL', label: 'Hotels' }]} />
         <FilterSelect name="status" label="Status" value={filters.status} anyLabel="All statuses" options={BOOKING_STATUSES.map(status => ({ value: status, label: bookingStatusLabels[status] }))} />
-        <FilterDate name="from" label="Travel from" value={filters.from} />
-        <FilterDate name="to" label="Travel to" value={filters.to} />
+        <FilterDate
+          name="from"
+          label="Travel from"
+          value={filters.from}
+          error={invalidRange ? 'Choose a start date on or before the end date.' : undefined}
+        />
+        <FilterDate
+          name="to"
+          label="Travel to"
+          value={filters.to}
+          error={invalidRange ? 'Choose an end date on or after the start date.' : undefined}
+        />
       </TableFilters>
 
-      {rangeError && <ErrorAlert title="Check the dates" message={rangeError} />}
       {result?.kind === 'invalid' && <ErrorAlert title="Check the filters" message={result.message} />}
       {result?.kind === 'error' && <AdminLoadFailed message={result.message} retryHref={returnTo} />}
       {result?.kind === 'ok' && (

@@ -34,7 +34,7 @@ export default async function FavoritesPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const result = await loadFavoritesOfType(type);
+  const result = await loadFavoritesOfType(type, page);
   if (result.kind === 'unauthenticated') redirect(loginHref(here));
 
   return (
@@ -47,8 +47,7 @@ export default async function FavoritesPage({ searchParams }: { searchParams: Pr
       <ViewerBound ownerId={user.userId}>
       {result.kind === 'ok' ? (
         <>
-          {result.data.truncated && <p role="status" className="m-0 text-sm text-muted">Showing your 200 most recent favourites.</p>}
-          <FavoritesList type={type} items={result.data.items} page={page} ownerId={user.userId} />
+          <FavoritesList type={type} items={result.data.items} page={result.data.page} total={result.data.total} totalPages={result.data.totalPages} pageSize={result.data.pageSize} ownerId={user.userId} />
         </>
       ) : result.kind === 'forbidden' ? (
         <ErrorAlert title="Favourites are not available" message="Only traveler accounts have favourites." />

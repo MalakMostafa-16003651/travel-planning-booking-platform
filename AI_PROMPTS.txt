@@ -1458,3 +1458,32 @@ and export. Added and ran an 11-day browser regression for both views,
 page-boundary reordering, reload and deletion. The builds and all 21
 itinerary browser tests passed against disposable data.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Malak, Person 1)
+Tool: Codex with delegated Codex assistance
+Prompt summary: Audit Milestone 2 against the official workbook, project description and team handoffs, fix confirmed gaps, and run the repository's checks.
+Use of output: Codex traced the requirement rows to the merged code and added focused fixes for public and moderator hotel room pages, nested itinerary lists and budget breakdowns, admin date errors, and true server pagination for favourite types. Codex used the existing application's API contracts and components and added regression coverage. Review and test results are recorded on the pull request.
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-02, GEN-05, GEN-07, HTL-04/05/06/08/15, BON-02
+
+Prompt excerpt:
+"I want you to analyze the entire repo. Make sure you have cloned and updated.
+Try to solve any conflicts if there's any."
+
+Use:
+Compared develop and the open airline PR against the official workbook. Used
+AI assistance to draft and review paging fixes, inline date errors, and a
+transaction for direct moderation deletion, cleanup, report closure, and audit.
+Documented the changes, peer checks, and release dependencies in #228 and #227.
+
+Verification:
+Built both applications and type-checked the frontend. Ran six focused Chrome
+checks, 24 favourites backend checks, and 27 moderation and blog checks. The
+new tests simulate an audit insert followed by failure for all four content types
+and verify rollback plus a single audit on retry. Team peer decisions are pending.

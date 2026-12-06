@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import type { Mutate } from './activity-editor';
 import * as api from './api';
+import { NestedListPagination, useNestedListPage } from './nested-list-pagination';
 import { categoryLabels, money, parseAmount } from './format';
 import { BUDGET_CATEGORIES, type BudgetCategory, type BudgetEntry, type ItineraryDay } from './types';
 import type { Currency } from './use-catalog';
@@ -25,6 +26,7 @@ export function BudgetEditor({ itineraryId, day, currencies, defaultCurrency, bu
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const { visible, pagination, showAppendedItem } = useNestedListPage(day.budgets);
   const toInput = (draft: Draft): api.BudgetInput => ({
     category: draft.category, amount: parseAmount(draft.amount)!, currency: draft.currency, description: draft.description.trim(),
   });
@@ -34,7 +36,7 @@ export function BudgetEditor({ itineraryId, day, currencies, defaultCurrency, bu
       <h4 className="m-0 text-base">Budget entries</h4>
       {day.budgets.length === 0 && !adding && <p className="m-0 text-sm text-muted">No budget entries yet.</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
-        {day.budgets.map(entry => (
+        {visible.map(entry => (
           <li key={entry.budgetId} className="rounded-control border border-border bg-card p-3">
             {editing === entry.budgetId ? (
               <BudgetForm
@@ -74,6 +76,7 @@ export function BudgetEditor({ itineraryId, day, currencies, defaultCurrency, bu
           </li>
         ))}
       </ul>
+      <NestedListPagination {...pagination} label={`Budget entries for day ${day.dayNumber} pages`} disabled={busy || adding || editing !== null} />
       {adding ? (
         <div className="rounded-control border border-dashed border-border p-3">
           <BudgetForm
@@ -87,7 +90,10 @@ export function BudgetEditor({ itineraryId, day, currencies, defaultCurrency, bu
               const input = toInput(draft);
               if (!input.description) delete input.description;
               const ok = await mutate(() => api.addBudget(itineraryId, day.dayId, input), 'Budget entry added.');
-              if (ok) setAdding(false);
+              if (ok) {
+                setAdding(false);
+                showAppendedItem();
+              }
             }}
           />
         </div>

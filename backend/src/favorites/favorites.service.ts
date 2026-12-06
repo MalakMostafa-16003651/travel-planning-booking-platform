@@ -5,6 +5,7 @@ import { HotelsService } from '../hotels/hotels.service';
 import { ItinerariesService } from '../itineraries/itineraries.service';
 import { CreateFavoriteDto } from './dto/create-favorite.dto';
 import { FavoriteDto, FavoritePageDto } from './dto/favorite-response.dto';
+import type { FavoriteTargetType } from './dto/list-favorites-query.dto';
 import { FAVORITES_PAGE_SIZE } from './favorites.constants';
 import { Favorite } from './schemas/favorite.schema';
 
@@ -44,8 +45,11 @@ export class FavoritesService implements OnModuleInit {
     return this.present(created);
   }
 
-  async listMine(userId: string, page = 1): Promise<FavoritePageDto> {
-    const filter = { userId: objectId(userId) };
+  async listMine(userId: string, page = 1, type?: FavoriteTargetType): Promise<FavoritePageDto> {
+    // Filter references, not current target visibility: removed/private targets still occupy their saved row.
+    const filter = { userId: objectId(userId),
+      ...(type === 'hotel' ? { hotelId: { $exists: true } } : type === 'itinerary' ? { itineraryId: { $exists: true } } : {}),
+    };
     const [rows, total] = await Promise.all([
       this.favorites.find(filter).sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * FAVORITES_PAGE_SIZE).limit(FAVORITES_PAGE_SIZE).lean().exec(),
