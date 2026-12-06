@@ -87,8 +87,8 @@ export class ReportsService {
    * GEN-10: resolves an OPEN report.
    *
    * GEN-07 recovery: the report's state change and its audit entry always commit together in
-   * one transaction. The content owners' hide/delete operations do not take a session, so they
-   * run between the claim and that commit; if the audit commit fails, the claim is released and
+   * one transaction. This report-resolution path runs the content operation between the claim
+   * and that commit. If the audit commit fails, the claim is released and
    * a retry completes the missing report change and audit entry (hiding again is harmless; a
    * repeated delete finds the content gone and is recorded as such).
    */
@@ -150,17 +150,22 @@ export class ReportsService {
   }
 
   /**
-   * GEN-10: an admin hides, unhides or deletes content directly, without a report. Closing the
-   * open reports and the audit entry commit together after the owner's operation; a retry after
-   * an audit failure repeats the (idempotent) hide/unhide and records it.
+   * GEN-10: an admin hides, unhides or deletes content directly, without a report.
+   * GEN-07: direct deletion commits with report closure and the audit entry. A failed
+   * audit write rolls back the deletion. Hide/unhide remains safe to retry.
    */
   async moderate(adminId: string, type: ContentType, id: string, operation: 'hide' | 'unhide' | 'delete'): Promise<ContentModerationResultDto> {
     const targetType = toTargetType(type);
-    await this.content.assertDirectlyModeratable(targetType, id);
-    if (operation === 'delete') await this.content.delete(targetType, id);
-    else await this.content.setHidden(targetType, id, operation === 'hide');
+    if (operation !== 'delete') {
+      await this.content.assertDirectlyModeratable(targetType, id);
+      await this.content.setHidden(targetType, id, operation === 'hide');
+    }
 
     const closedReports = await this.connection.transaction(async (session) => {
+      if (operation === 'delete') {
+        await this.content.assertDirectlyModeratable(targetType, id, session);
+        await this.content.delete(targetType, id, session);
+      }
       const closed = operation === 'unhide' ? 0
         : await this.closeOpenReports(targetType, id, operation === 'hide' ? ReportStatus.CONTENT_HIDDEN : ReportStatus.CONTENT_DELETED, adminId, session);
       await this.auditLogs.log({

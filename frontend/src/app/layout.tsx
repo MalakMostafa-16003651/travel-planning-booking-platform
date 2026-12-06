@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import '@fontsource/fraunces/500.css';
+import '@fontsource/fraunces/600.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -8,6 +10,7 @@ import '@fontsource/manrope/700.css';
 import './globals.css';
 import { AppHeader } from '@/components/layout/app-header';
 import { Footer } from '@/components/layout/footer';
+import { ToastProvider } from '@/components/ui/toast';
 import { SessionProvider } from '@/features/auth/session-provider';
 import { SessionActions } from '@/features/auth/session-actions';
 import { HeaderAccount } from '@/features/auth/header-account';
@@ -19,12 +22,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <SessionProvider>
-          <AppHeader notificationSlot={<NotificationBell />} accountSlot={<HeaderAccount />} />
-          <SessionActions />
-          <main id="main-content" className="page-container page-content">
-            <Suspense fallback={<p role="status">Loading...</p>}>{children}</Suspense>
-          </main>
-          <Footer />
+          <ToastProvider>
+            <AppHeader notificationSlot={<NotificationBell />} accountSlot={<HeaderAccount />} />
+            <SessionActions />
+            <main id="main-content" className="page-container page-content">
+              <Suspense fallback={<p role="status">Loading...</p>}>{children}</Suspense>
+            </main>
+            <Footer />
+          </ToastProvider>
         </SessionProvider>
       </body>
     </html>

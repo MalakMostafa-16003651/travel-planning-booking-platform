@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Pagination, pageCount } from '@/components/data-table';
 import { Button } from '@/components/ui/button';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { FormField } from '@/components/ui/form-field';
@@ -8,6 +9,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { ApiError } from '@/lib/api/client';
 import { getBudgetSummary } from './api';
 import { CurrencySelect } from './budget-editor';
+import { DAY_PAGE_SIZE } from './day-pagination';
 import { categoryLabels, formatDateOnly, formatDayDate, money } from './format';
 import { BUDGET_CATEGORIES, type BudgetSummary } from './types';
 import { useItineraryCatalog } from './use-catalog';
@@ -21,6 +23,20 @@ function describe(error: unknown): string {
     return error.message;
   }
   return 'The budget could not be loaded.';
+}
+
+function useBreakdownPage<T>(items: readonly T[], label: string) {
+  const [requestedPage, setPage] = useState(1);
+  const totalPages = pageCount({ total: items.length, pageSize: DAY_PAGE_SIZE });
+  const page = Math.min(requestedPage, totalPages);
+  const start = (page - 1) * DAY_PAGE_SIZE;
+
+  return {
+    items: items.slice(start, start + DAY_PAGE_SIZE),
+    controls: totalPages > 1 && (
+      <Pagination page={page} totalPages={totalPages} total={items.length} pageSize={DAY_PAGE_SIZE} label={label} onPageChange={setPage} />
+    ),
+  };
 }
 
 /**
@@ -54,6 +70,9 @@ export function BudgetSummaryPanel({ itineraryId, refreshKey, onLoaded }: {
 
   const summary = state.kind === 'ok' ? state.summary : null;
   const shown = currency ?? summary?.currency ?? '';
+  const days = useBreakdownPage(summary?.byDay ?? [], 'Budget day pages');
+  const stops = useBreakdownPage(summary?.byCity ?? [], 'Budget city-stop pages');
+  const bookings = useBreakdownPage(summary?.linkedBookings ?? [], 'Budget linked booking pages');
 
   return (
     <section aria-labelledby="budget-heading" className="grid gap-4 rounded-card border border-border bg-card p-5">
@@ -121,7 +140,7 @@ export function BudgetSummaryPanel({ itineraryId, refreshKey, onLoaded }: {
                       </tr>
                     </thead>
                     <tbody>
-                      {summary.byDay.map(day => (
+                      {days.items.map(day => (
                         <tr key={day.dayId} className="border-b border-border">
                           <th scope="row" className="py-2 pr-3 text-left font-normal">Day {day.dayNumber} · {formatDayDate(day.date)}</th>
                           <td className="py-2 pr-3">{day.city}</td>
@@ -133,25 +152,28 @@ export function BudgetSummaryPanel({ itineraryId, refreshKey, onLoaded }: {
                     </tbody>
                   </table>
                 </div>
+                {days.controls}
                 <ul className="m-0 grid list-none gap-2 p-0 text-sm">
-                  {summary.byCity.map(stop => (
+                  {stops.items.map(stop => (
                     <li key={`${stop.firstDayNumber}-${stop.city}`} className="flex justify-between gap-3">
                       <span>{stop.city} · {stop.firstDayNumber === stop.lastDayNumber ? `day ${stop.firstDayNumber}` : `days ${stop.firstDayNumber}–${stop.lastDayNumber}`}</span>
                       <span className="font-semibold">{money(stop.total, summary.currency)}</span>
                     </li>
                   ))}
                 </ul>
-                {summary.linkedBookings && summary.linkedBookings.length > 0 && (
+                {stops.controls}
+                {bookings.items.length > 0 && (
                   <div className="grid gap-1 text-sm">
                     <p className="m-0 font-semibold text-ink">Linked bookings</p>
                     <ul className="m-0 grid list-none gap-1 p-0">
-                      {summary.linkedBookings.map(link => (
+                      {bookings.items.map(link => (
                         <li key={link.linkedBookingId} className="flex justify-between gap-3">
                           <span>{link.label ?? link.type}{!link.countsInBudget && <span className="text-muted"> · not counted</span>}</span>
                           <span className="font-semibold">{money(link.convertedAmount, summary.currency)}</span>
                         </li>
                       ))}
                     </ul>
+                    {bookings.controls}
                   </div>
                 )}
                 {summary.originalTotals.length > 0 && (

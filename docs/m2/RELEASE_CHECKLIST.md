@@ -21,8 +21,9 @@ journey drivers and peer checks. Cloud deployment is optional.
    The laptop running Nest needs the test secret and signing secret in the root
    `.env` and the test publishable key before the Next.js build. For the email
    checks, configure the designated SMTP inbox and the local verification and
-   password-reset URLs. For the itinerary budget check, configure the server's
-   FXRatesAPI key and confirm the converted total against the provider-backed rates.
+   password-reset URLs. For the itinerary budget check, confirm the converted
+   total against provider-backed rates. Configure the server's FXRatesAPI key
+   if the provider requires one for that environment.
 4. Check that the designated data includes active outbound and matching return
    flights, seats, an available two-room stay and the assigned moderator accounts.
    On 4 December the shared Atlas check found one future flight and no return.

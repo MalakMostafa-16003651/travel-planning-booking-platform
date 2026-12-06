@@ -208,3 +208,41 @@ test('account switch: a loaded admin page and its actions disappear when another
     await admin.close();
   }
 });
+
+test('GEN-02: admin date ranges explain the error on both fields', async ({ browser }) => {
+  const admin = await adminPage(browser);
+  const page = admin.page;
+  try {
+    const filters = [
+      { path: '/admin/bookings', fromLabel: 'Travel from', toLabel: 'Travel to' },
+      { path: '/admin/audit-logs', fromLabel: 'From', toLabel: 'To' },
+      { path: '/admin/analytics', fromLabel: 'Confirmed from', toLabel: 'Confirmed to' },
+    ];
+    for (const { path, fromLabel, toLabel } of filters) {
+      await page.goto(`${path}?from=2024-01-10&to=2024-01-05`);
+      const form = page.getByRole('search');
+      const from = form.getByLabel(fromLabel, { exact: true });
+      const to = form.getByLabel(toLabel, { exact: true });
+      await expect(from).toHaveAttribute('aria-invalid', 'true');
+      await expect(from).toHaveAccessibleDescription('Choose a start date on or before the end date.');
+      await expect(to).toHaveAttribute('aria-invalid', 'true');
+      await expect(to).toHaveAccessibleDescription('Choose an end date on or after the start date.');
+    }
+
+    await page.goto('/admin/analytics?from=2023-01-01&to=2024-01-06');
+    const form = page.getByRole('search');
+    const from = form.getByLabel('Confirmed from', { exact: true });
+    const to = form.getByLabel('Confirmed to', { exact: true });
+    await expect(from).toHaveAttribute('aria-invalid', 'true');
+    await expect(from).toHaveAccessibleDescription(/later start date.*366 days/);
+    await expect(to).toHaveAttribute('aria-invalid', 'true');
+    await expect(to).toHaveAccessibleDescription(/earlier end date.*366 days/);
+
+    await from.fill('2024-01-01');
+    await form.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(from).toHaveAttribute('aria-invalid', 'false');
+    await expect(to).toHaveAttribute('aria-invalid', 'false');
+  } finally {
+    await admin.close();
+  }
+});

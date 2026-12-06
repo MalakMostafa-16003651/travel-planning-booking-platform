@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { isValidObjectId, Model, Types } from 'mongoose';
+import { ClientSession, isValidObjectId, Model, Types } from 'mongoose';
 import { UserRole } from '../common/enums/user-role.enum';
 import { User } from '../users/schemas/user.schema';
 import { BLOG_PAGE_SIZE } from './blog.rules';
@@ -73,10 +73,10 @@ export class CommentsService {
     return this.toResponse(comment);
   }
 
-  async adminDeleteComment(commentId: string): Promise<void> {
-    const comment = isValidObjectId(commentId) ? await this.comments.findById(commentId).exec() : null;
+  async adminDeleteComment(commentId: string, session?: ClientSession): Promise<void> {
+    const comment = isValidObjectId(commentId) ? await this.comments.findById(commentId, undefined, { session }).exec() : null;
     if (!comment) throw new NotFoundException('Comment not found');
-    await this.deleteComment(comment);
+    await this.deleteComment(comment, session);
   }
 
   /** For reports (GEN-09): true only for a visible comment on a post the public can see. */
@@ -106,11 +106,11 @@ export class CommentsService {
     return comment;
   }
 
-  private async deleteComment(comment: CommentDocument): Promise<void> {
-    const deleted = await this.comments.deleteOne({ _id: comment._id }).exec();
+  private async deleteComment(comment: CommentDocument, session?: ClientSession): Promise<void> {
+    const deleted = await this.comments.deleteOne({ _id: comment._id }, { session }).exec();
     if (deleted.deletedCount === 1) {
       // Unconditional, so every removed row cancels exactly the increment of its creation in any order.
-      await this.posts.updateOne({ _id: comment.postId }, { $inc: { commentsCount: -1 } }).exec();
+      await this.posts.updateOne({ _id: comment.postId }, { $inc: { commentsCount: -1 } }, { session }).exec();
     }
   }
 

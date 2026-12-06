@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CalendarPlus, Copy, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api/client';
 import { RequestError } from './request-error';
 import type { BookingSegment } from './types';
@@ -95,10 +96,12 @@ export function TicketActions({ bookingId, bookingReference, segments, createdAt
 
 export function CopyReference({ reference }: { reference: string }) {
   const [message, setMessage] = useState('');
+  const toast = useToast();
   async function copy() {
     try {
       await navigator.clipboard.writeText(reference);
-      setMessage('Copied');
+      setMessage('');
+      toast('Booking reference copied');
     } catch {
       setMessage('Select the reference to copy it');
     }

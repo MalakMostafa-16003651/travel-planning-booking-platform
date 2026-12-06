@@ -6,6 +6,7 @@ import { ActionLink, CheckoutNotice, LoadFailed, TravelersOnly } from '@/feature
 import { checkoutLinks, checkoutPath } from '@/features/payments/routes';
 import { loadCheckout, settle } from '@/features/payments/server';
 import { isCheckoutType, isObjectId } from '@/features/payments/types';
+import { getServerSession } from '@/lib/api/server-session';
 
 // Rendering: dynamic SSR, never cached. The amount, policies, status and hold belong to one signed-in
 // traveler and change by the second, so every request reads them fresh with the traveler's cookies.
@@ -17,9 +18,12 @@ export default async function CheckoutPage({ params }: { params: Promise<{ type:
   if (!isCheckoutType(type) || !isObjectId(bookingId)) notFound();
 
   const here = checkoutPath(type, bookingId);
-  const loaded = settle(await loadCheckout(type, bookingId), here);
+  // Both reads use this request's cookies, so the viewer is the traveler the booking was authorized for.
+  const [checkout, viewer] = await Promise.all([loadCheckout(type, bookingId), getServerSession().catch(() => null)]);
+  const loaded = settle(checkout, here);
   if (loaded.kind === 'forbidden') return <TravelersOnly />;
   if (loaded.kind === 'error') return <LoadFailed message={loaded.message} retryHref={here} />;
+  if (!viewer) return <LoadFailed message="Your account could not be checked. Please try again." retryHref={here} />;
 
   const { policies, summary } = loaded.data;
   const serverNow = new Date().toISOString();
@@ -65,5 +69,5 @@ export default async function CheckoutPage({ params }: { params: Promise<{ type:
     );
   }
 
-  return <Checkout type={type} bookingId={bookingId} policies={policies} summary={summary} serverNow={serverNow} links={links} />;
+  return <Checkout ownerId={viewer.userId} type={type} bookingId={bookingId} policies={policies} summary={summary} serverNow={serverNow} links={links} />;
 }

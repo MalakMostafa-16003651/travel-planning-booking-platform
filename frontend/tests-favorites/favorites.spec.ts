@@ -180,6 +180,39 @@ test('more than ten saved hotels page through with the page in the URL; guests a
   await expect(main(page).getByRole('heading', { name: 'Access denied' })).toBeVisible();
 });
 
+test('/favorites reaches older hotels and itineraries beyond 200 mixed entries using real filtered pages', async ({ page }) => {
+  test.setTimeout(180_000);
+  const oldHotel = await fixture<Hotel>('hotel', { name: 'Old saved hotel beyond 200' });
+  const oldTrip = await fixture<Itinerary>('itinerary', { title: 'Old saved itinerary beyond 200' });
+  const account = await traveler(page);
+  expect((await api(page, 'POST', '/favorites', { hotelId: oldHotel.hotelId })).status).toBe(201);
+  expect((await api(page, 'POST', '/favorites', { itineraryId: oldTrip.itineraryId })).status).toBe(201);
+  await fixture('age-favorites', { email: account.email });
+  await fixture('many-favorites', { email: account.email, count: 205 });
+
+  const mixed = await api<{ total: number; pageSize: number }>(page, 'GET', '/favorites');
+  expect(mixed.body.total).toBe(207); expect(mixed.body.pageSize).toBe(10);
+  await page.goto('/favorites?page=21');
+  await expect(main(page).getByText('Page 21 of 21')).toBeVisible();
+  await expect(main(page).getByRole('article')).toHaveCount(6);
+  await expect(main(page).getByRole('link', { name: oldHotel.name })).toHaveAttribute('href', `/hotels/${oldHotel.hotelId}`);
+  await page.reload();
+  await expect(main(page).getByRole('link', { name: oldHotel.name })).toBeVisible();
+
+  await main(page).getByRole('link', { name: 'Public itineraries' }).click();
+  await expect(page).toHaveURL(/tab=itineraries/);
+  await expect(main(page).getByRole('article')).toHaveCount(1);
+  await expect(main(page).getByRole('link', { name: oldTrip.title })).toHaveAttribute('href', `/explore/itineraries/${oldTrip.itineraryId}`);
+  await expect(main(page).getByText('Showing your 200 most recent favourites.')).toHaveCount(0);
+  await fixture('make-private', { itineraryId: oldTrip.itineraryId });
+  await page.reload();
+  await expect(main(page).getByText('This itinerary is no longer available')).toBeVisible();
+  await expect(main(page).getByText(oldTrip.title)).toHaveCount(0);
+  await main(page).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('dialog', { name: 'Remove from favourites?' }).getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(main(page).getByText('No saved itineraries')).toBeVisible();
+});
+
 test('/favorites drops the previous traveler\'s saved items at once when another traveler signs in, and reads the new one\'s (two viewers)', async ({ page, context }) => {
   const hotelA = await fixture<Hotel>('hotel', { name: 'Saved by traveler A' });
   const hotelB = await fixture<Hotel>('hotel', { name: 'Saved by traveler B' });

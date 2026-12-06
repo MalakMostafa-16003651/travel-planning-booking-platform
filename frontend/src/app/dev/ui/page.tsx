@@ -65,10 +65,10 @@ export default function UiGalleryPage() {
       <Card>
         <h2 className="mb-6">Shared palette</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="gallery-swatch bg-ink text-white">Ink<br />#102A43</div>
-          <div className="gallery-swatch bg-primary text-white">Primary teal<br />#0E7490</div>
-          <div className="gallery-swatch bg-sand text-ink">Sand accent<br />#D5A66C</div>
-          <div className="gallery-swatch bg-canvas text-body">Canvas<br />#F7F9FA</div>
+          <div className="gallery-swatch bg-ink text-white">Navy ink<br />#0B1F3A</div>
+          <div className="gallery-swatch bg-primary text-white">Primary navy<br />#13315C</div>
+          <div className="gallery-swatch bg-sand text-ink">Gold accent<br />#C9A45C</div>
+          <div className="gallery-swatch bg-canvas text-body">Ivory canvas<br />#F7F4EE</div>
         </div>
       </Card>
     </div>

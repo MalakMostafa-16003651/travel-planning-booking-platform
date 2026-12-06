@@ -446,6 +446,20 @@ Updated docs/m2/PAYMENTS.md: the stripe listen command now lists the four handle
 new CLI requires it), Windows install and key locations, and three outdated "pending" lines.
 Details: docs/work-logs/16002290.md entry 23.
 ================================================
+Date: 2026-12-06
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-01, PAY-02, ACC-11 (#222 handoff item)
+
+Prompt (summary):
+"do everything needed for now" with the team's 6 Dec M2 handoff (check whether checkout clears
+the old information after an account switch).
+
+How the output was used:
+Checkout now hides the booking, amount and card form when another account signs in (or the
+traveler signs out) in another tab, and shows it again when the same traveler signs back in.
+Added a browser test. Details: docs/work-logs/16002290.md entry 24.
+================================================
 Date: 2026-11-24
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1234,6 +1248,17 @@ checks with disposable data, including a delayed session confirmation.
 Date: 2026-12-02
 Student: 16002979 (Person 4)
 Tool: Claude Code (Anthropic)
+Related Requirement: shared UI foundation (all M2 pages)
+
+Prompt:
+the frontend looks very simple ... i don't like the layout at all ... Malak gave the okay
+start working on it
+
+How the output was used:
+A design mockup was approved by Malak, then applied through the shared theme: new colors,
+serif headings, navy header and footer, a full-width home hero with the flight search
+floating over it, and restyled shared buttons, cards and fields. All six team browser
+suites were rerun. Details: docs/work-logs/16002979.md section 10.
 Related Requirement: FLT-23, FLT-25, FLT-01
 
 Prompt:
@@ -1396,6 +1421,7 @@ How the output was used:
 Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
 (picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
 locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
+================================================
 
 ================================================
 Date: 2026-12-02
@@ -1407,6 +1433,12 @@ Use: Applied the generated form, manage page and flights list links, ran typeche
 
 ================================================
 Date: 2026-12-04
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's policies page for the extra-baggage price and the cancellation refund tiers (FLT-08, FLT-09) and the per-flight passenger and booking list with CSV export (FLT-29), following the team leader's issue #221.
+Use: Applied the generated policies form, passenger list and pages, added the Policies link to the airline navigation and a Passengers link to the flights list, ran typecheck and build, and tested in Chrome: invalid policy input, saved policies after reload, another airline's data not shown, and the passenger list with CSV download. Opened a pull request into develop and used the disposable backend test setup instead of the shared Atlas for the booking checks.
+================================================
+
 Student: 16003651 (Malak, Person 1)
 Tool: Codex (OpenAI)
 Related Requirement: PAY-01, BLG-10, M2 final integration and setup
@@ -1419,3 +1451,86 @@ checkout trace to add an elapsed-time deadline and test recovery after a
 stalled request. Tightened the blog image-removal test to wait for the
 successful DELETE. Kept shared-service evidence separate from local fixtures.
 ================================================
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-21, #208 (query indexes)
+
+Prompt summary:
+Add the optional index for the hotel refund retry sweep in a separate small PR, only in
+my hotel-bookings schema. Show the before and after with explain on a disposable local
+MongoDB, add a small test like the one in #213, and run my hotel-bookings and reviews
+backend tests and the build.
+
+How the output was used:
+Added one index { status, refundDue, updatedAt, _id } to the hotel booking schema. On
+30,000 seeded reservations the sweep went from reading 5,036 index keys and documents
+with an in-memory sort to reading exactly the 100 it returns, in index order. Added a
+test that the sweep's winning plan uses the new index with no collection scan or sort.
+Builds pass; 107 hotel-bookings and review tests pass (one Swagger read reset once and
+passed on rerun).
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, HTL-24
+
+Prompt summary:
+All four of my M2 pull requests are merged. For #166, check that my merged code covers
+what the team leader asked for on hotel review reports (guest sign-in and return, a
+successful report and a repeat report), add a browser test in a small PR if one is
+missing, and post the result on #166.
+
+How the output was used:
+The successful report was already tested. Added one Chrome test for the guest sign-in
+and return to the same hotel page, a double click that still sends one report, and a
+repeat report after a reload that shows "You already reported this review." with no
+error. The hotel suite passes 32/32 against a disposable local backend; typecheck passes.
+
+================================================
+Date: 2026-12-05
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-05, ITN-05, ITN-08, ITN-21
+
+Prompt summary: Take on the itinerary day pagination fix while Kiki is unavailable.
+
+How the output was used:
+Reused the shared Pagination component for the editor and both read views.
+Kept the full day order for mutations and the full itinerary for budgets
+and export. Added and ran an 11-day browser regression for both views,
+page-boundary reordering, reload and deletion. The builds and all 21
+itinerary browser tests passed against disposable data.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Malak, Person 1)
+Tool: Codex with delegated Codex assistance
+Prompt summary: Audit Milestone 2 against the official workbook, project description and team handoffs, fix confirmed gaps, and run the repository's checks.
+Use of output: Codex traced the requirement rows to the merged code and added focused fixes for public and moderator hotel room pages, nested itinerary lists and budget breakdowns, admin date errors, and true server pagination for favourite types. Codex used the existing application's API contracts and components and added regression coverage. Review and test results are recorded on the pull request.
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-02, GEN-05, GEN-07, HTL-04/05/06/08/15, BON-02
+
+Prompt excerpt:
+"I want you to analyze the entire repo. Make sure you have cloned and updated.
+Try to solve any conflicts if there's any."
+
+Use:
+Compared develop and the open airline PR against the official workbook. Used
+AI assistance to draft and review paging fixes, inline date errors, and a
+transaction for direct moderation deletion, cleanup, report closure, and audit.
+Documented the changes, peer checks, and release dependencies in #228 and #227.
+
+Verification:
+Built both applications and type-checked the frontend. Ran six focused Chrome
+checks, 24 favourites backend checks, and 27 moderation and blog checks. The
+new tests simulate an audit insert followed by failure for all four content types
+and verify rollback plus a single audit on retry. Team peer decisions are pending.
