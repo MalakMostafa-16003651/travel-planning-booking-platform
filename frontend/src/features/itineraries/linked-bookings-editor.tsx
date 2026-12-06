@@ -16,6 +16,7 @@ import { apiClient } from '@/lib/api/client';
 import { formatMoneyMinorUnits } from '@/lib/format/money';
 import type { Mutate } from './activity-editor';
 import * as api from './api';
+import { NestedListPagination, useNestedListPage } from './nested-list-pagination';
 import { formatDateOnly, formatDayDate, money } from './format';
 import type { Itinerary, ItineraryDay, LinkedBooking } from './types';
 
@@ -81,16 +82,24 @@ const statusTone = (status: string | null) => (status === 'CONFIRMED' || status 
 export function LinkedBookingsEditor({ itinerary, busy, mutate }: { itinerary: Itinerary; busy: boolean; mutate: Mutate }) {
   const links = itinerary.linkedBookings ?? [];
   const [adding, setAdding] = useState(false);
+  const { visible, pagination, showAppendedItem } = useNestedListPage(links);
   const dayOf = (dayId: string) => itinerary.days.find(day => day.dayId === dayId);
 
   return (
     <div className="grid gap-3">
       {links.length === 0 && !adding && <p className="m-0 text-sm text-muted">No bookings linked yet. Linked confirmed bookings are added to the budget once, at their live price.</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
-        {links.map(link => <LinkedRow key={link.linkedBookingId} link={link} day={dayOf(link.dayId)} itineraryId={itinerary.itineraryId} busy={busy} mutate={mutate} />)}
+        {visible.map(link => <LinkedRow key={link.linkedBookingId} link={link} day={dayOf(link.dayId)} itineraryId={itinerary.itineraryId} busy={busy} mutate={mutate} />)}
       </ul>
+      <NestedListPagination {...pagination} label="Linked bookings pages" disabled={busy || adding} />
       {adding
-        ? <LinkForm itinerary={itinerary} busy={busy} onCancel={() => setAdding(false)} onLink={async input => { const ok = await mutate(() => api.linkBooking(itinerary.itineraryId, input), 'Booking linked. It now counts in the budget.'); if (ok) setAdding(false); }} />
+        ? <LinkForm itinerary={itinerary} busy={busy} onCancel={() => setAdding(false)} onLink={async input => {
+          const ok = await mutate(() => api.linkBooking(itinerary.itineraryId, input), 'Booking linked. It now counts in the budget.');
+          if (ok) {
+            setAdding(false);
+            showAppendedItem();
+          }
+        }} />
         : links.length >= MAX_LINKED
           ? <p className="m-0 text-sm text-muted">The limit of {MAX_LINKED} linked bookings is reached.</p>
           : <div><Button variant="secondary" disabled={busy || itinerary.days.length === 0} onClick={() => setAdding(true)}>Link a booking</Button></div>}

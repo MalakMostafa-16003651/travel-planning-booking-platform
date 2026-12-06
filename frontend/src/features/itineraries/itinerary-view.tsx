@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { BudgetSummaryPanel } from './budget-summary';
 import { DAY_PAGE_SIZE, getItineraryDayPage } from './day-pagination';
 import { PdfExport } from './pdf-export';
+import { PagedItineraryList } from './nested-list-pagination';
 import { categoryLabels, formatDateRange, formatDayDate, money, pluralize, transportLabels, visibilityLabels } from './format';
 import type { Activity, Itinerary } from './types';
 
@@ -77,18 +78,20 @@ export function ItineraryView({ itinerary, countryNames, isOwner, actions, reque
                         {day.notes && <p className="m-0 whitespace-pre-line">{day.notes}</p>}
                         {day.activities.length === 0
                           ? <p className="m-0 text-sm text-muted">No activities planned.</p>
-                          : <ul className="m-0 grid list-none gap-3 p-0">{day.activities.map(activity => <ActivityItem key={activity.activityId} activity={activity} />)}</ul>}
+                          : <PagedItineraryList className="m-0 grid list-none gap-3 p-0" label={`Activities for day ${day.dayNumber} pages`}>
+                              {day.activities.map(activity => <ActivityItem key={activity.activityId} activity={activity} />)}
+                            </PagedItineraryList>}
                         {day.budgets.length > 0 && (
                           <div className="grid gap-1">
                             <h4 className="m-0 text-sm font-semibold text-ink">Budget entries</h4>
-                            <ul className="m-0 grid list-none gap-1 p-0 text-sm">
+                            <PagedItineraryList className="m-0 grid list-none gap-1 p-0 text-sm" label={`Budget entries for day ${day.dayNumber} pages`}>
                               {day.budgets.map(entry => (
                                 <li key={entry.budgetId} className="flex flex-wrap justify-between gap-2">
                                   <span>{categoryLabels[entry.category]}{entry.description && <span className="text-muted"> · {entry.description}</span>}</span>
                                   <span>{money(entry.amount, entry.currency)}</span>
                                 </li>
                               ))}
-                            </ul>
+                            </PagedItineraryList>
                           </div>
                         )}
                       </Card>
@@ -114,14 +117,14 @@ export function ItineraryView({ itinerary, countryNames, isOwner, actions, reque
       {itinerary.transportCosts.length > 0 && (
         <section aria-labelledby="view-transport" className="grid gap-2">
           <h2 id="view-transport" className="m-0 text-xl">Intercity transport</h2>
-          <ul className="m-0 grid list-none gap-2 p-0">
+          <PagedItineraryList className="m-0 grid list-none gap-2 p-0" label="Intercity transport pages">
             {itinerary.transportCosts.map(cost => (
               <li key={cost.transportCostId} className="flex flex-wrap justify-between gap-2 rounded-control border border-border bg-card p-3 text-sm">
                 <span>{cost.fromCity} → {cost.toCity} · {transportLabels[cost.mode]}{cost.dayNumber ? ` · Day ${cost.dayNumber}` : ''}</span>
                 <span className="font-semibold">{money(cost.amount, cost.currency)}</span>
               </li>
             ))}
-          </ul>
+          </PagedItineraryList>
         </section>
       )}
 

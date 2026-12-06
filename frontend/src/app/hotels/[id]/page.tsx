@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { Star } from "lucide-react";
+import { readPage } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { FavoriteButton } from "@/features/favorites";
 import { PhotoGallery } from "@/features/hotels/hotel-detail/PhotoGallery";
 import { RoomSelector } from "@/features/hotels/hotel-detail/RoomSelector";
 import { StayCheckForm } from "@/features/hotels/hotel-detail/StayCheckForm";
-import { getHotelDetail } from "@/features/hotels/hotel-detail/server-fetch";
+import { getAvailableRoomPage, getHotelDetail } from "@/features/hotels/hotel-detail/server-fetch";
 import { HotelReviews } from "@/features/review-replies";
 
 // Rendering: dynamic. Profile is mostly public, but availableRooms/reviews are
@@ -31,7 +32,11 @@ export default async function HotelDetailPage({
   const hotel = await getHotelDetail(id, { checkIn: checkIn || undefined, checkOut: checkOut || undefined });
   if (!hotel) notFound();
 
-  const hasStay = Boolean(checkIn && checkOut);
+  const roomPage = Math.min(readPage(raw, "roomPage"), hotel.availableRooms?.totalPages || 1);
+  const requestedRooms = roomPage > 1
+    ? await getAvailableRoomPage(hotel.hotelId, { checkIn, checkOut, page: roomPage })
+    : null;
+  const rooms = requestedRooms?.items.length ? requestedRooms : hotel.availableRooms;
 
   return (
     <div className="page-container page-content stack">
@@ -82,8 +87,15 @@ export default async function HotelDetailPage({
       <section aria-labelledby="hotel-rooms-heading" className="stack">
         <h2 id="hotel-rooms-heading" className="m-0">Available rooms</h2>
         <StayCheckForm hotelId={hotel.hotelId} initialCheckIn={checkIn} initialCheckOut={checkOut} initialGuests={guests} />
-        {hasStay && hotel.availableRooms && (
-          <RoomSelector hotelId={hotel.hotelId} rooms={hotel.availableRooms} checkIn={checkIn} checkOut={checkOut} initialGuests={guests} />
+        {checkIn && checkOut && rooms && (
+          <RoomSelector
+            key={JSON.stringify([hotel.hotelId, checkIn, checkOut, guests])}
+            hotelId={hotel.hotelId}
+            rooms={rooms}
+            checkIn={checkIn}
+            checkOut={checkOut}
+            initialGuests={guests}
+          />
         )}
       </section>
 
