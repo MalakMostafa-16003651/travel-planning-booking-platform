@@ -154,6 +154,35 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
   });
 
+  test('signing in as another traveler in a second tab clears the open checkout', async ({ page, context }) => {
+    const flight = await fixture<Flight>('flight');
+    const owner = await newTraveler(page);
+    const id = await hold(page, [flight]);
+    await page.goto(`/checkout/flight/${id}`);
+    await acceptPolicies(page);
+    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+
+    // B signs in from another tab of the same browser; A's checkout tab regains focus.
+    const other = await context.newPage();
+    await signIn(other, await fixture<Account>('user'));
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(main(page).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
+    await expect(main(page).getByText(flight.flightNumber)).toHaveCount(0);
+    await expect(main(page).getByText('$150.00')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', `/login?returnTo=${encodeURIComponent(`/checkout/flight/${id}`)}`);
+
+    // The owner signs in again: the same tab shows checkout again, and nothing was paid meanwhile.
+    await signIn(other, owner);
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('$150.00');
+    expect(await page.evaluate(() => (window as unknown as { __fakeStripe: { confirmations: unknown[] } }).__fakeStripe.confirmations.length)).toBe(0);
+  });
+
   test('policies must be accepted first; a paid booking is confirmed only by the signed webhook', async ({ page }) => {
     const flight = await fixture<Flight>('flight');
     await newTraveler(page);

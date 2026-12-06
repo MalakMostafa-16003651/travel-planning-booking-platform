@@ -11,7 +11,9 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { LoadingState } from '@/components/ui/loading-state';
 import { loginHref } from '@/config/routes';
 import { BookingEmailGate, isEmailVerificationRequiredError, verificationPath } from '@/features/auth/email-verification';
+import { useSession } from '@/features/auth/session-provider';
 import { ApiError, apiClient } from '@/lib/api/client';
+import { CheckoutNotice } from './checkout-states';
 import { formatPolicyAmount } from './money';
 import { PaymentForm } from './payment-form';
 import { PolicyDetails } from './policy-details';
@@ -112,7 +114,26 @@ function CheckoutError({ error, returnTo }: { error: unknown; returnTo: string }
  * hold all come from the server; this component never sends an amount and never decides that a payment
  * succeeded. That is the result page's job, and it asks the backend.
  */
-export function Checkout({ type, bookingId, policies, summary, serverNow, links }: CheckoutProps) {
+export function Checkout(props: CheckoutProps) {
+  const { user } = useSession();
+  // The traveler this page was opened for: the first account the session reports.
+  const owner = useRef<string | null>(null);
+  if (user && owner.current === null) owner.current = user.userId;
+  // Signing out, or signing in as someone else in another tab, clears the booking, the amount and the
+  // card form from this tab. Signing back in as the same traveler shows checkout again.
+  if (owner.current !== null && user?.userId !== owner.current) {
+    return (
+      <CheckoutNotice
+        title="Your account changed"
+        message="You signed out, or signed in with a different account, after opening this page. This booking is hidden here and cannot be paid from this account. Sign in as the traveler who made it to continue. The booking stays held until its timer ends."
+        action={<a href={loginHref(checkoutPath(props.type, props.bookingId))}>Sign in</a>}
+      />
+    );
+  }
+  return <CheckoutBody {...props} />;
+}
+
+function CheckoutBody({ type, bookingId, policies, summary, serverNow, links }: CheckoutProps) {
   const router = useRouter();
   const here = checkoutPath(type, bookingId);
   const [checked, setChecked] = useState(false);

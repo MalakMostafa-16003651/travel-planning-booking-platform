@@ -446,6 +446,20 @@ Updated docs/m2/PAYMENTS.md: the stripe listen command now lists the four handle
 new CLI requires it), Windows install and key locations, and three outdated "pending" lines.
 Details: docs/work-logs/16002290.md entry 23.
 ================================================
+Date: 2026-12-06
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-01, PAY-02, ACC-11 (#222 handoff item)
+
+Prompt (summary):
+"do everything needed for now" with the team's 6 Dec M2 handoff (check whether checkout clears
+the old information after an account switch).
+
+How the output was used:
+Checkout now hides the booking, amount and card form when another account signs in (or the
+traveler signs out) in another tab, and shows it again when the same traveler signs back in.
+Added a browser test. Details: docs/work-logs/16002290.md entry 24.
+================================================
 Date: 2026-11-24
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
