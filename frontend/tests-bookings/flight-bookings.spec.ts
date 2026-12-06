@@ -196,6 +196,12 @@ test.describe('FLT-23 and FLT-25: ticket and lists', () => {
     await expect(main(page).getByText(/^[A-Z2-9]{8}$/)).toBeVisible();
     await expect(page.getByRole('article', { name: /Outbound flight .* Cairo to Dubai/ })).toBeVisible();
     await expect(page.getByRole('article', { name: /Return flight .* Dubai to Cairo/ })).toBeVisible();
+    // Boarding pass: the airline from its public profile and one boarding code per flight.
+    const outboundPass = page.getByRole('article', { name: /Outbound flight/ });
+    await expect(outboundPass.getByText('Nile Air')).toBeVisible();
+    await expect(outboundPass.getByText('Boarding code', { exact: true })).toBeVisible();
+    await expect(outboundPass.getByRole('img', { name: `Boarding code for ${outbound.flightNumber}, booking`, exact: false })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^Boarding code for / })).toHaveCount(2);
     expect(await fixture('cabin', { id: outbound.cabinId })).toEqual({ held: 0, booked: 1 });
     expect(await fixture('cabin', { id: inbound.cabinId })).toEqual({ held: 0, booked: 1 });
 
