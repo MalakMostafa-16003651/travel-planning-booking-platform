@@ -114,14 +114,33 @@ function CheckoutError({ error, returnTo }: { error: unknown; returnTo: string }
  * hold all come from the server; this component never sends an amount and never decides that a payment
  * succeeded. That is the result page's job, and it asks the backend.
  */
-export function Checkout(props: CheckoutProps) {
-  const { user } = useSession();
-  // The traveler this page was opened for: the first account the session reports.
-  const owner = useRef<string | null>(null);
-  if (user && owner.current === null) owner.current = user.userId;
-  // Signing out, or signing in as someone else in another tab, clears the booking, the amount and the
-  // card form from this tab. Signing back in as the same traveler shows checkout again.
-  if (owner.current !== null && user?.userId !== owner.current) {
+/**
+ * Checkout is read on the server for one traveler (`ownerId`, the verified viewer of that render). The body is
+ * shown only while the browser session confirms that same account, like AccountBound (hotel reservation) and
+ * PostEditorSession (blog editor). After a switch to another account, or a sign-out, the booking, amount,
+ * policies and card form are removed. When the traveler signs back in, the page is read again on the server
+ * first, so the hold countdown and status are current (or the expired notice shows).
+ */
+export function Checkout({ ownerId, ...props }: CheckoutProps & { ownerId: string }) {
+  const { user, loading, error } = useSession();
+  const router = useRouter();
+  const confirmedOwner = !loading && user?.userId === ownerId;
+  const switched = !loading && !error && !confirmedOwner;
+  // The serverNow of the render that was on screen when the account changed. Set: re-read before showing it again.
+  const [staleRender, setStaleRender] = useState<string | null>(null);
+  const waitingForFreshRender = confirmedOwner && staleRender === props.serverNow;
+
+  useEffect(() => {
+    if (switched) setStaleRender(previous => previous ?? props.serverNow);
+  }, [switched, props.serverNow]);
+
+  useEffect(() => {
+    if (!confirmedOwner || staleRender === null) return;
+    if (staleRender === props.serverNow) router.refresh();
+    else setStaleRender(null);
+  }, [confirmedOwner, staleRender, props.serverNow, router]);
+
+  if (switched) {
     return (
       <CheckoutNotice
         title="Your account changed"
@@ -129,6 +148,17 @@ export function Checkout(props: CheckoutProps) {
         action={<a href={loginHref(checkoutPath(props.type, props.bookingId))}>Sign in</a>}
       />
     );
+  }
+  if (error && !user) {
+    return (
+      <div className="grid gap-3">
+        <ErrorAlert title="We could not check your account" message="Reload checkout to try again. Your booking stays held until its timer ends." />
+        <a href={checkoutPath(props.type, props.bookingId)}>Reload checkout</a>
+      </div>
+    );
+  }
+  if (!confirmedOwner || waitingForFreshRender) {
+    return <LoadingState label={waitingForFreshRender ? 'Updating checkout…' : 'Checking the signed-in account…'} />;
   }
   return <CheckoutBody {...props} />;
 }
