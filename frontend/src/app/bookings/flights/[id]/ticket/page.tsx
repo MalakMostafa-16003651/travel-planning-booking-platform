@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Travelers, payingSteps } from '@/features/flight-bookings/booking-details';
 import { ConfirmationWatch } from '@/features/flight-bookings/confirmation-watch';
 import { FlightTicket } from '@/features/flight-bookings/flight-ticket';
-import { money } from '@/features/flight-bookings/format';
+import { localIsoDate, money } from '@/features/flight-bookings/format';
 import { LinkButton } from '@/features/flight-bookings/link-button';
 import { LoadFailed, TravelerOnly } from '@/features/flight-bookings/page-states';
 import { loadAirlines, loadAirports, loadBooking, settle } from '@/features/flight-bookings/server';
@@ -78,7 +78,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         <FlightTicket key={segment.flightId} segment={segment} label={booking.segments.length > 1 ? legLabels[index] : undefined} airports={airports} airline={airlines[segment.airlineId]}>
           <div className="col-span-2 md:col-span-1">
             <dt>Boarding code</dt>
-            <dd className="m-0 mt-2"><TicketQr reference={booking.bookingReference!} flightNumber={segment.flightNumber} departureAt={segment.departureAt} /></dd>
+            <dd className="m-0 mt-2"><TicketQr reference={booking.bookingReference!} flightNumber={segment.flightNumber} departureDate={localIsoDate(segment.departureAt, segment.departureTimeZone)} /></dd>
           </div>
         </FlightTicket>
       ))}
