@@ -21,6 +21,7 @@ export interface AvailabilityManagerProps {
 }
 
 const statusTone: Record<string, BadgeTone> = { AVAILABLE: "success", BOOKED: "info", BLOCKED: "neutral" };
+const statusLabel: Record<string, string> = { AVAILABLE: "Available", BOOKED: "Booked", BLOCKED: "Blocked" };
 
 function RoomAvailabilityCard({ hotelId, room, onRefresh }: { hotelId: string; room: RoomAvailabilityItem; onRefresh: () => void }) {
   const [ranges, setRanges] = useState<BookableRange[]>(room.bookableRanges);
@@ -85,7 +86,10 @@ function RoomAvailabilityCard({ hotelId, room, onRefresh }: { hotelId: string; r
       <div className="flex flex-wrap gap-1 overflow-x-auto pb-1">
         {room.days.map(day => (
           <span key={day.date} title={`${day.date}: ${day.status}${day.reason ? ` (${day.reason})` : ""}${day.bookingReference ? ` (${day.bookingReference})` : ""}`}>
-            <Badge tone={statusTone[day.status] ?? "neutral"}>{day.date.slice(5)}</Badge>
+            <Badge tone={statusTone[day.status] ?? "neutral"}>
+              {day.date.slice(5)} · {statusLabel[day.status] ?? day.status}
+              {day.bookingReference && " · " + day.bookingReference}
+            </Badge>
           </span>
         ))}
         {room.days.length === 0 && <p className="m-0 text-sm text-muted">No days in the selected window.</p>}

@@ -42,7 +42,7 @@ export interface Favorite {
   updatedAt: string;
 }
 
-/** GET /api/favorites: newest first, 10 per page, hotels and itineraries mixed (no type filter). */
+/** GET /api/favorites: newest first, 10 per page. Optional type=hotel|itinerary; omitted type keeps the mixed list. */
 export interface FavoritePage {
   items: Favorite[];
   page: number;

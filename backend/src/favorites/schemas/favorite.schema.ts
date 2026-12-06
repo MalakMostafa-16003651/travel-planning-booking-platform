@@ -34,3 +34,10 @@ FavoriteSchema.index({ userId: 1, itineraryId: 1 }, {
   unique: true, partialFilterExpression: { itineraryId: { $exists: true } }, name: 'favorites_unique_user_itinerary',
 });
 FavoriteSchema.index({ userId: 1, createdAt: -1, _id: -1 }, { name: 'favorites_owner_newest' });
+// Type-filtered pages retain the same newest-first order without scanning the other target type.
+FavoriteSchema.index({ userId: 1, createdAt: -1, _id: -1 }, {
+  partialFilterExpression: { hotelId: { $exists: true } }, name: 'favorites_owner_hotel_newest',
+});
+FavoriteSchema.index({ userId: 1, createdAt: -1, _id: -1 }, {
+  partialFilterExpression: { itineraryId: { $exists: true } }, name: 'favorites_owner_itinerary_newest',
+});

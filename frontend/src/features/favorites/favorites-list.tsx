@@ -49,22 +49,20 @@ const empty: Record<FavoriteTargetType, { title: string; description: string; hr
 };
 
 /** `ownerId` is the traveler the items were read for (see ViewerBound). */
-export function FavoritesList({ type, items, page, ownerId }: { type: FavoriteTargetType; items: Favorite[]; page: number; ownerId: string }) {
-  const totalPages = Math.max(1, Math.ceil(items.length / FAVORITES_PAGE_SIZE));
-  const shown = items.slice((page - 1) * FAVORITES_PAGE_SIZE, page * FAVORITES_PAGE_SIZE);
-  if (items.length === 0) {
+export function FavoritesList({ type, items, page, total, totalPages, pageSize = FAVORITES_PAGE_SIZE, ownerId }: { type: FavoriteTargetType; items: Favorite[]; page: number; total: number; totalPages: number; pageSize?: number; ownerId: string }) {
+  if (total === 0) {
     const { title, description, href, action } = empty[type];
     return <EmptyState title={title} description={description} action={<Link href={href} className={buttonClassName('primary')}>{action}</Link>} />;
   }
-  if (shown.length === 0) {
+  if (items.length === 0) {
     return <EmptyState title="This page is empty" description={`There ${totalPages === 1 ? 'is only 1 page' : `are only ${totalPages} pages`}.`} action={<Link href={favoritesHref(type)} className={buttonClassName('primary')}>Go to the first page</Link>} />;
   }
   return (
     <div className="grid gap-4">
       <ul className="m-0 grid list-none gap-3 p-0">
-        {shown.map(favorite => <li key={favorite.favoriteId}><FavoriteRow favorite={favorite} ownerId={ownerId} /></li>)}
+        {items.map(favorite => <li key={favorite.favoriteId}><FavoriteRow favorite={favorite} ownerId={ownerId} /></li>)}
       </ul>
-      <Pagination page={page} totalPages={totalPages} total={items.length} pageSize={FAVORITES_PAGE_SIZE} label="Favourite pages" hrefForPage={next => favoritesHref(type, next)} />
+      <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} label="Favourite pages" hrefForPage={next => favoritesHref(type, next)} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { RefundSummary } from './refund-status';
 import { SeatsCard } from './seats-card';
 import { searchHref } from './selection';
 import { CopyReference, TicketActions } from './ticket-actions';
-import type { Airport, FlightBooking } from './types';
+import type { AirlineBrand, Airport, FlightBooking } from './types';
 
 const legLabels = ['Outbound', 'Return'];
 
@@ -29,7 +29,12 @@ export const payingSteps = [
   { id: 'flights', label: 'Flights' }, { id: 'passengers', label: 'Travelers' }, { id: 'review', label: 'Review' }, { id: 'payment', label: 'Payment' },
 ];
 
-export function BookingDetails({ booking, airports, serverNow }: { booking: FlightBooking; airports: Record<string, Airport>; serverNow: string }) {
+export function BookingDetails({ booking, airports, airlines = {}, serverNow }: {
+  booking: FlightBooking;
+  airports: Record<string, Airport>;
+  airlines?: Record<string, AirlineBrand>;
+  serverNow: string;
+}) {
   const status = effectiveStatus(booking.status, booking.holdExpiresAt, serverNow);
   const [outbound] = booking.segments;
   const beforeDeparture = new Date(outbound.departureAt) > new Date(serverNow);
@@ -64,7 +69,7 @@ export function BookingDetails({ booking, airports, serverNow }: { booking: Flig
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid min-w-0 gap-6">
           {booking.segments.map((segment, index) => (
-            <FlightTicket key={segment.flightId} segment={segment} label={booking.segments.length > 1 ? legLabels[index] : undefined} airports={airports}>
+            <FlightTicket key={segment.flightId} segment={segment} label={booking.segments.length > 1 ? legLabels[index] : undefined} airports={airports} airline={airlines[segment.airlineId]}>
               <SeatLine booking={booking} flightId={segment.flightId} />
             </FlightTicket>
           ))}
