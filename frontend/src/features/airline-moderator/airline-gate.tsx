@@ -8,6 +8,7 @@ import { useSession } from '@/features/auth/session-provider';
 const LINKS = [
   { href: '/moderator/airline', label: 'Airline' },
   { href: '/moderator/airline/flights', label: 'Flights' },
+  { href: '/moderator/airline/policies', label: 'Policies' },
 ];
 
 function Shell({ children }: { children: ReactNode }) {
