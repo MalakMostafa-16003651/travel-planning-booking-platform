@@ -1259,6 +1259,17 @@ A design mockup was approved by Malak, then applied through the shared theme: ne
 serif headings, navy header and footer, a full-width home hero with the flight search
 floating over it, and restyled shared buttons, cards and fields. All six team browser
 suites were rerun. Details: docs/work-logs/16002979.md section 10.
+Related Requirement: FLT-23, FLT-25, FLT-01
+
+Prompt:
+tell me a few extra things we can add ... to make the site look way more realistic ...
+Okay do them all
+
+How the output was used:
+The Person 4 part: the e-ticket became a boarding pass with a dark stub, the airline's logo
+and name, and a QR boarding code per flight. Other suggestions went to their owners as
+issues, and a demo-data seed script went into its own PR. Details:
+docs/work-logs/16002979.md section 11.
 ================================================
 
 ================================================

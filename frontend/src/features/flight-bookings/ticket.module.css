@@ -19,12 +19,17 @@
 
 .route { padding: 24px; }
 
+/* The tear-off stub is the dark part of a boarding pass. */
 .stub {
   position: relative;
   padding: 16px 24px 20px;
   border-top: 2px dashed var(--border-subtle);
-  background: var(--surface-canvas);
+  background: var(--brand-ink);
+  color: #f7f4ee;
 }
+.stub dt { color: #c8cfdb; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.stub dd { color: #f7f4ee; }
+.stub a { color: var(--brand-sand); }
 
 /* The two punched notches where the stub tears off. */
 .stub::before,

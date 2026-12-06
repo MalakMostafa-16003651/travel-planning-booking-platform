@@ -8,11 +8,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Travelers, payingSteps } from '@/features/flight-bookings/booking-details';
 import { ConfirmationWatch } from '@/features/flight-bookings/confirmation-watch';
 import { FlightTicket } from '@/features/flight-bookings/flight-ticket';
-import { money } from '@/features/flight-bookings/format';
+import { localIsoDate, money } from '@/features/flight-bookings/format';
 import { LinkButton } from '@/features/flight-bookings/link-button';
 import { LoadFailed, TravelerOnly } from '@/features/flight-bookings/page-states';
-import { loadAirports, loadBooking, settle } from '@/features/flight-bookings/server';
+import { loadAirlines, loadAirports, loadBooking, settle } from '@/features/flight-bookings/server';
 import { CopyReference, TicketActions } from '@/features/flight-bookings/ticket-actions';
+import { TicketQr } from '@/features/flight-bookings/ticket-qr';
 
 // Rendering: dynamic SSR. FLT-23 confirmation and e-ticket, shown only from the server's own status.
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   if (loaded.kind === 'error') return <LoadFailed message={loaded.message} retryHref={here} />;
 
   const booking = loaded.data;
+  const airlines = await loadAirlines(booking.segments);
   const serverNow = new Date().toISOString();
   const status = effectiveStatus(booking.status, booking.holdExpiresAt, serverNow);
 
@@ -73,7 +75,12 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         </div>
       </header>
       {booking.segments.map((segment, index) => (
-        <FlightTicket key={segment.flightId} segment={segment} label={booking.segments.length > 1 ? legLabels[index] : undefined} airports={airports} />
+        <FlightTicket key={segment.flightId} segment={segment} label={booking.segments.length > 1 ? legLabels[index] : undefined} airports={airports} airline={airlines[segment.airlineId]}>
+          <div className="col-span-2 md:col-span-1">
+            <dt>Boarding code</dt>
+            <dd className="m-0 mt-2"><TicketQr reference={booking.bookingReference!} flightNumber={segment.flightNumber} departureDate={localIsoDate(segment.departureAt, segment.departureTimeZone)} /></dd>
+          </div>
+        </FlightTicket>
       ))}
       <Travelers booking={booking} />
       <Card className="grid gap-4">

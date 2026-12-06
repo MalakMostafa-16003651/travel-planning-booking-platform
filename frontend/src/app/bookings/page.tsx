@@ -9,8 +9,8 @@ import { FlightTicket } from '@/features/flight-bookings/flight-ticket';
 import { count, daysUntil } from '@/features/flight-bookings/format';
 import { LinkButton } from '@/features/flight-bookings/link-button';
 import { LoadFailed, TravelerOnly } from '@/features/flight-bookings/page-states';
-import { loadAirports, loadBookings, settle } from '@/features/flight-bookings/server';
-import type { Airport, FlightBooking } from '@/features/flight-bookings/types';
+import { loadAirlines, loadAirports, loadBookings, settle } from '@/features/flight-bookings/server';
+import type { AirlineBrand, Airport, FlightBooking } from '@/features/flight-bookings/types';
 import { HotelBookingsSummary } from '@/features/hotel-bookings/summary';
 import { getServerSession } from '@/lib/api/server-session';
 
@@ -32,6 +32,7 @@ export default async function BookingsHubPage() {
 
   const serverNow = new Date().toISOString();
   const [next] = flights.data.items;
+  const airlines = next ? await loadAirlines(next.segments) : {};
   const totals = {
     UPCOMING: flights.data.total,
     PAST: past.kind === 'ok' ? past.data.total : null,
@@ -51,7 +52,7 @@ export default async function BookingsHubPage() {
           <Link href="/bookings/flights">All flight bookings</Link>
         </div>
         {next
-          ? <NextFlight booking={next} airports={airports} serverNow={serverNow} />
+          ? <NextFlight booking={next} airports={airports} airlines={airlines} serverNow={serverNow} />
           : <EmptyState title="No upcoming flights" description="Find a flight and your booking will appear here." action={<LinkButton href="/flights">Search flights</LinkButton>} />}
       </section>
 
@@ -73,7 +74,12 @@ export default async function BookingsHubPage() {
   );
 }
 
-function NextFlight({ booking, airports, serverNow }: { booking: FlightBooking; airports: Record<string, Airport>; serverNow: string }) {
+function NextFlight({ booking, airports, airlines, serverNow }: {
+  booking: FlightBooking;
+  airports: Record<string, Airport>;
+  airlines: Record<string, AirlineBrand>;
+  serverNow: string;
+}) {
   const status = effectiveStatus(booking.status, booking.holdExpiresAt, serverNow);
   // On a round trip that has already started, the return is what comes next.
   const segment = booking.segments.find(({ departureAt }) => new Date(departureAt) > new Date(serverNow)) ?? booking.segments[0];
@@ -84,7 +90,7 @@ function NextFlight({ booking, airports, serverNow }: { booking: FlightBooking; 
         <BookingStatusBadge status={status} />
         <span className="text-sm text-muted">{daysUntil(segment.departureAt, serverNow)} · {count(booking.passengers.length, 'traveler')}{booking.segments.length > 1 && ' · Round trip'}</span>
       </div>
-      <FlightTicket segment={segment} airports={airports}>
+      <FlightTicket segment={segment} airports={airports} airline={airlines[segment.airlineId]}>
         {booking.bookingReference && (
           <div>
             <dt className="text-xs text-muted">Reference</dt>
