@@ -11,10 +11,14 @@ interface Fare { date: string; lowestFare: number }
 interface Loaded { key: string; fares: Map<string, number> }
 
 const DAY_MS = 86_400_000;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** `YYYY-MM-DD` plus a number of days, as `YYYY-MM-DD` (UTC arithmetic, so no time zone or DST drift). */
-function addDays(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+/** Build a date-only window without timezone drift or invalid calendar dates. */
+function dateWindow(date: string): string[] {
+  const middle = Date.parse(`${date}T00:00:00Z`);
+  if (!ISO_DAY.test(date) || !Number.isFinite(middle) || new Date(middle).toISOString().slice(0, 10) !== date) return [];
+  const days = [-3, -2, -1, 0, 1, 2, 3].map(offset => new Date(middle + offset * DAY_MS).toISOString().split('T')[0]);
+  return days.every(day => ISO_DAY.test(day)) ? days : [];
 }
 
 function dayLabel(date: string): string {
@@ -33,8 +37,8 @@ export function FlexibleDates({ criteria, sortBy, minPrice, maxPrice }: {
   maxPrice: string;
 }) {
   const { departureAirportCode, arrivalAirportCode, departureDate, roundTrip, returnDate } = criteria;
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(departureDate) && !Number.isNaN(Date.parse(`${departureDate}T00:00:00Z`));
-  const days = useMemo(() => (valid ? [-3, -2, -1, 0, 1, 2, 3].map(offset => addDays(departureDate, offset)) : []), [valid, departureDate]);
+  const days = useMemo(() => dateWindow(departureDate), [departureDate]);
+  const valid = days.length > 0;
   const key = `${departureAirportCode}:${arrivalAirportCode}:${days[0]}:${days[6]}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
