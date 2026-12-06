@@ -13,11 +13,12 @@ import { CreateFlightDto } from './dto/create-flight.dto';
 import { CreateCabinsDto } from './dto/create-cabins.dto';
 import { UpdateFlightDto } from './dto/update-flight.dto';
 import { UpdateCabinDto } from './dto/update-cabin.dto';
-import { CabinInventory } from './schemas/cabin-inventory.schema';
+import { CabinClass, CabinInventory } from './schemas/cabin-inventory.schema';
 import { Flight } from './schemas/flight.schema';
 import { NotificationType } from '../notifications/notification-type.enum';
 import { NotificationsService } from '../notifications/notifications.service';
 import { FlightSearchDto, FlightSort, RoundTripSearchDto } from './dto/flight-search.dto';
+import { FlightFaresDto } from './dto/flight-fares.dto';
 import { localDateBounds, localDateTimeToUtc, utcToLocalDateTime } from './flight-time.util';
 import { ItineraryFlightSearch } from '../itineraries/ports/travel-search.port';
 import { hasDefinedField } from '../common/validation/defined-fields';
@@ -650,6 +651,45 @@ async onModuleInit(): Promise<void> {
       default: results.sort((a, b) => Date.parse(a.departureAtUtc) - Date.parse(b.departureAtUtc));
     }
     return results;
+  }
+
+  /**
+   * Flexible dates: the lowest Economy fare with a free seat for each local departure date of one route.
+   * Read-only. Days with no available flight are simply left out: the page shows them as "no flights".
+   */
+  async lowestFaresByDate(input: FlightFaresDto): Promise<{ date: string; lowestFare: number }[]> {
+    if (input.to < input.from) throw new BadRequestException('"to" cannot be before "from"');
+    if ((Date.parse(input.to) - Date.parse(input.from)) / 86_400_000 > 13) throw new BadRequestException('The date range can be at most 14 days');
+    const [departureAirport, arrivalAirport] = await Promise.all([
+      this.airports.findOne({ code: input.departureAirportCode }).exec(), this.airports.findOne({ code: input.arrivalAirportCode }).exec(),
+    ]);
+    if (!departureAirport || !arrivalAirport) throw new BadRequestException('Select airports from the predefined airport list');
+    if (departureAirport._id.equals(arrivalAirport._id)) throw new BadRequestException('Departure and arrival airports must be different');
+    const start = localDateBounds(input.from, departureAirport.timeZone).start;
+    const end = localDateBounds(input.to, departureAirport.timeZone).end;
+    const flights = await this.flights.find({
+      departureAirportId: departureAirport._id, arrivalAirportId: arrivalAirport._id,
+      departureAt: { $gte: start, $lt: end, $gt: new Date() }, status: FlightStatus.SCHEDULED,
+    }).exec();
+    if (!flights.length) return [];
+    const airlineIds = [...new Set(flights.map((flight) => flight.airlineId.toString()))].map((id) => new Types.ObjectId(id));
+    const activeAirlines = await this.airlinesModel.find({ _id: { $in: airlineIds }, isActive: true }).exec();
+    const activeIds = new Set(activeAirlines.map((airline) => airline._id.toString()));
+    const eligible = flights.filter((flight) => activeIds.has(flight.airlineId.toString()));
+    if (!eligible.length) return [];
+    const cabins = await this.cabins.find({
+      flightId: { $in: eligible.map((flight) => flight._id) }, cabinClass: CabinClass.ECONOMY,
+      $expr: { $gte: [{ $subtract: ['$totalSeats', { $add: ['$bookedSeats', '$heldSeats'] }] }, 1] },
+    }).exec();
+    const flightDate = new Map(eligible.map((flight) => [flight._id.toString(), flight.departureLocalDate]));
+    const lowest = new Map<string, number>();
+    for (const cabin of cabins) {
+      const date = flightDate.get(cabin.flightId.toString());
+      if (!date) continue;
+      const current = lowest.get(date);
+      if (current === undefined || cabin.price < current) lowest.set(date, cabin.price);
+    }
+    return [...lowest.entries()].map(([date, lowestFare]) => ({ date, lowestFare })).sort((a, b) => a.date.localeCompare(b.date));
   }
 
   /** GEN-05: 10 results per page; `total: 0` means "no flights found". */
