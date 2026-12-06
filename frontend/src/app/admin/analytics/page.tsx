@@ -57,11 +57,16 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   const type = enumParam(params, 'type', ANALYTICS_PROVIDER_TYPES);
   const page = readPage(params);
   const days = dayNumber(to) - dayNumber(from) + 1;
-  const rangeError = from > to
-    ? 'The "from" date must be on or before the "to" date.'
-    : days > ANALYTICS_MAX_DAYS ? `Choose at most ${ANALYTICS_MAX_DAYS} days.` : null;
+  const reversedRange = from > to;
+  const rangeTooLong = days > ANALYTICS_MAX_DAYS;
+  const fromError = reversedRange
+    ? 'Choose a start date on or before the end date.'
+    : rangeTooLong ? `Choose a later start date for a period of ${ANALYTICS_MAX_DAYS} days or less.` : undefined;
+  const toError = reversedRange
+    ? 'Choose an end date on or after the start date.'
+    : rangeTooLong ? `Choose an earlier end date for a period of ${ANALYTICS_MAX_DAYS} days or less.` : undefined;
 
-  const result = rangeError ? null : await loadAnalytics({ from, to, type, page }, returnTo);
+  const result = reversedRange || rangeTooLong ? null : await loadAnalytics({ from, to, type, page }, returnTo);
   if (result?.kind === 'forbidden') return <AdminAccessDenied />;
   const current = { ...params, from, to };
 
@@ -75,12 +80,11 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       <AdminNav current={PATH} />
 
       <TableFilters action={PATH} label="Choose the period" clearHref={PATH}>
-        <FilterDate name="from" label="Confirmed from" value={from} max={today} />
-        <FilterDate name="to" label="Confirmed to" value={to} max={today} />
+        <FilterDate name="from" label="Confirmed from" value={from} max={today} error={fromError} />
+        <FilterDate name="to" label="Confirmed to" value={to} max={today} error={toError} />
         <FilterSelect name="type" label="Provider type" value={type} anyLabel="Airlines and hotels" options={ANALYTICS_PROVIDER_TYPES.map(value => ({ value, label: `${typeLabels[value]}s` }))} />
       </TableFilters>
 
-      {rangeError && <ErrorAlert title="Check the dates" message={rangeError} />}
       {result?.kind === 'invalid' && <ErrorAlert title="Check the period" message={result.message} />}
       {result?.kind === 'error' && <AdminLoadFailed message={result.message} retryHref={returnTo} />}
       {result?.kind === 'ok' && (

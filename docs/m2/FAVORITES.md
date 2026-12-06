@@ -1,7 +1,6 @@
 # Favourites frontend (Osama, Person 6): BON-02 (bonus)
 
-Feature folder: `frontend/src/features/favorites`. Backend: `backend/src/favorites` (used exactly as it is; no
-backend change). The hotel booking and review notes are in `docs/m2/HOTEL_BOOKINGS.md` (PRs #175, #176, #179).
+Feature folder: `frontend/src/features/favorites`. Backend: `backend/src/favorites`. The hotel booking and review notes are in `docs/m2/HOTEL_BOOKINGS.md` (PRs #175, #176, #179).
 
 ## What is built
 
@@ -38,18 +37,15 @@ backend change). The hotel booking and review notes are in `docs/m2/HOTEL_BOOKIN
 - **No leaks:** when `available` is false (hotel deactivated, itinerary private, hidden or its author
   deactivated), the backend sends no content. The row then says only "This hotel/itinerary is no longer
   available" and offers Remove. No name, title or city is shown.
-- **Paging:** `GET /api/favorites` has **no type filter** (hotels and itineraries are mixed, newest first, 10 per
-  page). Each tab therefore reads the traveler's real server pages (with cookies, `no-store`, at most 20 pages or
-  200 favourites), keeps its type in the server's order, and shows 10 per page with Arwa's `Pagination`. The
-  server's own pages are not sliced or reordered; the tab only filters them. A traveler with more than 200
-  favourites sees the 200 newest with a note. A `?type=` filter on the API would let each tab use server pages
-  directly; I asked the backend owner in issue #141.
+- **Paging:** each tab requests one server page using `GET /api/favorites?type=hotel|itinerary&page=`. The backend
+  filters before counting and returns ten newest-first items per page. Arwa's `Pagination` uses that type's total
+  so older saved items remain reachable. The existing request without `type` still returns the mixed list.
 
 ## APIs and units
 
 | Endpoint | Used for |
 | --- | --- |
-| `GET /api/favorites?page=` | `{ items, page, pageSize, total, totalPages }`; each item `{ favoriteId, hotelId? , itineraryId?, available, hotel?, itinerary?, createdAt }` |
+| `GET /api/favorites?page=&type=` | `{ items, page, pageSize, total, totalPages }`; each item `{ favoriteId, hotelId? , itineraryId?, available, hotel?, itinerary?, createdAt }` |
 | `POST /api/favorites` | `{ hotelId }` or `{ itineraryId }` (exactly one). 201, 404 not available, 409 already saved |
 | `DELETE /api/favorites/:favoriteId` | 204; 404 if not in the account |
 

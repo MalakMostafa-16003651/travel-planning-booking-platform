@@ -1,7 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { authCookies, backendUrl } from "@/lib/api/upstream";
-import type { HotelDetail } from "./types";
+import type { Page } from "../hotel-search/types";
+import type { AvailableRoom, HotelDetail } from "./types";
 
 export interface HotelDetailQuery {
   checkIn?: string;
@@ -24,6 +25,16 @@ export async function getHotelDetail(hotelId: string, query: HotelDetailQuery): 
   if (query.checkIn) url.searchParams.set("checkIn", query.checkIn);
   if (query.checkOut) url.searchParams.set("checkOut", query.checkOut);
 
+  return fetchForViewer<HotelDetail>(url, "Unable to load this hotel");
+}
+
+export function getAvailableRoomPage(hotelId: string, stay: { checkIn: string; checkOut: string; page: number }): Promise<Page<AvailableRoom> | null> {
+  const url = new URL(`/api/hotels/${encodeURIComponent(hotelId)}/rooms/available`, backendUrl());
+  url.search = new URLSearchParams({ checkIn: stay.checkIn, checkOut: stay.checkOut, page: String(stay.page) }).toString();
+  return fetchForViewer<Page<AvailableRoom>>(url, "Unable to load available rooms");
+}
+
+async function fetchForViewer<T>(url: URL, error: string): Promise<T | null> {
   const jar = await cookies();
   const response = await fetch(url, {
     headers: { Cookie: authCookies(jar.toString()) },
@@ -31,6 +42,6 @@ export async function getHotelDetail(hotelId: string, query: HotelDetailQuery): 
     signal: AbortSignal.timeout(15000),
   });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error("Unable to load this hotel");
-  return response.json() as Promise<HotelDetail>;
+  if (!response.ok) throw new Error(error);
+  return response.json() as Promise<T>;
 }

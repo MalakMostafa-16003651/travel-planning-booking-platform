@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Pagination, pageHref, readPage } from "@/components/data-table";
 import { AccessDenied, ModeratorNav } from "@/features/hotels/hotel-moderator/ModeratorNav";
 import { AvailabilityManager } from "@/features/hotels/hotel-moderator/AvailabilityManager";
 import { requireHotelModerator } from "@/features/hotels/hotel-moderator/require-moderator";
@@ -20,8 +21,12 @@ export default async function ModeratorAvailabilityPage({ searchParams }: { sear
   const from = one(raw.from) || todayDateOnly();
   const to = one(raw.to) || addDaysToDateOnly(from, 14);
 
+  const page = readPage(raw);
   const hotel = await getMyHotel();
-  const availability = hotel ? await getOwnAvailability(hotel._id, { from, to }) : null;
+  const requested = hotel ? await getOwnAvailability(hotel._id, { from, to, page }) : null;
+  const availability = hotel && requested && page > Math.max(1, requested.totalPages)
+    ? await getOwnAvailability(hotel._id, { from, to, page: Math.max(1, requested.totalPages) })
+    : requested;
 
   return (
     <div className="page-container page-content stack">
@@ -32,7 +37,17 @@ export default async function ModeratorAvailabilityPage({ searchParams }: { sear
       ) : availability.items.length === 0 ? (
         <EmptyState title="No rooms yet" description="Add a room first to manage its availability." />
       ) : (
-        <AvailabilityManager hotelId={hotel._id} initialData={availability} initialFrom={from} initialTo={to} />
+        <>
+          <AvailabilityManager key={JSON.stringify([hotel._id, from, to])} hotelId={hotel._id} initialData={availability} initialFrom={from} initialTo={to} />
+          <Pagination
+            page={availability.page}
+            totalPages={availability.totalPages}
+            total={availability.total}
+            pageSize={availability.pageSize}
+            label="Room availability pages"
+            hrefForPage={next => pageHref("/moderator/hotel/availability", { from, to }, next)}
+          />
+        </>
       )}
     </div>
   );

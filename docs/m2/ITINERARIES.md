@@ -10,9 +10,9 @@ Merged in #148; shared ReportAction/Pagination adoption in #170.
 
 No extra setup beyond the [frontend README](../../frontend/README.md): the real Nest API on `localhost:3000`, the
 frontend on `localhost:3001`, the official reference data seeded (`seed:references`, `seed:currencies`,
-`seed:airports`). ITN-18 conversion needs `FXRATES_API_KEY` in the backend `.env`; without it, totals in another
-currency show the clear "rates unavailable" state unless rates were cached earlier. No frontend environment values
-or packages were added.
+`seed:airports`). ITN-18 calls FXRatesAPI from the backend. The local backend can try without a key.
+Set `FXRATES_API_KEY` in the root `.env` if the provider requires one. When the provider is unavailable, the
+summary uses cached rates with a warning or shows "rates unavailable" if no rates have been cached.
 
 ## Routes and rendering
 
