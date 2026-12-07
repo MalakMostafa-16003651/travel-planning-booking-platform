@@ -1572,3 +1572,37 @@ Reviewed the theme, boarding pass and flexible-dates PRs for develop.
 Preserved each contributor's prompt and work-log entries. Fixed focus
 contrast, the booking-reference toast, the airport-local QR date and
 invalid fare-date windows. Kept verification results in the PR reviews.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-05, GEN-10, ITN-20, ITN-21, ITN-27, ITN-28, PAY-04 (peer checks and #222 acceptance)
+
+Prompt:
+do 1 / 2 / do both / am i all done (with the 6 Dec team handoff)
+
+How the output was used:
+Peer-reviewed #225 and the itinerary parts of #228 (found a strict-mode test failure and gave the
+scoped-locator fix Malak applied in af2a827), checked #203 for itinerary regressions, and ran the
+#222 itinerary checks: a cloud run on a90a95a, the student's real-card run on the shared setup, and
+an 11-item paging and totals check with an admin deletion on e3406cb. No project code changed.
+Details: docs/work-logs/16001313.md, entries of 2026-12-05 and 2026-12-06.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: #208 index review (ITN-20 public search, ITN-01 own list)
+
+Prompt:
+(7 Dec team handoff, Person 7 item 1) post your #208 index check for itineraries by owner and the
+public search
+
+How the output was used:
+Ran the itinerary list and search queries with explain('executionStats') on a disposable
+in-memory MongoDB with 20,000 itineraries. All use an index; no index was added. Posted on #208.
+Re-ran the itinerary suite on develop 25d9075: 22/22. Details: docs/work-logs/16001313.md.
+================================================
