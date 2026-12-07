@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { NestedListPagination, useNestedListPage } from '@/components/data-table/nested-list-pagination';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorAlert } from '@/components/ui/error-alert';
@@ -24,6 +25,8 @@ export function PoliciesForm() {
   const [price, setPrice] = useState('');
   const [maxBags, setMaxBags] = useState('');
   const [tiers, setTiers] = useState<Tier[]>([]);
+  const { visible, pagination, showAppendedItem } = useNestedListPage(tiers);
+  const firstTierIndex = (pagination.page - 1) * pagination.pageSize;
   const [error, setError] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
@@ -59,7 +62,11 @@ export function PoliciesForm() {
     setNotice(''); setError('');
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length || !airline) return;
+    if (Object.keys(found).length || !airline) {
+      const firstInvalidTier = tiers.findIndex((_, index) => found[`d${index}`] || found[`p${index}`]);
+      if (firstInvalidTier >= 0) pagination.onPageChange(Math.floor(firstInvalidTier / pagination.pageSize) + 1);
+      return;
+    }
     setBusy(true);
     try {
       const updated = await apiClient<Airline>('/airlines/me/policies', {
@@ -90,14 +97,24 @@ export function PoliciesForm() {
         <h2 className="m-0 text-base">Cancellation refunds</h2>
         <p className="m-0 text-sm text-muted">A cancellation uses the tier with the highest day threshold that does not exceed the days left before departure. Otherwise the refund is 0%.</p>
         {tiers.length === 0 && <p className="m-0 text-sm text-muted">No tiers: cancellations are not refunded.</p>}
-        {tiers.map((t, i) => (
+        {visible.map((t, pageIndex) => {
+          const i = firstTierIndex + pageIndex;
+          return (
           <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <FormField id={`tier-d-${i}`} label="Days before departure (at least)" error={errors[`d${i}`]}><Input type="number" min={0} value={t.days} onChange={e => setTiers(ts => ts.map((x, j) => j === i ? { ...x, days: e.target.value } : x))} /></FormField>
-            <FormField id={`tier-p-${i}`} label="Refund %" error={errors[`p${i}`]}><Input type="number" min={0} max={100} value={t.percent} onChange={e => setTiers(ts => ts.map((x, j) => j === i ? { ...x, percent: e.target.value } : x))} /></FormField>
-            <Button variant="secondary" aria-label={`Remove tier ${i + 1}`} onClick={() => setTiers(ts => ts.filter((_, j) => j !== i))}>Remove</Button>
+            <FormField id={`tier-p-${i}`} label="Refund %" error={errors[`p${i}`]}><Input type="number" min={0} max={100} step="any" value={t.percent} onChange={e => setTiers(ts => ts.map((x, j) => j === i ? { ...x, percent: e.target.value } : x))} /></FormField>
+            <Button type="button" variant="secondary" aria-label={`Remove tier ${i + 1}`} onClick={() => {
+              setTiers(ts => ts.filter((_, j) => j !== i));
+              setErrors({});
+            }}>Remove</Button>
           </div>
-        ))}
-        <div><Button variant="secondary" onClick={() => setTiers(ts => [...ts, { days: '', percent: '' }])}>Add tier</Button></div>
+          );
+        })}
+        <NestedListPagination {...pagination} label="Cancellation tier pages" />
+        <div><Button type="button" variant="secondary" onClick={() => {
+          setTiers(ts => [...ts, { days: '', percent: '' }]);
+          showAppendedItem();
+        }}>Add tier</Button></div>
       </Card>
       <div><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save policies'}</Button></div>
     </form>

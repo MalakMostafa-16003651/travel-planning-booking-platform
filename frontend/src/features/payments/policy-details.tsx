@@ -1,4 +1,5 @@
 import { formatMoneyMajorUnits } from '@/lib/format/money';
+import { PagedNestedList } from '@/components/data-table/nested-list-pagination';
 import type { CancellationTier, CheckoutType, Policies } from './types';
 
 export interface PolicyDetailsProps {
@@ -32,8 +33,9 @@ export function PolicyDetails({ type, policies, currency, airlineLabels = {} }: 
   const hotel = type === 'hotel';
   const rawTiers = policies.cancellation?.tiers ?? [];
   const tiers = tierLines(rawTiers, hotel);
-  // Without a 0-day tier, cancelling late gives nothing back; say so instead of leaving it implied.
-  const lateNote = rawTiers.length > 0 && rawTiers.every(tier => ((hotel ? tier.daysBeforeCheckIn : tier.daysBeforeDeparture) ?? 0) > 0);
+  const minimumDays = rawTiers.reduce((minimum, tier) =>
+    Math.min(minimum, (hotel ? tier.daysBeforeCheckIn : tier.daysBeforeDeparture) ?? 0), Infinity);
+  const cancellationEvent = hotel ? 'check-in' : 'departure';
   const baggage = policies.baggage ?? [];
 
   return (
@@ -41,9 +43,13 @@ export function PolicyDetails({ type, policies, currency, airlineLabels = {} }: 
       <section className="grid gap-1" aria-labelledby="policy-cancellation">
         <h3 id="policy-cancellation" className="m-0 text-base">If you cancel</h3>
         {tiers.length
-          ? <ul className="m-0 grid list-disc gap-1 pl-5 text-body">{tiers.map(line => <li key={line}>{line}</li>)}</ul>
+          ? <PagedNestedList className="m-0 grid list-disc gap-1 pl-5 text-body" label="Cancellation policy pages">
+              {tiers.map(line => <li key={line}>{line}</li>)}
+            </PagedNestedList>
           : <p className="m-0 text-body">{hotel ? 'This hotel gives no refund for cancellations.' : 'This airline gives no refund for cancellations.'}</p>}
-        {lateNote && <p className="m-0 text-muted">Later than that, there is no refund.</p>}
+        {tiers.length > 0 && minimumDays > 0 && (
+          <p className="m-0 text-muted">Cancelling less than {days(minimumDays)} before {cancellationEvent} gives no refund.</p>
+        )}
       </section>
 
       {!hotel && baggage.length > 0 && (

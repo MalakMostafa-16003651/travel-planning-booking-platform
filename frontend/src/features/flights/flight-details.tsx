@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { PagedNestedList } from '@/components/data-table/nested-list-pagination';
 import { Badge } from '@/components/ui/badge';
 import { buttonClassName } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -82,9 +83,9 @@ export function FlightDetails({ flightId }: { flightId: string }) {
         <Card className="grid gap-2">
           <h2 className="m-0 text-base">Cancellation policy</h2>
           {tiers.length === 0 && <p className="m-0 text-sm text-muted">No refund tiers published. Cancellations are not refunded.</p>}
-          <ul className="m-0 grid list-none gap-1 p-0 text-sm">
+          <PagedNestedList className="m-0 grid list-none gap-1 p-0 text-sm" label="Cancellation policy pages">
             {tiers.map(t => <li key={t.daysBeforeDeparture}>{t.daysBeforeDeparture}+ days before departure: {t.refundPercentage}% refund</li>)}
-          </ul>
+          </PagedNestedList>
         </Card>
       </div>
       {flight.status === 'SCHEDULED' && (
