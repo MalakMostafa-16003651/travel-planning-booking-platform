@@ -1572,3 +1572,20 @@ Reviewed the theme, boarding pass and flexible-dates PRs for develop.
 Preserved each contributor's prompt and work-log entries. Fixed focus
 contrast, the booking-reference toast, the airport-local QR date and
 invalid fare-date windows. Kept verification results in the PR reviews.
+
+================================================
+Date: 2026-12-07
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-02, GEN-05, HTL-09, HTL-10, PAY-01, PAY-03 and M2 acceptance
+
+Prompt excerpt:
+"I want you to think of everything that can be tested."
+
+Use:
+Compared the integrated implementation with the official workbook, revised description
+and team handoffs. Identified gaps in hotel policy field validation and policy paging.
+Used the findings to fix both forms and traveler displays, write Chrome regressions,
+and replace random flight numbering in the browser fixtures. Ran the signup, booking,
+payment and refund checks on isolated data. Recorded exact evidence in #230 and wrote
+the laptop acceptance checklist.
