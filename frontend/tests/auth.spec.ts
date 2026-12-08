@@ -143,6 +143,10 @@ test('home discovery, traveler bookings and personal itineraries work at mobile 
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Find a flight' }).locator('form')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Find a stay' }).locator('form')).toBeVisible();
+  // Popular routes open the real flight search, already filled in.
+  const routes = page.getByRole('region', { name: 'Popular routes' }).getByRole('link');
+  await expect(routes).toHaveCount(6);
+  await expect(page.getByRole('link', { name: 'Flights from CAI to Dubai, DXB' })).toHaveAttribute('href', /^\/flights\?departureAirportCode=CAI&arrivalAirportCode=DXB&departureDate=\d{4}-\d{2}-\d{2}&adults=1$/);
   await expect(page.getByRole('link', { name: 'Explore all itineraries' })).toHaveAttribute('href', '/explore/itineraries');
   await expect(page.getByRole('link', { name: 'Read all stories' })).toHaveAttribute('href', '/blog');
   await expect(page.getByRole('link', { name: 'My itineraries', exact: true })).toHaveCount(0);

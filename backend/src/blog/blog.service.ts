@@ -1,7 +1,7 @@
 import { ItinerariesService } from '../itineraries/itineraries.service';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { isValidObjectId, Model, PipelineStage, Types } from 'mongoose';
+import { ClientSession, isValidObjectId, Model, PipelineStage, Types } from 'mongoose';
 import { AccountStatus } from '../common/enums/account-status.enum';
 import { UserRole } from '../common/enums/user-role.enum';
 
@@ -177,10 +177,10 @@ export class BlogService {
     return this.toResponse(post);
   }
 
-  async adminDeletePost(postId: string): Promise<void> {
-    const post = isValidObjectId(postId) ? await this.posts.findById(postId).exec() : null;
+  async adminDeletePost(postId: string, session?: ClientSession): Promise<void> {
+    const post = isValidObjectId(postId) ? await this.posts.findById(postId, undefined, { session }).exec() : null;
     if (!post) throw new NotFoundException('Post not found');
-    await this.deletePost(post);
+    await this.deletePost(post, session);
   }
 
   /**
@@ -256,11 +256,12 @@ export class BlogService {
 
   // Deleting a post also deletes its comments, likes and images. The post goes first: a comment, like
   // or image written after that finds no post and removes itself, and one written before is removed here.
-  private async deletePost(post: BlogPostDocument): Promise<void> {
-    await this.posts.deleteOne({ _id: post._id }).exec();
-    await this.comments.deleteMany({ postId: post._id }).exec();
-    await this.likes.deleteMany({ postId: post._id }).exec();
-    await this.images.deleteMany({ postId: post._id }).exec();
+  private async deletePost(post: BlogPostDocument, session?: ClientSession): Promise<void> {
+    // Keep cascades sequential and in the caller's transaction when supplied.
+    await this.posts.deleteOne({ _id: post._id }, { session }).exec();
+    await this.comments.deleteMany({ postId: post._id }, { session }).exec();
+    await this.likes.deleteMany({ postId: post._id }, { session }).exec();
+    await this.images.deleteMany({ postId: post._id }, { session }).exec();
   }
 
   // Author visibility is checked at read time with a $lookup, so deactivating a user hides their

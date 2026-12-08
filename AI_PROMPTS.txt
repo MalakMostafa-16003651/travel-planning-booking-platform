@@ -446,6 +446,20 @@ Updated docs/m2/PAYMENTS.md: the stripe listen command now lists the four handle
 new CLI requires it), Windows install and key locations, and three outdated "pending" lines.
 Details: docs/work-logs/16002290.md entry 23.
 ================================================
+Date: 2026-12-06
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-01, PAY-02, ACC-11 (#222 handoff item)
+
+Prompt (summary):
+"do everything needed for now" with the team's 6 Dec M2 handoff (check whether checkout clears
+the old information after an account switch).
+
+How the output was used:
+Checkout now hides the booking, amount and card form when another account signs in (or the
+traveler signs out) in another tab, and shows it again when the same traveler signs back in.
+Added a browser test. Details: docs/work-logs/16002290.md entry 24.
+================================================
 Date: 2026-11-24
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1231,6 +1245,32 @@ Kept the reservation hidden until the browser confirms the owner. Verified
 the production build, all five review endpoint tests, and four focused Chrome
 checks with disposable data, including a delayed session confirmation.
 ================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: shared UI foundation (all M2 pages)
+
+Prompt:
+the frontend looks very simple ... i don't like the layout at all ... Malak gave the okay
+start working on it
+
+How the output was used:
+A design mockup was approved by Malak, then applied through the shared theme: new colors,
+serif headings, navy header and footer, a full-width home hero with the flight search
+floating over it, and restyled shared buttons, cards and fields. All six team browser
+suites were rerun. Details: docs/work-logs/16002979.md section 10.
+Related Requirement: FLT-23, FLT-25, FLT-01
+
+Prompt:
+tell me a few extra things we can add ... to make the site look way more realistic ...
+Okay do them all
+
+How the output was used:
+The Person 4 part: the e-ticket became a boarding pass with a dark stub, the airline's logo
+and name, and a QR boarding code per flight. Other suggestions went to their owners as
+issues, and a demo-data seed script went into its own PR. Details:
+docs/work-logs/16002979.md section 11.
+================================================
 
 ================================================
 Date: 2026-12-02
@@ -1381,6 +1421,7 @@ How the output was used:
 Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
 (picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
 locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
+================================================
 
 ================================================
 Date: 2026-12-02
@@ -1392,6 +1433,12 @@ Use: Applied the generated form, manage page and flights list links, ran typeche
 
 ================================================
 Date: 2026-12-04
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's policies page for the extra-baggage price and the cancellation refund tiers (FLT-08, FLT-09) and the per-flight passenger and booking list with CSV export (FLT-29), following the team leader's issue #221.
+Use: Applied the generated policies form, passenger list and pages, added the Policies link to the airline navigation and a Passengers link to the flights list, ran typecheck and build, and tested in Chrome: invalid policy input, saved policies after reload, another airline's data not shown, and the passenger list with CSV download. Opened a pull request into develop and used the disposable backend test setup instead of the shared Atlas for the booking checks.
+================================================
+
 Student: 16003651 (Malak, Person 1)
 Tool: Codex (OpenAI)
 Related Requirement: PAY-01, BLG-10, M2 final integration and setup
@@ -1460,3 +1507,86 @@ _id). roomavailabilities.find({hotelId:{$in:...}}) was already an index scan. Ad
 compound indexes on Hotel (city+countryCode+isActive for a city search, countryCode+
 isActive for an "anywhere in country" search) and confirmed both query shapes now use
 an index scan on demo-seeded data. All 16 hotels-mandatory backend tests pass.
+
+================================================
+Date: 2026-12-05
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-05, ITN-05, ITN-08, ITN-21
+
+Prompt summary: Take on the itinerary day pagination fix while Kiki is unavailable.
+
+How the output was used:
+Reused the shared Pagination component for the editor and both read views.
+Kept the full day order for mutations and the full itinerary for budgets
+and export. Added and ran an 11-day browser regression for both views,
+page-boundary reordering, reload and deletion. The builds and all 21
+itinerary browser tests passed against disposable data.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Malak, Person 1)
+Tool: Codex with delegated Codex assistance
+Prompt summary: Audit Milestone 2 against the official workbook, project description and team handoffs, fix confirmed gaps, and run the repository's checks.
+Use of output: Codex traced the requirement rows to the merged code and added focused fixes for public and moderator hotel room pages, nested itinerary lists and budget breakdowns, admin date errors, and true server pagination for favourite types. Codex used the existing application's API contracts and components and added regression coverage. Review and test results are recorded on the pull request.
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-02, GEN-05, GEN-07, HTL-04/05/06/08/15, BON-02
+
+Prompt excerpt:
+"I want you to analyze the entire repo. Make sure you have cloned and updated.
+Try to solve any conflicts if there's any."
+
+Use:
+Compared develop and the open airline PR against the official workbook. Used
+AI assistance to draft and review paging fixes, inline date errors, and a
+transaction for direct moderation deletion, cleanup, report closure, and audit.
+Documented the changes, peer checks, and release dependencies in #228 and #227.
+
+Verification:
+Built both applications and type-checked the frontend. Ran six focused Chrome
+checks, 24 favourites backend checks, and 27 moderation and blog checks. The
+new tests simulate an audit insert followed by failure for all four content types
+and verify rollback plus a single audit on retry. Team peer decisions are pending.
+Date: 2026-12-05
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: I shared Ismail's optional issue #206 (flexible dates on flight results) and asked Claude to help build it: a read-only lowest-fare-per-day endpoint in the flights module, a 7-date strip on the results page, and tests for both.
+Use of output: Claude drafted the endpoint, the strip component and the tests. I added them to my branch, reviewed them, and ran the backend test, typecheck, build and the Playwright tests myself. My first full run failed in 9 existing tests because a file Claude supplied came from an older copy. I restored my version from develop and added only the two new lines. Final results: backend test 4/4, strip tests 3/3, full bookings config 47 passed.
+
+================================================
+Date: 2026-12-05
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: FLT-11, FLT-15
+
+Prompt summary: Review PR #226 against current develop and keep the applied sort and price filters when a traveler chooses a nearby date.
+
+How the output was used:
+Synced develop while preserving both contributors' prompt entries. Preserved the applied
+sort and price bounds on date links, reset results to page one, and extended the Chrome
+regression to verify URL values and the backend request in USD minor units. Backend builds
+and frontend typecheck passed. The four fare tests and three flexible-date browser tests
+passed on disposable data. The live proxy returned the seeded fare with HTTP 200 and
+rejected an impossible calendar date with HTTP 400.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-16, GEN-06, FLT-23 and optional flexible dates
+
+Prompt excerpt:
+"okay yala merge the others now"
+"but dont merge into main now"
+
+Use:
+Reviewed the theme, boarding pass and flexible-dates PRs for develop.
+Preserved each contributor's prompt and work-log entries. Fixed focus
+contrast, the booking-reference toast, the airport-local QR date and
+invalid fare-date windows. Kept verification results in the PR reviews.

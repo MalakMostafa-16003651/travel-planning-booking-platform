@@ -10,9 +10,9 @@ Merged in #148; shared ReportAction/Pagination adoption in #170.
 
 No extra setup beyond the [frontend README](../../frontend/README.md): the real Nest API on `localhost:3000`, the
 frontend on `localhost:3001`, the official reference data seeded (`seed:references`, `seed:currencies`,
-`seed:airports`). ITN-18 conversion needs `FXRATES_API_KEY` in the backend `.env`; without it, totals in another
-currency show the clear "rates unavailable" state unless rates were cached earlier. No frontend environment values
-or packages were added.
+`seed:airports`). ITN-18 calls FXRatesAPI from the backend. The local backend can try without a key.
+Set `FXRATES_API_KEY` in the root `.env` if the provider requires one. When the provider is unavailable, the
+summary uses cached rates with a warning or shows "rates unavailable" if no rates have been cached.
 
 ## Routes and rendering
 
@@ -27,6 +27,12 @@ or packages were added.
 | `/explore/itineraries?q=&country=&city=&minDays=&maxDays=&sort=&page=` | ITN-21 public search | Dynamic SSR from the anonymous public endpoint, `no-store`; a plain GET form, so it works before JavaScript loads |
 | `/explore/itineraries/[id]` | ITN-21 public read view with author, Clone and Report | Dynamic SSR from the anonymous public endpoint, `no-store` |
 | `/dev/ui/itineraries` | Picker/preview examples | Development only |
+
+**Day pagination (GEN-05).** The editor uses the shared Pagination controls
+to display ten days per page. Move controls save the complete itinerary order
+and follow the moved day across a page boundary after a successful save. The
+owner and public read views use `dayPage` links. City-stop summaries, hotel
+search dates, budget totals and PDF exports still use the full itinerary.
 
 **Why no ISR for public itineraries.** Description section 9 suggests static/ISR for suitable public pages, and it
 was considered here. It was rejected because an itinerary can stop being public through actions this domain cannot

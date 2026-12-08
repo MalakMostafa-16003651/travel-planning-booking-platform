@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/select';
 import type { City } from '@/features/hotels/hotel-search/use-destinations';
 import type { Mutate } from './activity-editor';
 import * as api from './api';
+import { NestedListPagination, useNestedListPage } from './nested-list-pagination';
 import { CurrencySelect } from './budget-editor';
 import { formatDayDate, money, parseAmount, transportLabels } from './format';
 import { TRANSPORT_MODES, type Itinerary, type TransportCost, type TransportMode } from './types';
@@ -30,6 +31,7 @@ export function TransportEditor({ itinerary, cities, currencies, busy, mutate }:
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const { visible, pagination, showAppendedItem } = useNestedListPage(itinerary.transportCosts);
   const sortedCities = [...cities].sort((a, b) => a.name.localeCompare(b.name));
   const toInput = (draft: Draft): api.TransportInput => ({
     fromCity: draft.fromCity, toCity: draft.toCity, mode: draft.mode, amount: parseAmount(draft.amount)!,
@@ -44,7 +46,7 @@ export function TransportEditor({ itinerary, cities, currencies, busy, mutate }:
     <div className="grid gap-3">
       {itinerary.transportCosts.length === 0 && !adding && <p className="m-0 text-sm text-muted">No intercity transport yet.</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
-        {itinerary.transportCosts.map(cost => (
+        {visible.map(cost => (
           <li key={cost.transportCostId} className="rounded-control border border-border bg-card p-3">
             {editing === cost.transportCostId ? (
               <TransportForm
@@ -89,6 +91,7 @@ export function TransportEditor({ itinerary, cities, currencies, busy, mutate }:
           </li>
         ))}
       </ul>
+      <NestedListPagination {...pagination} label="Intercity transport pages" disabled={busy || adding || editing !== null} />
       {adding ? (
         <div className="rounded-control border border-dashed border-border p-3">
           <TransportForm
@@ -104,7 +107,10 @@ export function TransportEditor({ itinerary, cities, currencies, busy, mutate }:
               const input = toInput(draft);
               if (!input.notes) delete input.notes;
               const ok = await mutate(() => api.addTransportCost(itinerary.itineraryId, input), 'Transport added.');
-              if (ok) setAdding(false);
+              if (ok) {
+                setAdding(false);
+                showAppendedItem();
+              }
             }}
           />
         </div>

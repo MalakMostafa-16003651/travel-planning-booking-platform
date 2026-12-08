@@ -18,6 +18,7 @@ import { Get, Query } from '@nestjs/common';
 import { FlightSearchDto, RoundTripSearchDto } from './dto/flight-search.dto';
 import { MyFlightsQueryDto } from './dto/my-flights-query.dto';
 import { FlightResponseDto } from './dto/flight-response.dto';
+import { FlightFaresDto } from './dto/flight-fares.dto';
 
 @ApiTags('Flights')
 @ApiUnauthorizedResponse({
@@ -201,6 +202,17 @@ search(@Query() query: FlightSearchDto) {
 roundTrip(@Query() query: RoundTripSearchDto) {
   return this.flights.searchRoundTrip(query);
 }
+// Flexible dates: lowest Economy fare per day. Declared before ':flightId' so "search" is not read as a flight id.
+@Get('search/fares')
+@ApiOperation({
+  summary: 'Lowest Economy fare per departure date for one route, for flexible dates',
+  description: 'Read-only. Returns [{ date, lowestFare }] (USD minor units) for each local departure date in from..to (at most 14 days) that has a scheduled flight with a free Economy seat. Days without flights are omitted.',
+})
+@ApiOkResponse({ description: 'Array of { date: "YYYY-MM-DD", lowestFare: number }, in date order.' })
+fares(@Query() query: FlightFaresDto) {
+  return this.flights.lowestFaresByDate(query);
+}
+
 @Get(':flightId')
   @ApiOperation({ summary: 'Get flight details including local times, cabin inventory and policies (FLT-17, FLT-30)' })
   details(@Param('flightId') id: string) { return this.flights.details(id); }

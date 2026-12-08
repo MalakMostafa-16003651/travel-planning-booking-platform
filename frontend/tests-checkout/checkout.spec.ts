@@ -154,6 +154,80 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
   });
 
+  test('signing in as another traveler in a second tab clears the open checkout', async ({ page, context }) => {
+    const flight = await fixture<Flight>('flight');
+    const owner = await newTraveler(page);
+    const id = await hold(page, [flight]);
+    await page.goto(`/checkout/flight/${id}`);
+    await acceptPolicies(page);
+    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('timer')).toHaveText(/^(9|10):\d\d$/);
+
+    // B signs in from another tab of the same browser; A's checkout tab regains focus.
+    const other = await context.newPage();
+    await signIn(other, await fixture<Account>('user'));
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(main(page).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
+    await expect(main(page).getByText(flight.flightNumber)).toHaveCount(0);
+    await expect(main(page).getByText('$150.00')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', `/login?returnTo=${encodeURIComponent(`/checkout/flight/${id}`)}`);
+
+    // Meanwhile the hold gets shorter on the server. When the owner signs in again, checkout is read again
+    // before it shows, so the countdown is the current one and not the old render's.
+    await fixture('hold-ends', { booking: id, seconds: 120 });
+    await signIn(other, owner);
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('$150.00');
+    await expect(page.getByRole('timer')).toHaveText(/^[0-2]:\d\d$/);
+    expect(await page.evaluate(() => (window as unknown as { __fakeStripe: { confirmations: unknown[] } }).__fakeStripe.confirmations.length)).toBe(0);
+
+    // Signed out and back in after the hold ended: the refreshed page says so instead of showing the old form.
+    await signIn(other, await fixture<Account>('user'));
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(main(page).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
+    await fixture('hold-ends', { booking: id });
+    await signIn(other, owner);
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('heading', { name: 'Your hold has expired' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+  });
+
+  test('checkout waits for the browser session to confirm the traveler the page was read for', async ({ page }) => {
+    const flight = await fixture<Flight>('flight');
+    await newTraveler(page);
+    const id = await hold(page, [flight]);
+
+    // The browser's first session answer is late and names another account.
+    let release!: () => void;
+    const released = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/auth/me', async route => {
+      await released;
+      const response = await route.fetch();
+      const user = await response.json();
+      await route.fulfill({ response, json: { ...user, userId: 'f'.repeat(24) } });
+    });
+    await page.goto(`/checkout/flight/${id}`);
+    await expect(main(page).getByText('Checking the signed-in account…')).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+    release();
+    await expect(main(page).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
+
+    // The real answer confirms the traveler: checkout appears.
+    await page.unroute('**/api/auth/me');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('$150.00');
+  });
+
   test('policies must be accepted first; a paid booking is confirmed only by the signed webhook', async ({ page }) => {
     const flight = await fixture<Flight>('flight');
     await newTraveler(page);

@@ -1,14 +1,16 @@
 'use client';
 
-import { useMemo, useState, type DragEvent, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import { Pagination } from '@/components/data-table';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Select } from '@/components/ui/select';
 import type { City } from '@/features/hotels/hotel-search/use-destinations';
+import { DAY_PAGE_SIZE, getItineraryDayPage, pageForDay } from './day-pagination';
 import { formatDateRange, formatDayDate, pluralize } from './format';
 import { ITINERARY_LIMITS, type Itinerary, type ItineraryDay } from './types';
 import type { DayInput } from './api';
@@ -52,7 +54,18 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
   const daysById = useMemo(() => new Map(itinerary.days.map(day => [day.dayId, day])), [itinerary.days]);
   const [editing, setEditing] = useState<string | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
+  const [requestedPage, setPage] = useState(1);
+  const focusDay = useRef<string | null>(null);
+  const { page, totalPages, groups } = getItineraryDayPage(itinerary, requestedPage);
   const ids = itinerary.days.map(day => day.dayId);
+
+  async function saveOrder(next: string[], movedDay: string, position: number) {
+    if (await actions.reorder(next, `Day moved to position ${position}.`)) {
+      const destination = pageForDay(position);
+      if (destination !== page) focusDay.current = movedDay;
+      setPage(destination);
+    }
+  }
 
   function move(dayId: string, offset: -1 | 1) {
     const from = ids.indexOf(dayId);
@@ -60,7 +73,7 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
     if (from < 0 || to < 0 || to >= ids.length) return;
     const next = [...ids];
     [next[from], next[to]] = [next[to], next[from]];
-    void actions.reorder(next, `Day moved to position ${to + 1}.`);
+    void saveOrder(next, dayId, to + 1);
   }
 
   function drop(event: DragEvent, targetId: string) {
@@ -70,7 +83,7 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
     if (!source || source === targetId) return;
     const next = ids.filter(id => id !== source);
     next.splice(next.indexOf(targetId) + (ids.indexOf(source) < ids.indexOf(targetId) ? 1 : 0), 0, source);
-    void actions.reorder(next, `Day moved to position ${next.indexOf(source) + 1}.`);
+    void saveOrder(next, source, next.indexOf(source) + 1);
   }
 
   return (
@@ -79,7 +92,7 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
         <EmptyState title="No days yet" description="Add your first day below. Dates are counted from the trip's start date." />
       ) : (
         <ol className="m-0 grid list-none gap-6 p-0" aria-label="Itinerary days grouped by city">
-          {itinerary.cityGroups.map(group => (
+          {groups.map(({ group, dayIds }) => (
             <li key={`${group.firstDayNumber}-${group.city}`} className="grid gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
                 <h3 className="m-0 text-lg">{group.city}</h3>
@@ -91,12 +104,19 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
                 <Link href={`/itineraries/${encodeURIComponent(itinerary.itineraryId)}/hotels?dayId=${encodeURIComponent(group.dayIds[0])}`} className="w-full text-sm sm:w-auto">Find hotels for {group.city}</Link>
               </div>
               <ol className="m-0 grid list-none gap-3 p-0">
-                {group.dayIds.map(dayId => {
+                {dayIds.map(dayId => {
                   const day = daysById.get(dayId);
                   if (!day) return null;
                   return (
                     <li
                       key={day.dayId}
+                      tabIndex={-1}
+                      ref={node => {
+                        if (node && focusDay.current === day.dayId) {
+                          focusDay.current = null;
+                          node.focus();
+                        }
+                      }}
                       onDragOver={event => { if (dragged) event.preventDefault(); }}
                       onDrop={event => drop(event, day.dayId)}
                       className={`rounded-card border bg-card p-4 ${dragged === day.dayId ? 'border-primary opacity-60' : 'border-border'}`}
@@ -128,7 +148,10 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
                           onDragEnd={() => setDragged(null)}
                           onMove={offset => move(day.dayId, offset)}
                           onEdit={() => setEditing(day.dayId)}
-                          onDelete={() => actions.remove(day.dayId)}
+                          onDelete={async () => {
+                            await actions.remove(day.dayId);
+                            setPage(current => Math.min(current, pageForDay(ids.length - 1)));
+                          }}
                         />
                         {renderDayDetails && (
                           <details className="mt-3 border-t border-border pt-3">
@@ -149,6 +172,18 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
         </ol>
       )}
 
+      {totalPages > 1 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={ids.length}
+          pageSize={DAY_PAGE_SIZE}
+          label="Itinerary day pages"
+          onPageChange={setPage}
+          disabled={busy || editing !== null}
+        />
+      )}
+
       <section aria-labelledby="add-day-heading" className="grid gap-3 rounded-card border border-dashed border-border bg-canvas p-4">
         <h3 id="add-day-heading" className="m-0 text-lg">Add a day</h3>
         {itinerary.days.length >= ITINERARY_LIMITS.days ? (
@@ -163,7 +198,11 @@ export function DayListEditor({ itinerary, cities, busy, actions, renderDayDetai
             dayCount={itinerary.days.length}
             submitLabel="Add day"
             busy={busy}
-            onSubmit={input => actions.add(input)}
+            onSubmit={async input => {
+              const saved = await actions.add(input);
+              if (saved) setPage(pageForDay(input.position ?? ids.length + 1));
+              return saved;
+            }}
           />
         )}
       </section>

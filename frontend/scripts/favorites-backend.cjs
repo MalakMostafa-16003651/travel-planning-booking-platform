@@ -116,6 +116,12 @@ async function main() {
       await connection.models.User.updateOne({ email }, { $set: { status: 'DEACTIVATED' } });
       return {};
     },
+    /** Existing saved references predate a later batch, to exercise paging past the old 200-entry cap. */
+    async 'age-favorites'({ email }) {
+      const user = await connection.models.User.findOne({ email }).exec();
+      await connection.collection('favorites').updateMany({ userId: user._id }, { $set: { createdAt: new Date('2020-01-01T00:00:00Z') } });
+      return {};
+    },
     /** `count` favourites of active hotels for a traveler, oldest first, through the favorites collection. */
     async 'many-favorites'({ email, count = '11' }) {
       const user = await connection.models.User.findOne({ email }).exec();

@@ -35,10 +35,10 @@ export class FavoritesController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'BON-02: list your favorites', description: 'Newest first, 10 per page (GEN-05). Unavailable targets retain only your saved reference, with available=false and no target content. Totals count saved references.' })
+  @ApiOperation({ summary: 'BON-02: list your favorites', description: 'Newest first, 10 per page (GEN-05). Optional type=hotel or type=itinerary filters saved references before pagination; omit type for the mixed list. Unavailable targets retain only your saved reference, with available=false and no target content. Totals count saved references.' })
   @ApiOkResponse({ type: FavoritePageDto })
   list(@Req() request: AuthenticatedRequest, @Query() query: ListFavoritesQueryDto): Promise<FavoritePageDto> {
-    return this.favorites.listMine(request.user!.userId, query.page);
+    return this.favorites.listMine(request.user!.userId, query.page, query.type);
   }
 
   @Delete(':favoriteId')
