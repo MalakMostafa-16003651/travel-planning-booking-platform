@@ -17,6 +17,23 @@ export function readMailConfiguration(config: ConfigService): MailConfiguration 
   return { host, port, user, pass, from };
 }
 
+export function readMailtrapSandboxConfiguration(
+  config: ConfigService,
+): { token: string; inboxId: string; from: string } | undefined {
+  const token = config.get<unknown>('MAILTRAP_SANDBOX_TOKEN');
+  const inboxId = config.get<unknown>('MAILTRAP_SANDBOX_INBOX_ID');
+  const from = config.get<unknown>('MAILTRAP_SANDBOX_FROM');
+  if ([token, inboxId, from].every(value => value === undefined || value === '')) return undefined;
+  if (
+    typeof token !== 'string' || !/^[!-~]+$/.test(token)
+    || typeof inboxId !== 'string' || !/^[1-9]\d*$/.test(inboxId)
+    || typeof from !== 'string' || !isEmail(from)
+  ) {
+    throw new Error('Mailtrap sandbox requires a token, numeric inbox ID and sender address');
+  }
+  return { token, inboxId, from };
+}
+
 export function readPasswordResetUrl(config: ConfigService): string | undefined { return readTrustedMailUrl(config, 'PASSWORD_RESET_URL'); }
 
 export function readTrustedMailUrl(config: ConfigService, key: 'PASSWORD_RESET_URL' | 'EMAIL_VERIFICATION_URL'): string | undefined {

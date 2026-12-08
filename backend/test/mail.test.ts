@@ -37,3 +37,26 @@ test('unconfigured mail cannot pretend to send successfully', async () => {
   const mail = new MailService(new ConfigService({})); assert.throws(() => mail.assertConfigured());
   await assert.rejects(mail.send({ to: 'test@example.com', subject: 'test', text: 'test' }));
 });
+
+test('Mailtrap HTTPS sandbox sends the existing mail payload to the configured inbox', async () => {
+  const service = new MailService(new ConfigService({
+    MAILTRAP_SANDBOX_TOKEN: 'synthetic-token', MAILTRAP_SANDBOX_INBOX_ID: '123',
+    MAILTRAP_SANDBOX_FROM: 'noreply@example.com',
+  }));
+  const stub = mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    assert.equal(url, 'https://sandbox.api.mailtrap.io/api/send/123');
+    assert.deepEqual(options.headers, { Authorization: 'Bearer synthetic-token', 'Content-Type': 'application/json' });
+    assert.deepEqual(JSON.parse(String(options.body)), {
+      from: { email: 'noreply@example.com' }, to: [{ email: 'demo@example.com' }], subject: 'Demo', text: 'Test',
+    });
+    assert.equal(options.redirect, 'error');
+    return new Response('provider details', { status: 401 });
+  });
+  try {
+    const message = { to: 'demo@example.com', subject: 'Demo', text: 'Test' };
+    assert.equal(service.isConfigured(), true);
+    await assert.rejects(service.send(message), /^Error: Mailtrap sandbox rejected delivery \(HTTP 401\)$/);
+    stub.mock.mockImplementationOnce(async () => new Response('{}', { status: 200 }));
+    await service.send(message);
+  } finally { stub.mock.restore(); }
+});

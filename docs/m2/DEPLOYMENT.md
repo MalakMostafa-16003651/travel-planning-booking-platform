@@ -65,12 +65,30 @@ Render supplies the public port and HTTPS URL. The launcher uses that URL for th
 
 Connect the candidate branch from this PR, keep **Root Directory** at the
 repository root and use the root Dockerfile. Leave custom build and start
-commands blank. Set the Atlas, JWT, Stripe and mail variables from the table
+commands blank. Set the Atlas, JWT and Stripe variables from the table
 above in the service's **Variables** tab. The Docker image builds both apps
 and reads only the publishable Stripe key at build time. The Docker build
 context excludes local environment files, uploads and generated demo logins.
 
 Under **Settings → Networking**, generate a public domain. The launcher uses
 Railway's public domain for browser origin and email links. Use that URL in
-the Stripe steps above. Verify Atlas connectivity and test email delivery
+the Stripe steps above. Verify Atlas connectivity and use the HTTPS setup below to test email delivery
 from Railway before evaluation.
+
+### Hosted email on Railway
+
+Railway’s trial blocks SMTP. Configure the existing Mailtrap Email Sandbox
+over HTTPS using these service variables.
+
+| Name | Value |
+| --- | --- |
+| MAILTRAP_SANDBOX_TOKEN | Mailtrap API token scoped to the demo sandbox |
+| MAILTRAP_SANDBOX_INBOX_ID | Numeric inbox ID from the Mailtrap sandbox URL or API integration tab |
+| MAILTRAP_SANDBOX_FROM | Sender email address used in the team test setup |
+
+Add all three together. Deploy and verify one registration email and one
+password reset link in Mailtrap. The sandbox captures test messages for review.
+Enable EMAIL_VERIFICATION_REQUIRED after verifying the hosted links.
+
+[Mailtrap sandbox](https://docs.mailtrap.io/email-sandbox/overview) ·
+[Railway email limits](https://docs.railway.com/networking/outbound-networking#email-delivery)
