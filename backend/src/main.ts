@@ -11,8 +11,11 @@ async function bootstrap(): Promise<void> {
   try {
     configureApplication(app);
     app.enableShutdownHooks();
-    const port = app.get(ConfigService).getOrThrow<number>('PORT');
-    await app.listen(port);
+    const config = app.get(ConfigService);
+    const port = config.getOrThrow<number>('PORT');
+    const host = config.get<string>('BACKEND_HOST');
+    if (host) await app.listen(port, host);
+    else await app.listen(port);
     Logger.log(`API ready at http://localhost:${port}/api/docs`, 'Bootstrap');
   } catch (error) {
     await app.close();

@@ -1,13 +1,11 @@
 # M2 cloud deployment on Render
 
-The [revised project description](../references/revised-project-description.pdf) requires the complete application to work in the cloud. The deployed version is the one evaluated for the deployment bonus. Keep the hosted evaluation separate from local rehearsals and record its URL, commit and test results in [#222](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/222).
+The [revised project description](../references/revised-project-description.pdf) requires both apps to work in the cloud for the deployment bonus. Use one Free Render Web Service for both apps. Next.js serves the public HTTPS URL and proxies API requests to NestJS over loopback. The Atlas demo database stores bookings and new airline logo uploads. Re-upload demo logos that exist only on a laptop. [Render free tier](https://render.com/docs/free)
 
-## 1. Prepare the candidate and demo database
+## 1. Prepare the demo database
 
-1. In [Render](https://dashboard.render.com/), sign in with GitHub and grant access to the team repository. Plan for a paid private service with a persistent disk for the API. Keep both services in the same workspace and region. [Render private networking](https://render.com/docs/private-network) · [Persistent disks](https://render.com/docs/disks)
-2. Finish the agreed PR reviews. Record the intended host and reviewed `develop` commit in [#207](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/207). Use that same commit for both services.
-3. In MongoDB Atlas, open **Database Access → Add New Database User**. Give a dedicated demo user the `readWrite` role on `travel-booking-demo` only. Under **Network Access**, allow the laptop's current IP for seeding and the API service's outbound CIDRs once Render shows them. The backend's **Connect → Outbound** tab lists those ranges. [Render and Atlas setup](https://render.com/docs/connect-to-mongodb-atlas) · [Render outbound addresses](https://render.com/docs/outbound-ip-addresses)
-4. From a local checkout of the candidate, open a PowerShell 7 terminal in `backend`. Paste the demo-only Atlas URI when asked. The script seeds reference data, round-trip options, hotels with multiple rooms, and role accounts. Read the generated logins privately from `backend/demo/demo-accounts.local.json`. [Demo seeder](../../backend/demo/README.md)
+1. In Atlas, give a dedicated demo user the `readWrite` role on `travel-booking-demo` only. Allow the laptop's current IP for seeding. After creating the Render service, add its **Connect → Outbound** IP ranges to the Atlas access list. [Render and Atlas setup](https://render.com/docs/connect-to-mongodb-atlas) · [Render outbound addresses](https://render.com/docs/outbound-ip-addresses)
+2. Run these commands in the candidate's `backend` directory in PowerShell 7. Paste the demo-only Atlas URI when prompted. Keep the generated role logins in `backend/demo/demo-accounts.local.json` private. [Demo seeder](../../backend/demo/README.md)
 
 ```powershell
 npm.cmd ci
@@ -17,66 +15,48 @@ try { npm.cmd run seed:demo }
 finally { Remove-Item Env:DEMO_MONGODB_URI }
 ```
 
-## 2. Create the private API
+## 2. Configure the Free Web Service
 
-In Render choose **New → Private Service** and connect the repository. Use the following values.
+In [Render](https://dashboard.render.com/), choose **New → Web Service → Git Provider**. Choose the team repo. If it is missing, install or configure Render's GitHub app for that repository. Use the reviewed candidate branch. The draft can be deployed from `codex/m2-hosted-deployment` before it is merged into `develop`. [Render Web Services](https://render.com/docs/web-services)
 
 | Setting | Value |
 | --- | --- |
-| Name | `travel-m2-api` |
-| Branch | `develop` |
+| Name | `travel-m2-demo` |
 | Runtime | Node |
-| Root Directory | `backend` |
-| Build Command | `npm ci --include=dev && npm run build` |
-| Start Command | `npm run start:prod` |
-| Disk mount path | `/opt/render/project/src/backend/uploads` |
+| Root Directory | Leave blank |
+| Build Command | `npm --prefix backend ci --include=dev && npm --prefix backend run build && npm --prefix frontend ci --include=dev && npm --prefix frontend run build` |
+| Start Command | `node scripts/start-render.mjs` |
+| Instance Type | Free |
+| Auto-Deploy | Off |
 
-The disk preserves airline logo files. Re-upload demo logos through the app if needed. In **Environment**, configure the following. Put secrets into the dashboard fields and share only setting names with the team.
+Enter these values under **Environment Variables**. Keep the secrets in Render, Stripe, Atlas and Mailtrap.
 
 | Setting | Value |
 | --- | --- |
 | `NODE_VERSION` | `24.20.0` |
-| `PORT` | `10000` |
-| `MONGODB_URI` | Atlas URI for the seeded `travel-booking-demo` database |
+| `SKIP_INSTALL_DEPS` | `true` so the build command installs dependencies in each app |
+| `MONGODB_URI` | URI for the seeded Atlas demo database |
 | `JWT_SECRET` | A random secret of at least 32 bytes, unique to this environment |
-| `STRIPE_SECRET_KEY` | Test secret key from the team's Stripe sandbox |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret from the hosted Stripe endpoint, added in step 4 |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | The designated Mailtrap inbox settings. Its sandbox SMTP port can be `2525`. |
-| `EMAIL_VERIFICATION_URL`, `PASSWORD_RESET_URL` | The public frontend's HTTPS origin with `/verify-email` and `/reset-password`, respectively |
-| `EMAIL_VERIFICATION_REQUIRED` | Set to `true` after the verification link works on the public site. Verify the booking test traveler before rehearsing checkout. |
-| `FXRATES_API_KEY` | Provider key if the evaluation uses authenticated FXRatesAPI access |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Publishable test key from the team's Stripe sandbox |
+| `STRIPE_SECRET_KEY` | Test secret key from the same sandbox |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Designated Mailtrap sandbox inbox settings. Use port `2525`. Verify delivery from the hosted app. |
+| `STRIPE_WEBHOOK_SECRET` | Add the hosted Stripe signing secret in step 3. |
+| `EMAIL_VERIFICATION_REQUIRED` | Set to `true` once the hosted verification link works. |
+| `FXRATES_API_KEY` | Provider key if evaluating authenticated FXRatesAPI access |
 
-Add Render's outbound CIDRs to Atlas. Check the API deploy log for a successful startup, then copy **Connect → Internal**. [Render monorepo settings](https://render.com/docs/monorepo-support) · [Mailtrap inbox settings](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration)
+Render supplies the public port and HTTPS URL. The launcher uses that URL for the browser origin and the verification and reset links. After creating the service, add its outbound ranges in Atlas, then deploy the candidate commit. [Render environment variables](https://render.com/docs/environment-variables) · [Mailtrap sandbox settings](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration)
 
-## 3. Create the public Next.js app
+## 3. Register the hosted Stripe endpoint
 
-In the same Render workspace and region, choose **New → Web Service** and connect the same repository.
-
-| Setting | Value |
-| --- | --- |
-| Name | `travel-m2-web` |
-| Branch | `develop` |
-| Runtime | Node |
-| Root Directory | `frontend` |
-| Build Command | `npm ci --include=dev && npm run build` |
-| Start Command | `npx next start --hostname 0.0.0.0 --port "$PORT"` |
-| `NODE_VERSION` | `24.20.0` |
-| `BACKEND_URL` | The API's internal origin, for example `http://travel-m2-api:10000` |
-| `FRONTEND_ORIGIN` | The public HTTPS origin assigned by Render, without a path. Set it after Render supplies the URL and redeploy. |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | The publishable test key from the same Stripe sandbox. Set it before the build. |
-
-Use the Render-provided HTTPS URL for the browser and email links. Sign in there to check that the browser's same-origin `/api` requests and Secure cookies work. Pin both services from **Manual Deploy → Deploy a specific commit** when ready for acceptance. [Render Next.js hosting](https://render.com/docs/deploy-nextjs-app) · [Pin a Render deploy](https://render.com/docs/deploys#deploying-a-specific-commit)
-
-## 4. Register the hosted Stripe endpoint
-
-1. In the team's Stripe **sandbox**, open **Workbench → Webhooks → Create an event destination**. Select **Your account** and **Snapshot** events.
+1. In the team's Stripe sandbox, open **Workbench → Webhooks → Create an event destination**. Select **Your account** and **Snapshot** events.
 2. Select `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded` and `refund.updated`.
-3. Enter `https://<public-app>/api/payments/webhook` as the webhook endpoint. The dedicated Next.js POST route preserves Stripe's raw request bytes and `Stripe-Signature` header on the way to private NestJS. NestJS verifies the signature. The ordinary browser API proxy continues to enforce same-origin writes.
-4. Reveal that endpoint's signing secret in Stripe and set `STRIPE_WEBHOOK_SECRET` on the **private API**. Deploy the pinned API commit with the new settings. The hosted application receives webhook deliveries directly from Stripe's registered destination. [Stripe webhook destinations](https://docs.stripe.com/webhooks)
+3. Enter the Render HTTPS URL followed by `/api/payments/webhook`. Next.js forwards the signed request bytes and signature to NestJS, which verifies the signature.
+4. Add the destination's signing secret as `STRIPE_WEBHOOK_SECRET` in Render and redeploy the same commit. [Stripe webhook destinations](https://docs.stripe.com/webhooks)
 
-## 5. Rehearse on the deployed URL
+## 4. Verify the hosted app
 
-- Check sign-in, refresh, sign-out and access boundaries for traveler, airline moderator, hotel moderator and admin. Exercise registration verification and password reset using the Mailtrap inbox.
-- Use visible Chrome to search, hold and pay for a refundable round trip and a refundable two-room hotel stay with Stripe's test card. Verify confirmation, the flight ticket PDF, and cancellation with the quoted refunds. In Stripe, match the four success/refund webhook deliveries to HTTP 200 responses.
-- Check itinerary links and PDF, blog, admin analytics and favorites. Upload an airline logo and verify it still displays after a service restart.
-- Post the public HTTPS URL, exact commit, role used, scenario and result in [#222](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/222). Ismail and Hicham can verify the hosted payments. Arwa can pair on accounts, admin and email.
+- Check cold startup and memory in Render. The Free instance spins down after 15 minutes of idle time and can take about a minute to start again. Open the site before the evaluation. [Render free limits](https://render.com/docs/free) · [Compute plans](https://render.com/docs/compute-plans)
+- Check sign-in, refresh, sign-out and access boundaries for the four roles. Verify a registration email and a password reset with links to the hosted origin.
+- Pay for and cancel a refundable round trip and a refundable two-room hotel stay in Chrome. Check the booking confirmations, ticket PDF, refund amounts and Stripe webhook deliveries.
+- Verify the invoice and itinerary download, itinerary links, blog, admin analytics, favorites and a logo upload that survives a service restart.
+- Record the public URL, exact commit, scenario and result in [#222](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/222). Coordinate payment verification with Ismail and Hicham and account/email checks with Arwa.

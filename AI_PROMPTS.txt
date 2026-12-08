@@ -1605,3 +1605,18 @@ Reviewed the theme, boarding pass and flexible-dates PRs for develop.
 Preserved each contributor's prompt and work-log entries. Fixed focus
 contrast, the booking-reference toast, the airport-local QR date and
 invalid fare-date windows. Kept verification results in the PR reviews.
+
+================================================
+Date: 2026-12-08
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: Cloud deployment bonus, FLT-01, GEN-08
+
+Prompt summary: Guide the free Render deployment while preparing and checking the application.
+
+Use:
+Adapted the deployment draft to start Next.js and private NestJS on one Free
+Render Web Service. Stored airline logos in MongoDB with a legacy file fallback.
+Verified proxy and webhook routing with disposable MongoDB. Kept hosted
+payment, SMTP and memory checks pending for the deployed service.
+================================================
