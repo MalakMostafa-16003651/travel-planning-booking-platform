@@ -1442,3 +1442,21 @@ The successful report was already tested. Added one Chrome test for the guest si
 and return to the same hotel page, a double click that still sends one report, and a
 repeat report after a reload that shows "You already reported this review." with no
 error. The hotel suite passes 32/32 against a disposable local backend; typecheck passes.
+
+================================================
+Date: 2026-12-08
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (Anthropic)
+Related requirements: #208 (query indexes)
+
+Prompt summary:
+Do my #208 index check for hotel search by city and the availability ranges: run the
+query my service builds with explain('executionStats') against seeded demo data, and
+add only the indexes the plan shows are missing.
+
+How the output was used:
+hotels.find({city, countryCode, isActive}) was a full collection scan (no index beyond
+_id). roomavailabilities.find({hotelId:{$in:...}}) was already an index scan. Added two
+compound indexes on Hotel (city+countryCode+isActive for a city search, countryCode+
+isActive for an "anywhere in country" search) and confirmed both query shapes now use
+an index scan on demo-seeded data. All 16 hotels-mandatory backend tests pass.
