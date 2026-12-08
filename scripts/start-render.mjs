@@ -4,7 +4,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 const port = process.env.PORT ?? '10000';
 const apiPort = '3000';
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
-const publicOrigin = process.env.FRONTEND_ORIGIN ?? process.env.RENDER_EXTERNAL_URL;
+const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN;
+const publicOrigin = process.env.FRONTEND_ORIGIN
+  ?? process.env.RENDER_EXTERNAL_URL
+  ?? (railwayDomain ? `https://${railwayDomain}` : undefined);
 if (Number(port) === Number(apiPort)) {
   throw new Error('The Render web port must differ from the internal API port.');
 }

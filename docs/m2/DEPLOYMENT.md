@@ -60,3 +60,17 @@ Render supplies the public port and HTTPS URL. The launcher uses that URL for th
 - Pay for and cancel a refundable round trip and a refundable two-room hotel stay in Chrome. Check the booking confirmations, ticket PDF, refund amounts and Stripe webhook deliveries.
 - Verify the invoice and itinerary download, itinerary links, blog, admin analytics, favorites and a logo upload that survives a service restart.
 - Record the public URL, exact commit, scenario and result in [#222](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/222). Coordinate payment verification with Ismail and Hicham and account/email checks with Arwa.
+
+## Railway trial
+
+Connect the candidate branch from this PR, keep **Root Directory** at the
+repository root and use the root Dockerfile. Leave custom build and start
+commands blank. Set the Atlas, JWT, Stripe and mail variables from the table
+above in the service's **Variables** tab. The Docker image builds both apps
+and reads only the publishable Stripe key at build time. The Docker build
+context excludes local environment files, uploads and generated demo logins.
+
+Under **Settings → Networking**, generate a public domain. The launcher uses
+Railway's public domain for browser origin and email links. Use that URL in
+the Stripe steps above. Verify Atlas connectivity and test email delivery
+from Railway before evaluation.
