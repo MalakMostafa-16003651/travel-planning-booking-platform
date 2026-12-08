@@ -110,3 +110,11 @@ function addPhotoUrls(doc: { _id: Types.ObjectId }, ret: { bookingVersion?: unkn
 export const HotelSchema = SchemaFactory.createForClass(Hotel);
 HotelSchema.set('toJSON', { transform: addPhotoUrls });
 HotelSchema.set('toObject', { transform: addPhotoUrls });
+
+/**
+ * HTL-11/HTL-12 search (HotelsService.search) filters by {city, countryCode, isActive} when a city
+ * is given, or {countryCode, isActive} alone for an "anywhere in country" search. A single
+ * city-first compound index would not serve the country-only shape, so both are indexed.
+ */
+HotelSchema.index({ city: 1, countryCode: 1, isActive: 1 }, { name: 'hotel_search_city_country_active' });
+HotelSchema.index({ countryCode: 1, isActive: 1 }, { name: 'hotel_search_country_active' });
