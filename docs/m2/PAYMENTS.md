@@ -151,6 +151,9 @@ backend key, and CLI listener. Next fixes `NEXT_PUBLIC_` values when `next build
 `next dev`) starts, so restart or rebuild after changing it. Without it, checkout shows "Payments are
 not configured" instead of a card form.
 
+For the hosted environment, register the public Next webhook URL and set the
+destination's signing secret on the private API. See [deployment](DEPLOYMENT.md).
+
 ## How to test
 
 ### Automatic

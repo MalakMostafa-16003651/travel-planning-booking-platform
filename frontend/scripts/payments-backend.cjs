@@ -42,6 +42,7 @@ async function main() {
   const { getConnectionToken } = backendRequire('@nestjs/mongoose');
   const { Test } = backendRequire('@nestjs/testing');
   const { Types } = backendRequire('mongoose');
+  const Stripe = backendRequire('stripe');
   const { FakeStripe, TEST_STRIPE_CONFIG } = backendRequire('./.test-dist/test/fake-stripe.js');
 
   replicaSet = await MongoMemoryReplSet.create({
@@ -141,6 +142,16 @@ async function main() {
     async paid({ intent, amount }) {
       // amount (minor units) lets a test report a different amount than requested, as a tampered payment would.
       return webhook('payment_intent.succeeded', stripe.succeed(intent, amount === undefined ? undefined : Number(amount)));
+    },
+    async 'signed-success'({ intent }) {
+      const payment = stripe.intent(intent);
+      const { payload: compact } = FakeStripe.signedEvent('payment_intent.succeeded', {
+        ...payment, status: 'succeeded', amount_received: payment.amount,
+      });
+      // Whitespace is part of Stripe's signature even though it does not change the parsed event.
+      const payload = ' ' + compact + '\n';
+      const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: TEST_STRIPE_CONFIG.STRIPE_WEBHOOK_SECRET });
+      return { payload, signature };
     },
     /** Stripe reports a declined card: the intent records the error and the signed failure webhook is sent. */
     async declined({ intent, message = 'Your card was declined.' }) {

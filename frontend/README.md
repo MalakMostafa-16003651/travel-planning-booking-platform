@@ -100,7 +100,8 @@ Node route handler checks a write's exact Origin before forwarding to the fixed
 backend, adapts trusted hop headers for Nest's same-origin CSRF policy, forwards
 only the three auth cookies, and preserves each Set-Cookie separately. Backend
 failures become safe errors; no token is returned in JSON or stored by JS.
-Do not proxy Stripe webhooks through the browser: Stripe talks to Nest directly.
+The local Stripe CLI sends webhooks to Nest. On Render, Stripe sends to the
+dedicated server-to-server webhook route on Next, and Nest verifies the signature.
 
 Use `useSession` inside client features and `RequireSession` for UX gates; backend
 guards remain authoritative. Session reads happen on navigation/focus, with no
@@ -146,9 +147,9 @@ deep-link return and responsive layouts. Ignored `test-results/` contains
 responsive screenshots. Use the team's Atlas and private test inbox for the
 shared-environment verification.
 
-For production packaging run `npm run build`, then `npm start` on 3001. Keep the
-fixed backend private and configure HTTPS/origins for the actual deployment before
-claiming the optional deployment bonus.
+To run the production build locally, use `npm run build`, then `npm start` on 3001.
+For cloud hosting, use the [Render deployment guide](../docs/m2/DEPLOYMENT.md)
+to configure the public HTTPS origin, private backend, and hosted Stripe destination.
 
 See the [release checklist](../docs/m2/RELEASE_CHECKLIST.md) for the fresh-checkout
 demo, [team setup](../docs/m2/TEAM_SETUP.md), [routes and handoffs](../docs/m2/ROUTES_AND_HANDOFFS.md),

@@ -140,6 +140,42 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => { expect(pageErrors).toEqual([]); });
 
+test('PAY-01 hosted webhook preserves signed bytes and confirms the booking through the public site', async ({ page, request }) => {
+  await newTraveler(page);
+  const id = await hold(page, [await fixture<Flight>('flight', { number: 'MSWH01' })]);
+  expect((await api(page, 'POST', '/bookings/flight/' + id + '/accept-policies', { accepted: true })).status).toBe(200);
+  const payment = await api<{ payment: { stripePaymentIntentId: string } }>(page, 'POST', '/payments', { bookingType: 'flight', bookingId: id });
+  expect(payment.status, JSON.stringify(payment.body)).toBe(201);
+  const { payload, signature } = await fixture<{ payload: string; signature: string }>('signed-success', {
+    intent: payment.body.payment.stripePaymentIntentId,
+  });
+  const contentType = { 'content-type': 'application/json' };
+  const signed = { ...contentType, 'stripe-signature': signature };
+  const webhookUrl = '/api/payments/webhook';
+
+  const unsigned = await request.post(webhookUrl, { headers: contentType, data: payload });
+  expect(unsigned.status()).toBe(400);
+  const tampered = await request.post(webhookUrl, { headers: signed, data: payload.trim() });
+  expect(tampered.status()).toBe(400);
+  expect((await tampered.json()).message).toBe('Invalid Stripe signature');
+  expect((await paymentFor({ booking: id })).status).toBe('PENDING');
+
+  const crossOrigin = await request.post('/api/payments', {
+    headers: { ...signed, origin: 'https://cross-origin.example.test' },
+    data: { bookingType: 'flight', bookingId: id },
+  });
+  expect(crossOrigin.status()).toBe(403);
+  expect((await crossOrigin.json()).message).toBe('Cross-origin request rejected');
+
+  const delivered = await request.post(webhookUrl, { headers: signed, data: payload });
+  expect(delivered.status()).toBe(200);
+  expect(await delivered.json()).toEqual({ received: true });
+  expect((await paymentFor({ booking: id })).status).toBe('SUCCEEDED');
+  const booking = await api<{ status: string }>(page, 'GET', '/flight-bookings/' + id);
+  expect(booking.status).toBe(200);
+  expect(booking.body.status).toBe('CONFIRMED');
+});
+
 test.describe('PAY-01 and PAY-02: flight checkout', () => {
   test('a guest signs in and comes back to checkout (ACC-10)', async ({ page, context }) => {
     const flight = await fixture<Flight>('flight');

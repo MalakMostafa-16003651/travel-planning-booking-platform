@@ -20,6 +20,21 @@ their own entries; nobody records prompts on someone else's behalf. Credentials,
 tokens and private data are never pasted into prompts or into this file.
 
 ================================================
+Date: 2026-12-08
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: ACC-19, PAY-01, PAY-03 and cloud deployment bonus
+
+Prompt excerpt:
+"okay can you guide me through the steps and do anything you can do."
+
+How the output was used:
+Prepared the Render deployment steps and the server-to-server Stripe route.
+Reproduced hosted login failing behind a proxy and configured a fixed HTTPS
+origin for browser writes. Checked signed checkout delivery and origin handling
+against local test fixtures. Kept infrastructure settings in the host guide.
+
+================================================
 Date: 2026-11-10
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
