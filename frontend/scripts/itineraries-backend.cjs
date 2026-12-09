@@ -75,6 +75,7 @@ async function main() {
   const airports = {};
   const airlineId = new Types.ObjectId();
 
+  let flightSequence = 0;
   const controls = {
     /** ITN-25: an active hotel with bookable rooms (price in cents per night). */
     async hotel({ name, city = 'Cairo', countryCode = 'EG', rooms = '2', capacity = '2', price = '9000' }) {
@@ -98,7 +99,7 @@ async function main() {
       const departureAt = new Date(`${date}T${String(hour).padStart(2, '0')}:00:00Z`);
       const local = new Intl.DateTimeFormat('en-CA', { timeZone: airports[from].timeZone }).format(departureAt);
       const flight = await connection.models.Flight.create({
-        airlineId, flightNumber: number || `MS${Math.floor(Math.random() * 9000) + 1000}`, status: 'SCHEDULED',
+        airlineId, flightNumber: number || `MSF${++flightSequence}`, status: 'SCHEDULED',
         departureAirportId: airports[from]._id, arrivalAirportId: airports[to]._id, departureLocalDate: local,
         departureAt, arrivalAt: new Date(departureAt.getTime() + 4 * 3_600_000),
       });

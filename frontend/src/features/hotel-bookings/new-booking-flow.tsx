@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import { BookingStepper } from '@/components/booking/booking-stepper';
+import { PagedNestedList } from '@/components/data-table/nested-list-pagination';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorAlert } from '@/components/ui/error-alert';
@@ -266,7 +267,9 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights, travelerI
           <Card className="grid gap-2 text-sm">
             <h2 className="m-0 text-base">If you cancel</h2>
             {hotel.cancellationTiers.length
-              ? <ul className="m-0 grid list-disc gap-1 pl-5 text-muted">{tierLines(hotel.cancellationTiers).map(line => <li key={line}>{line}</li>)}</ul>
+              ? <PagedNestedList className="m-0 grid list-disc gap-1 pl-5 text-muted" label="Cancellation policy pages">
+                  {tierLines(hotel.cancellationTiers).map(line => <li key={line}>{line}</li>)}
+                </PagedNestedList>
               : <p className="m-0 text-muted">This hotel gives no refund for cancellations.</p>}
             <p className="m-0 text-muted">The policy in force when you hold is saved with your reservation and shown again before you pay.</p>
           </Card>

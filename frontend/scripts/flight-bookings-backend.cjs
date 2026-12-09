@@ -76,6 +76,7 @@ async function main() {
   const airlineId = new Types.ObjectId();
   const collection = (name) => connection.collection(name);
 
+  let flightSequence = 0;
   const controls = {
     async airline({ name, code }) {
       const airline = await connection.models.Airline.create({ name, code });
@@ -98,7 +99,7 @@ async function main() {
       const departureAt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), Number(hour)));
       const local = new Intl.DateTimeFormat('en-CA', { timeZone: airports[from].timeZone }).format(departureAt);
       const flight = await connection.models.Flight.create({
-        airlineId, flightNumber: number || `MS${Math.floor(Math.random() * 9000) + 1000}`, status: 'SCHEDULED',
+        airlineId, flightNumber: number || `MSF${++flightSequence}`, status: 'SCHEDULED',
         departureAirportId: airports[from]._id, arrivalAirportId: airports[to]._id, departureLocalDate: local,
         departureAt, arrivalAt: new Date(departureAt.getTime() + 3.5 * 3_600_000),
       });

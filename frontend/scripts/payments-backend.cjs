@@ -88,6 +88,7 @@ async function main() {
     return { status: response.status };
   }
 
+  let flightSequence = 0;
   const controls = {
     async user({ name = 'Nour Hassan', role = 'USER', verified = 'true' }) {
       const email = `m2-${randomBytes(6).toString('hex')}@example.test`;
@@ -103,7 +104,7 @@ async function main() {
       const departureAt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), Number(hour)));
       const local = new Intl.DateTimeFormat('en-CA', { timeZone: airports[from].timeZone }).format(departureAt);
       const flight = await connection.models.Flight.create({
-        airlineId, flightNumber: number || `MS${Math.floor(Math.random() * 9000) + 1000}`, status: 'SCHEDULED',
+        airlineId, flightNumber: number || `MSF${++flightSequence}`, status: 'SCHEDULED',
         departureAirportId: airports[from]._id, arrivalAirportId: airports[to]._id, departureLocalDate: local,
         departureAt, arrivalAt: new Date(departureAt.getTime() + 3.5 * 3_600_000),
       });

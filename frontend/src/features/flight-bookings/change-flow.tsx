@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookingStepper } from '@/components/booking/booking-stepper';
 import { HoldTimer } from '@/components/booking/hold-timer';
+import { PagedNestedList } from '@/components/data-table/nested-list-pagination';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -404,7 +405,9 @@ function ChangePolicyCard({ policies, currency }: { policies: ChangePolicies; cu
       <div className="grid gap-1 text-sm">
         <p className="m-0 font-semibold text-ink">If you cancel</p>
         {cancellation.tiers.length
-          ? <ul className="m-0 grid list-disc gap-1 pl-5 text-muted">{tierLines(cancellation.tiers).map(line => <li key={line}>{line}</li>)}</ul>
+          ? <PagedNestedList className="m-0 grid list-disc gap-1 pl-5 text-muted" label="Cancellation policy pages">
+              {tierLines(cancellation.tiers).map(line => <li key={line}>{line}</li>)}
+            </PagedNestedList>
           : <p className="m-0 text-muted">This airline gives no refund for cancellations.</p>}
       </div>
       <div className="grid gap-1 text-sm">
