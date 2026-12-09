@@ -275,7 +275,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await expect(summary).toContainText(`CAI to DXB · ${flight.flightNumber}`);
     await expect(page.getByRole('timer')).toBeVisible();
     await expect(main(page).getByText('21 days or more before departure: 100% back')).toBeVisible();
-    await expect(main(page).getByText(`Airline of ${flight.flightNumber}: $30.00 per extra bag, up to 2 per traveler`)).toBeVisible();
+    await expect(main(page).getByText(`Nile Air (${flight.flightNumber}): $30.00 per extra bag, up to 2 per traveler`)).toBeVisible();
     for (const width of [360, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `width ${width}`).toBeLessThanOrEqual(0);
@@ -356,7 +356,8 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
 
     await page.getByRole('link', { name: 'Try again' }).click();
     await expect(page).toHaveURL(`/checkout/flight/${id}`);
-    await acceptPolicies(page);
+    // The policies did not change, so the stored acceptance still counts and is not asked for again.
+    await expect(main(page).getByText(/Policies accepted on \d/)).toBeVisible();
     // POST /payments answers "The last payment failed. Use POST /api/payments/<id>/retry"; checkout follows it.
     await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
     const retried = await paymentFor({ booking: id });
