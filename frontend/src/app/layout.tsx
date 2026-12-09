@@ -16,7 +16,12 @@ import { SessionActions } from '@/features/auth/session-actions';
 import { HeaderAccount } from '@/features/auth/header-account';
 import { NotificationBell } from '@/features/notifications';
 
-export const metadata: Metadata = { title: { default: 'Travel Planning & Booking', template: '%s | Travel Planning' }, description: 'Plan thoughtful journeys with the Travel Planning and Booking Platform.' };
+// Absolute link-preview URLs (og:image) need the public origin; it is set on the host as FRONTEND_ORIGIN.
+function siteOrigin(): URL {
+  try { return new URL(process.env.FRONTEND_ORIGIN || 'http://localhost:3001'); } catch { return new URL('http://localhost:3001'); }
+}
+
+export const metadata: Metadata = { metadataBase: siteOrigin(), title: { default: 'Travel Planning & Booking', template: '%s | Travel Planning' }, description: 'Plan thoughtful journeys with the Travel Planning and Booking Platform.' };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">

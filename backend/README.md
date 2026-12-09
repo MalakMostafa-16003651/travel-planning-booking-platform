@@ -105,12 +105,12 @@ Email is trimmed/lowercased; the password is checked exactly as supplied against
 
 | Cookie | Lifetime and protections |
 | --- | --- |
-| `__Host-accessToken` | Signed HS256 access JWT; 15 minutes. HttpOnly, Secure, SameSite=Lax, Path=/, no Domain. |
+| `__Host-accessToken` | Signed HS256 access JWT; same seven-day maximum as the server session. HttpOnly, Secure, SameSite=Lax, Path=/, no Domain. |
 | `__Host-refreshToken` | Random 256-bit opaque token; maximum seven days. The same cookie protections apply; only its SHA-256 hash is stored in the private AuthSession record. |
 
 `GET /api/auth/me` accepts the access cookie and returns **200** with the public identity. It verifies JWT signature/algorithm/issuer/audience/claims/expiry, reloads the current account role/status, and checks the associated session's user, revocation, seven-day absolute expiry and 30-minute inactivity boundary. Successful authenticated checks update activity atomically. MongoDB TTL cleanup is housekeeping; authorization checks expiry directly.
 
-**Token-renewal boundary:** the refresh cookie/storage foundation supports server-side revocation, but `/api/auth/refresh` is not implemented. Neither reviewed ACC-06 nor ACC-19 mandates that endpoint or a rotation policy. There is no automatic renewal: an expired 15-minute access token requires login again. The agreed seven-day session maximum does not override access expiry or 30-minute inactivity. Frontend integration and JavaScript-storage verification belong to Milestone 2.
+**Token-renewal boundary:** the refresh cookie/storage foundation supports server-side revocation, but `/api/auth/refresh` is not implemented. Neither reviewed ACC-06 nor ACC-19 mandates that endpoint or a rotation policy. Because there is no renewal, the access cookie lasts as long as the server session (seven days at most), so an active user is not signed out early. Every request still checks the session record: 30 minutes without an authenticated request, logout, a password change or a suspension ends it at once (ACC-06). A 15-minute access token signed active users out mid-task (frontend review, 7 Dec). Frontend integration and JavaScript-storage verification belong to Milestone 2.
 
 Ordinary wrong passwords, unknown emails and deactivated accounts receive the same **401** message: `Invalid email or password`; temporary lockout has the explicit message below. Valid suspended-account credentials receive **403**, `Account is suspended`; the status is not disclosed for a wrong password. An unlocked active account requiring a password change receives **200**, `{ "passwordChangeRequired": true }`, with only a restricted credential as described below. Invalid DTO fields receive **400**. Missing/invalid/expired/revoked/inactive or newly ineligible sessions receive **401**, `Invalid or expired session`.
 

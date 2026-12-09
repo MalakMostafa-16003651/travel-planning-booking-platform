@@ -39,6 +39,12 @@ test.describe('FLT-19, FLT-21 and FLT-22: booking and holding', () => {
 
     const adultGroup = page.getByRole('group', { name: 'Adult 1' });
     await adultGroup.getByLabel('Date of birth').fill(nour.dob);
+    // One passport cannot be used by two travelers on the same booking.
+    const infantDocument = page.getByRole('group', { name: 'Infant 1' }).getByLabel('Passport or ID number');
+    await infantDocument.fill(nour.document.toLowerCase());
+    await page.getByRole('button', { name: 'Review trip' }).click();
+    await expect(main(page).getByText('Traveler 1 already uses this passport or ID number.')).toBeVisible();
+    await infantDocument.fill('B7654321');
     await adultGroup.getByLabel('Extra bags').fill('2');
     await adultGroup.getByLabel('Total weight of extra bags (kg)').fill('60');
     await page.getByRole('button', { name: 'Review trip' }).click();

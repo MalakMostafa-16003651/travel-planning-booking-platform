@@ -27,6 +27,7 @@ export function validateCabins(cabins: CabinDrafts) {
     const d = cabins[c];
     if (!(Number.isInteger(Number(d.totalSeats)) && Number(d.totalSeats) >= 1)) e[`${c}.seats`] = 'Whole number, at least 1.';
     if (!(Number(d.price) > 0)) e[`${c}.price`] = 'Price must be above 0.';
+    else if (!/^\d+(\.\d{1,2})?$/.test(d.price.trim())) e[`${c}.price`] = 'Use dollars and cents, at most 2 decimal places.';
     if (!(Number.isInteger(Number(d.bags)) && Number(d.bags) >= 0)) e[`${c}.bags`] = 'Whole number, 0 or more.';
     if (!(Number(d.weight) >= 0.1)) e[`${c}.weight`] = 'At least 0.1 kg.';
   }

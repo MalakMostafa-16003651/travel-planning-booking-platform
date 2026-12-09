@@ -135,14 +135,16 @@ export function ReviewList({ hotelId, renderReviewAction, refreshKey, headingLev
               ))}
             </ul>
           )}
-          <Pagination
-            page={shown.data.page}
-            totalPages={pageCount(shown.data)}
-            total={shown.data.total}
-            pageSize={shown.data.pageSize}
-            label="Review pages"
-            onPageChange={goTo}
-          />
+          {shown.data.total > 0 && (
+            <Pagination
+              page={shown.data.page}
+              totalPages={pageCount(shown.data)}
+              total={shown.data.total}
+              pageSize={shown.data.pageSize}
+              label="Review pages"
+              onPageChange={goTo}
+            />
+          )}
         </>
       )}
     </section>

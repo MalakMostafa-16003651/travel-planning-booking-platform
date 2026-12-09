@@ -76,9 +76,11 @@ export function FlightDetails({ flightId }: { flightId: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="grid gap-2">
           <h2 className="m-0 text-base">Extra baggage</h2>
-          {flight.baggagePolicy
-            ? <p className="m-0 text-sm">{formatPrice(flight.baggagePolicy.pricePerExtraBag)} per extra bag, up to {flight.baggagePolicy.maxExtraBagsPerPassenger} per passenger.</p>
-            : <p className="m-0 text-sm text-muted">No extra-baggage policy published.</p>}
+          {!flight.baggagePolicy
+            ? <p className="m-0 text-sm text-muted">No extra-baggage policy published.</p>
+            : flight.baggagePolicy.maxExtraBagsPerPassenger > 0
+              ? <p className="m-0 text-sm">{formatPrice(flight.baggagePolicy.pricePerExtraBag)} per extra bag, up to {flight.baggagePolicy.maxExtraBagsPerPassenger} per passenger.</p>
+              : <p className="m-0 text-sm text-muted">Extra bags are not sold on this flight.</p>}
         </Card>
         <Card className="grid gap-2">
           <h2 className="m-0 text-base">Cancellation policy</h2>

@@ -82,6 +82,16 @@ export function validatePassengers(drafts: PassengerDraft[], departureIso: strin
       else if (weight > limit) errors[at('extraBaggageWeightKg')] = `At most ${limit} kg for ${bags} ${bags === 1 ? 'bag' : 'bags'} (${baggage.maxWeightPerBagKg} kg each).`;
     }
   });
+  // The same passport or ID cannot travel twice on one booking.
+  const seen = new Map<string, number>();
+  drafts.forEach((draft, index) => {
+    const key = draft.documentNumber.trim().toUpperCase();
+    const field = `passengers.${index}.documentNumber`;
+    if (!key || errors[field]) return;
+    const first = seen.get(key);
+    if (first === undefined) seen.set(key, index);
+    else errors[field] = `Traveler ${first + 1} already uses this passport or ID number.`;
+  });
   return errors;
 }
 

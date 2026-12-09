@@ -59,6 +59,11 @@ export function RoomSelector({ hotelId, rooms, checkIn, checkOut, initialGuests,
   const selectedIds = new Set(selectedRooms.map(room => room.roomId));
   const total = selectedRooms.reduce((sum, room) => sum + room.totalStayPrice, 0);
   const atRoomLimit = selectedRooms.length >= MAX_ROOMS_PER_BOOKING;
+  // Capacity of the picked rooms, when this page knows it, so a too-small choice is caught here.
+  const capacityKnown = selectedRooms.every(room => "capacity" in room && typeof room.capacity === "number");
+  const capacity = selectedRooms.reduce((sum, room) => sum + ("capacity" in room && typeof room.capacity === "number" ? room.capacity : 0), 0);
+  const guests = adults + childrenAges.length;
+  const overCapacity = capacityKnown && guests > capacity;
   const stayQuery = { checkIn, checkOut, guests: String(initialGuests) };
 
   function toggle(room: SelectedRoom) {
@@ -143,8 +148,15 @@ export function RoomSelector({ hotelId, rooms, checkIn, checkOut, initialGuests,
               <p className="m-0 text-sm text-muted">{selectedRooms.length} room{selectedRooms.length === 1 ? "" : "s"} selected</p>
               <p className="m-0 text-xl font-semibold text-ink">{formatHotelPrice(total, selectedRooms[0].currency)} total</p>
             </div>
-            <Link href={bookingUrl()} className={buttonClassName("primary")}>Continue to booking</Link>
+            {overCapacity
+              ? <Button disabled>Continue to booking</Button>
+              : <Link href={bookingUrl()} className={buttonClassName("primary")}>Continue to booking</Link>}
           </div>
+          {overCapacity && (
+            <p role="alert" className="m-0 text-sm text-danger">
+              The {selectedRooms.length === 1 ? "room you picked holds" : "rooms you picked hold"} up to {capacity} {capacity === 1 ? "guest" : "guests"}, but {guests} are staying. Add another room or change the number of guests.
+            </p>
+          )}
         </Card>
       )}
     </div>

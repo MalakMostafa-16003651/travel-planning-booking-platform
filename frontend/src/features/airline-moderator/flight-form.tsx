@@ -60,6 +60,9 @@ export function FlightCreateForm() {
       const message = e instanceof ApiError ? e.message : 'Could not create the flight.';
       // The flight may exist without cabins if only step 2 failed: send the moderator to finish it there.
       if (created) router.push(`/moderator/airline/flights/${created.flightId}?cabinsFailed=1`);
+      // Show the server's date checks beside the field, in plain words.
+      else if (/^Arrival must be after departure/.test(message)) setErrors({ arr: 'Arrival must be after departure. Both times are local, so allow for the time difference between the airports.' });
+      else if (message === 'Departure must be in the future') setErrors({ dep: 'Departure must be in the future.' });
       else setError(message);
       setBusy(false);
     }

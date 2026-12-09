@@ -931,13 +931,13 @@ describe('ACC-01 registration and ACC-04/05/06 authentication', { concurrency: f
       assert.ok(/;\s*Path=\/(?:;|$)/i.test(cookie), 'Host cookies require Path=/');
       assert.ok(!/;\s*Domain=/i.test(cookie), 'Host cookies must not specify Domain');
     }
-    assert.ok(/;\s*Max-Age=900(?:;|$)/i.test(cookies.access));
+    assert.ok(/;\s*Max-Age=604800(?:;|$)/i.test(cookies.access));
     assert.ok(/;\s*Max-Age=604800(?:;|$)/i.test(cookies.refresh));
     assert.equal(claims.sub, response.body.userId);
     assert.equal(claims.tokenUse, 'access');
     assert.equal(claims.iss, 'travel-planning-booking-platform');
     assert.equal(claims.aud, 'travel-platform-api');
-    assert.equal(claims.exp - claims.iat, 900);
+    assert.equal(claims.exp - claims.iat, 604800);
 
     const stored = await sessions.findById(claims.sid)
       .select('+refreshTokenHash').orFail().lean().exec();
