@@ -161,6 +161,8 @@
   .page-container { width: calc(100% - 32px); }
   .page-content { padding-block: 32px 48px; }
   .site-header-inner { min-height: 72px; row-gap: 0; }
+  /* The brand shrinks (its words wrap) so the account button stays on the first row. */
+  .site-header .brand { flex: 1 1 0; min-width: 0; }
   .site-nav a { font-size: 14px; padding-inline: 10px; }
   .brand { font-size: 17px; gap: 10px; }
   .brand-tagline { display: none; }
