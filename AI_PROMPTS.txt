@@ -1491,6 +1491,24 @@ repeat report after a reload that shows "You already reported this review." with
 error. The hotel suite passes 32/32 against a disposable local backend; typecheck passes.
 
 ================================================
+Date: 2026-12-08
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (Anthropic)
+Related requirements: #208 (query indexes)
+
+Prompt summary:
+Do my #208 index check for hotel search by city and the availability ranges: run the
+query my service builds with explain('executionStats') against seeded demo data, and
+add only the indexes the plan shows are missing.
+
+How the output was used:
+hotels.find({city, countryCode, isActive}) was a full collection scan (no index beyond
+_id). roomavailabilities.find({hotelId:{$in:...}}) was already an index scan. Added two
+compound indexes on Hotel (city+countryCode+isActive for a city search, countryCode+
+isActive for an "anywhere in country" search) and confirmed both query shapes now use
+an index scan on demo-seeded data. All 16 hotels-mandatory backend tests pass.
+
+================================================
 Date: 2026-12-05
 Student: 16003651 (Malak, Person 1)
 Tool: Codex (OpenAI)
@@ -1573,7 +1591,6 @@ Preserved each contributor's prompt and work-log entries. Fixed focus
 contrast, the booking-reference toast, the airport-local QR date and
 invalid fare-date windows. Kept verification results in the PR reviews.
 
-================================================
 Date: 2026-12-07
 Student: 16003651 (Person 1)
 Tool: Codex (OpenAI)
@@ -1589,3 +1606,45 @@ Used the findings to fix both forms and traveler displays, write Chrome regressi
 and replace random flight numbering in the browser fixtures. Ran the signup, booking,
 payment and refund checks on isolated data. Recorded exact evidence in #230 and wrote
 the laptop acceptance checklist.
+Date: 2026-12-07
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-08, FLT-09, FLT-29 (peer check), PAY-01, GEN-05, M2 acceptance (#222)
+
+Prompt:
+check the peers, issues, pull requests and anything new and adjust everything accordingly; yes, update the log
+
+How the output was used:
+Ran the real Stripe round-trip rehearsal, synced #203 and #205 with develop, and
+peer-checked #223, #224, #226 and #230 with full browser runs on disposable data (findings
+and results are on each PR). Updated the review status of my merged PRs in the work log.
+Details: docs/work-logs/16002979.md section 15.
+
+Date: 2026-12-06
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-05, GEN-10, ITN-20, ITN-21, ITN-27, ITN-28, PAY-04 (peer checks and #222 acceptance)
+
+Prompt:
+do 1 / 2 / do both / am i all done (with the 6 Dec team handoff)
+
+How the output was used:
+Peer-reviewed #225 and the itinerary parts of #228 (found a strict-mode test failure and gave the
+scoped-locator fix Malak applied in af2a827), checked #203 for itinerary regressions, and ran the
+#222 itinerary checks: a cloud run on a90a95a, the student's real-card run on the shared setup, and
+an 11-item paging and totals check with an admin deletion on e3406cb. No project code changed.
+Details: docs/work-logs/16001313.md, entries of 2026-12-05 and 2026-12-06.
+
+Date: 2026-12-07
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: #208 index review (ITN-20 public search, ITN-01 own list)
+
+Prompt:
+(7 Dec team handoff, Person 7 item 1) post your #208 index check for itineraries by owner and the
+public search
+
+How the output was used:
+Ran the itinerary list and search queries with explain('executionStats') on a disposable
+in-memory MongoDB with 20,000 itineraries. All use an index; no index was added. Posted on #208.
+Re-ran the itinerary suite on develop 25d9075: 22/22. Details: docs/work-logs/16001313.md.
