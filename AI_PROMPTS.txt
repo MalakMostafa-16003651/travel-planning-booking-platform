@@ -20,6 +20,21 @@ their own entries; nobody records prompts on someone else's behalf. Credentials,
 tokens and private data are never pasted into prompts or into this file.
 
 ================================================
+Date: 2026-12-08
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: ACC-19, PAY-01, PAY-03 and cloud deployment bonus
+
+Prompt excerpt:
+"okay can you guide me through the steps and do anything you can do."
+
+How the output was used:
+Prepared the Render deployment steps and the server-to-server Stripe route.
+Reproduced hosted login failing behind a proxy and configured a fixed HTTPS
+origin for browser writes. Checked signed checkout delivery and origin handling
+against local test fixtures. Kept infrastructure settings in the host guide.
+
+================================================
 Date: 2026-11-10
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1590,7 +1605,9 @@ Reviewed the theme, boarding pass and flexible-dates PRs for develop.
 Preserved each contributor's prompt and work-log entries. Fixed focus
 contrast, the booking-reference toast, the airport-local QR date and
 invalid fare-date windows. Kept verification results in the PR reviews.
+================================================
 
+================================================
 Date: 2026-12-07
 Student: 16003651 (Person 1)
 Tool: Codex (OpenAI)
@@ -1606,6 +1623,9 @@ Used the findings to fix both forms and traveler displays, write Chrome regressi
 and replace random flight numbering in the browser fixtures. Ran the signup, booking,
 payment and refund checks on isolated data. Recorded exact evidence in #230 and wrote
 the laptop acceptance checklist.
+================================================
+
+================================================
 Date: 2026-12-07
 Student: 16002979 (Person 4)
 Tool: Claude Code (Anthropic)
@@ -1619,7 +1639,9 @@ Ran the real Stripe round-trip rehearsal, synced #203 and #205 with develop, and
 peer-checked #223, #224, #226 and #230 with full browser runs on disposable data (findings
 and results are on each PR). Updated the review status of my merged PRs in the work log.
 Details: docs/work-logs/16002979.md section 15.
+================================================
 
+================================================
 Date: 2026-12-06
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1634,7 +1656,9 @@ scoped-locator fix Malak applied in af2a827), checked #203 for itinerary regress
 #222 itinerary checks: a cloud run on a90a95a, the student's real-card run on the shared setup, and
 an 11-item paging and totals check with an admin deletion on e3406cb. No project code changed.
 Details: docs/work-logs/16001313.md, entries of 2026-12-05 and 2026-12-06.
+================================================
 
+================================================
 Date: 2026-12-07
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1648,3 +1672,37 @@ How the output was used:
 Ran the itinerary list and search queries with explain('executionStats') on a disposable
 in-memory MongoDB with 20,000 itineraries. All use an index; no index was added. Posted on #208.
 Re-ran the itinerary suite on develop 25d9075: 22/22. Details: docs/work-logs/16001313.md.
+================================================
+
+================================================
+Date: 2026-12-08
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: Cloud deployment bonus, FLT-01, GEN-08
+
+Prompt summary: Guide the free Render deployment while preparing and checking the application.
+
+Use:
+Adapted the deployment draft to start Next.js and private NestJS on one Free
+Render Web Service. Stored airline logos in MongoDB with a legacy file fallback.
+Verified proxy and webhook routing with disposable MongoDB. Kept hosted
+payment, SMTP and memory checks pending for the deployed service.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirements: ACC-06, FLT-12, FLT-13, FLT-17, FLT-19, HTL-05, HTL-13, PAY-01, PAY-02, BLG-08, GEN-01, GEN-03, deployment bonus
+
+Prompt:
+peer check the open PR and solve any conflicts; then, using Hicham's frontend review, fix anything
+and everything you can before the deadline, regardless of whose area it is, and tell me exactly what
+Malak has to do as team leader
+
+How the output was used:
+Resolved the #234 log conflicts and posted the peer check (983/983 backend, 217/217 browser). Fixed
+the review's three major findings (15-minute sign-out, empty Popular routes, missing header links)
+and most medium and small ones, with tests. Each change was read and checked before committing.
+Details and the items left as they are: docs/work-logs/16001313.md.
+================================================

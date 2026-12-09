@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { loginHref } from '@/config/routes';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
+import { loadAirlines } from '@/features/flight-bookings/server';
 import { bookingReadPath, toBookingState, type BookingState } from './outcome';
 import type {
   BookingPolicies, CheckoutSummary, CheckoutType, FlightBookingSummary, FlightChangeSummary, FlightSegmentSummary,
@@ -63,10 +64,13 @@ function departure(segment: FlightSegmentSummary): string {
   return `${segment.departureAirportCode} to ${segment.arrivalAirportCode} · ${segment.flightNumber} · ${when}`;
 }
 
-function airlineLabels(segments: FlightSegmentSummary[]): Record<string, string> {
+function airlineLabels(segments: FlightSegmentSummary[], names: Record<string, { name: string }> = {}): Record<string, string> {
   const labels: Record<string, string[]> = {};
   for (const segment of segments) (labels[String(segment.airlineId)] ??= []).push(segment.flightNumber);
-  return Object.fromEntries(Object.entries(labels).map(([id, numbers]) => [id, `Airline of ${numbers.join(' and ')}`]));
+  // The airline's own name when it could be read; otherwise name it by its flights.
+  return Object.fromEntries(Object.entries(labels).map(([id, numbers]) => [id, names[id]?.name
+    ? `${names[id].name} (${numbers.join(' and ')})`
+    : `Airline of ${numbers.join(' and ')}`]));
 }
 
 // Hotel dates are date-only (YYYY-MM-DD); formatting them in UTC keeps the calendar day unchanged.
@@ -122,6 +126,11 @@ async function loadSummary(type: CheckoutType, id: string): Promise<Loaded<Check
   const summary = type === 'flight' ? flightSummary(data as FlightBookingSummary)
     : type === 'hotel' ? hotelSummary(data as HotelBookingSummary)
       : changeSummary(data as FlightChangeSummary);
+  if (type !== 'hotel') {
+    const segments = (data as FlightBookingSummary | FlightChangeSummary).segments;
+    const names = await loadAirlines(segments.map(segment => ({ airlineId: String(segment.airlineId) }))).catch(() => ({}));
+    summary.airlineLabels = airlineLabels(segments, names);
+  }
   return { kind: 'ok', data: summary };
 }
 

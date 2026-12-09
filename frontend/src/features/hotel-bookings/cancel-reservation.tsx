@@ -102,13 +102,12 @@ export function CancelReservation({ hotelBookingId, roomCount }: { hotelBookingI
     }
   }
 
-  const rooms = roomCount > 1 ? `all ${count(roomCount, 'room')}` : 'the room';
   return (
     <section aria-labelledby="cancel-heading" className="grid gap-4">
       <div>
         <h2 id="cancel-heading" className="m-0">Cancel this reservation</h2>
         <p className="m-0 mt-2 text-sm text-muted">
-          You can cancel before the check-in date. The whole reservation is cancelled together ({rooms}); single rooms cannot be cancelled. Check your refund before you decide.
+          You can cancel before the check-in date. {roomCount > 1 ? `All ${count(roomCount, 'room')} are cancelled together; single rooms cannot be cancelled.` : 'The reservation is cancelled as a whole.'} Check your refund before you decide.
         </p>
       </div>
       {error && <ErrorAlert title="We couldn’t check your refund" message={error} />}

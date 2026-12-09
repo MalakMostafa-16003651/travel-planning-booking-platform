@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Star } from "lucide-react";
 import { readPage } from "@/components/data-table";
@@ -15,6 +16,11 @@ import { HotelReviews } from "@/features/review-replies";
 export const dynamic = "force-dynamic";
 
 type Raw = Record<string, string | string[] | undefined>;
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const hotel = await getHotelDetail((await params).id, {}).catch(() => null);
+  return hotel ? { title: hotel.name, description: `${hotel.name} in ${hotel.city}` } : { title: "Hotel not found" };
+}
 const one = (value: Raw[string]) => (Array.isArray(value) ? value[0] : value);
 
 export default async function HotelDetailPage({
@@ -48,6 +54,7 @@ export default async function HotelDetailPage({
             {hotel.starClass && (
               <span className="flex items-center gap-0.5 text-sand" aria-label={`${hotel.starClass} star hotel`}>
                 {Array.from({ length: hotel.starClass }, (_, index) => <Star key={index} size={18} fill="currentColor" aria-hidden="true" />)}
+                <span aria-hidden="true" className="ml-1 text-sm font-semibold text-muted">{hotel.starClass}-star hotel</span>
               </span>
             )}
             <FavoriteButton target={{ type: "hotel", id: hotel.hotelId }} name={hotel.name} />

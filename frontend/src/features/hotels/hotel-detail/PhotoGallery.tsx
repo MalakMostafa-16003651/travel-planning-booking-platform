@@ -14,8 +14,9 @@ export function PhotoGallery({ photos, hotelName }: PhotoGalleryProps) {
 
   if (photos.length === 0) {
     return (
-      <div className="flex aspect-video items-center justify-center rounded-card border border-border bg-canvas text-muted">
-        <Building2 size={48} aria-hidden="true" />
+      <div className="flex h-28 items-center justify-center gap-3 rounded-card border border-border bg-canvas text-sm text-muted">
+        <Building2 size={28} aria-hidden="true" />
+        <span>No photos yet</span>
       </div>
     );
   }

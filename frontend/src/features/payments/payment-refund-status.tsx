@@ -94,6 +94,11 @@ export interface PaymentRefundStatusViewProps {
 export function PaymentRefundStatusView({ payment, refund, currency, checking = false, onCheckAgain }: PaymentRefundStatusViewProps) {
   if (!payment && !refund) return <p className="m-0 text-sm text-muted">No payment yet.</p>;
   const withCurrency = <D extends { amount: number; currency: string }>(data: D) => ({ amount: data.amount, currency: data.currency || currency || 'USD' });
+  // A refunded part of a payment (for example a 50% cancellation tier) must not still read as "Paid".
+  const refunded = refund?.kind === 'ok' && refund.data.status === 'REFUNDED' ? refund.data.amount : 0;
+  const metaFor = (data: Payment) => data.status === 'SUCCEEDED' && refunded > 0 && refunded < data.amount
+    ? { label: 'Partly refunded', tone: 'info' as BadgeTone, text: 'Part of this payment was refunded. The refund is shown below.' }
+    : paymentMeta[data.status];
 
   return (
     <div className="grid gap-4" aria-busy={checking}>
@@ -101,7 +106,7 @@ export function PaymentRefundStatusView({ payment, refund, currency, checking = 
         <StatusRow
           title="Payment"
           slot={payment}
-          meta={data => paymentMeta[data.status]}
+          meta={metaFor}
           amount={data => formatPaymentAmount(withCurrency(data))}
           detail={data => data.status !== 'FAILED' || !data.failureReason ? undefined
             : data.failureReason === AMOUNT_MISMATCH_REASON ? 'An administrator is checking this payment. Please do not pay again.'

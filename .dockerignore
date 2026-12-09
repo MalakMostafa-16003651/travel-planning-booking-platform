@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!scripts/
+!scripts/start-render.mjs
+**/.env*
+**/node_modules
+**/.next
+**/dist
+**/.test-dist
+**/uploads
+**/demo-accounts.local.json

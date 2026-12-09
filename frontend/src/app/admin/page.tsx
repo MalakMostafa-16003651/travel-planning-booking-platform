@@ -26,13 +26,11 @@ export default async function AdminHomePage() {
           <Card key={section.href} className="grid content-start gap-2">
             <h2 className="m-0 text-xl"><Link href={section.href}>{section.label}</Link></h2>
             <p className="m-0 text-sm text-muted">{section.description}</p>
-            <p className="m-0 text-xs text-muted">{section.ids}</p>
           </Card>
         ))}
         <Card className="grid content-start gap-2">
           <h2 className="m-0 text-xl"><Link href="/notifications">Notifications</Link></h2>
           <p className="m-0 text-sm text-muted">Your own inbox, also available from the bell in the header.</p>
-          <p className="m-0 text-xs text-muted">GEN-01</p>
         </Card>
       </div>
     </div>

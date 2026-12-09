@@ -103,6 +103,15 @@
 /* Shared header slots render light buttons; on the navy band they become outlined pills. */
 .site-header .header-actions > a { border-color: rgba(247, 244, 238, .35); border-radius: 999px; background: transparent; color: var(--text-on-dark); white-space: nowrap; }
 .site-header .header-actions > a:hover { background: rgba(247, 244, 238, .1); }
+/* Main site links: centred between the brand and the account actions; their own row below 1100px. */
+.site-header-inner { flex-wrap: wrap; }
+.site-nav { display: flex; flex: 1 1 auto; justify-content: center; gap: 4px; min-width: 0; }
+.site-nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; border-radius: 999px; color: var(--text-on-dark-muted); font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.site-nav a:hover { color: var(--text-on-dark); background: rgba(247, 244, 238, .08); }
+@media (max-width: 1099px) {
+  .site-nav { order: 3; flex-basis: 100%; justify-content: flex-start; margin-inline: -12px; padding-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+}
+.site-nav a[aria-current="page"] { color: var(--text-on-dark); text-decoration: underline; text-decoration-color: var(--brand-sand); text-underline-offset: 6px; }
 
 .account-bar { background: var(--surface-card); border-bottom: 1px solid var(--border-subtle); box-shadow: 0 1px 0 rgba(11, 31, 58, .02); }
 
@@ -151,7 +160,10 @@
 @media (max-width: 767px) {
   .page-container { width: calc(100% - 32px); }
   .page-content { padding-block: 32px 48px; }
-  .site-header-inner { min-height: 72px; }
+  .site-header-inner { min-height: 72px; row-gap: 0; }
+  /* The brand shrinks (its words wrap) so the account button stays on the first row. */
+  .site-header .brand { flex: 1 1 0; min-width: 0; }
+  .site-nav a { font-size: 14px; padding-inline: 10px; }
   .brand { font-size: 17px; gap: 10px; }
   .brand-tagline { display: none; }
   .hero { margin-top: -32px; padding: 48px 16px 128px; }

@@ -1,5 +1,7 @@
+import 'server-only';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { backendUrl } from '@/lib/api/upstream';
 import { criteriaToParams } from '@/lib/flights/format';
 
 // Routes between the seeded reference airports. Each card opens the real search, already filled in.
@@ -12,19 +14,37 @@ const routes = [
   { from: 'CAI', to: 'RUH', city: 'Riyadh', country: 'Saudi Arabia', tone: '#6b5434' },
 ];
 
-/** A date a week from the server's today, so the search shows bookable flights rather than an empty form. */
-function inAWeek(): string {
-  return new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+const DAY_MS = 86_400_000;
+const isoDate = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+
+/**
+ * The first date with a bookable fare from a week ahead (or, failing that, from tomorrow), so a
+ * card never opens an empty search. Falls back to a week ahead when the fare calendar is unavailable.
+ */
+async function firstFareDate(from: string, to: string): Promise<string> {
+  const inAWeek = isoDate(7);
+  try {
+    const query = new URLSearchParams({ departureAirportCode: from, arrivalAirportCode: to, from: isoDate(1), to: isoDate(14) });
+    const response = await fetch(new URL(`/api/flights/search/fares?${query}`, backendUrl()), { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
+    if (!response.ok) return inAWeek;
+    const fares: unknown = await response.json();
+    const dates = Array.isArray(fares)
+      ? fares.map(fare => (fare as { date?: unknown })?.date).filter((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))
+      : [];
+    return dates.find(date => date >= inAWeek) ?? dates[0] ?? inAWeek;
+  } catch {
+    return inAWeek;
+  }
 }
 
-export function PopularRoutes() {
-  const departureDate = inAWeek();
+export async function PopularRoutes() {
+  const dates = await Promise.all(routes.map(route => firstFareDate(route.from, route.to)));
   return (
     <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 p-0">
-      {routes.map(route => (
+      {routes.map((route, index) => (
         <li key={`${route.from}-${route.to}`}>
           <Link
-            href={`/flights?${criteriaToParams({ departureAirportCode: route.from, arrivalAirportCode: route.to, departureDate, adults: 1 })}`}
+            href={`/flights?${criteriaToParams({ departureAirportCode: route.from, arrivalAirportCode: route.to, departureDate: dates[index], adults: 1 })}`}
             className="group grid overflow-hidden rounded-card border border-border bg-card no-underline shadow-card transition-transform motion-safe:hover:-translate-y-0.5"
             aria-label={`Flights from ${route.from} to ${route.city}, ${route.to}`}
           >

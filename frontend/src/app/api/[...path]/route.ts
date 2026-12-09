@@ -6,21 +6,32 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ path: string[] }> };
 
+function browserOrigin(request: NextRequest): string {
+  const configured = process.env.FRONTEND_ORIGIN;
+  if (!configured) return request.nextUrl.origin;
+
+  const url = new URL(configured);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('FRONTEND_ORIGIN must be an HTTPS origin without credentials or a path');
+  }
+  return url.origin;
+}
+
 async function proxy(request: NextRequest, context: Context): Promise<Response> {
   const fail = (status: number, error: string, message: string) => Response.json(
     { statusCode: status, error, message },
     { status, headers: { 'Cache-Control': 'no-store' } },
   );
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
-  // Validate BEFORE adapting headers for the fixed, private backend hop.
-  if (write && (request.headers.get('origin') !== request.nextUrl.origin || request.headers.get('sec-fetch-site') === 'cross-site')) {
-    return fail(403, 'Forbidden', 'Cross-origin request rejected');
-  }
-  const { path } = await context.params;
-  if (path.some(segment => !segment || segment === '.' || segment === '..' || /[\\/]/u.test(segment))) {
-    return fail(403, 'Forbidden', 'Invalid API path');
-  }
   try {
+    // Validate against the public origin before adapting headers for the private hop.
+    if (write && (request.headers.get('origin') !== browserOrigin(request) || request.headers.get('sec-fetch-site') === 'cross-site')) {
+      return fail(403, 'Forbidden', 'Cross-origin request rejected');
+    }
+    const { path } = await context.params;
+    if (path.some(segment => !segment || segment === '.' || segment === '..' || /[\\/]/u.test(segment))) {
+      return fail(403, 'Forbidden', 'Invalid API path');
+    }
     const origin = backendUrl();
     const target = new URL(`/api/${path.map(encodeURIComponent).join('/')}`, origin);
     target.search = request.nextUrl.search;

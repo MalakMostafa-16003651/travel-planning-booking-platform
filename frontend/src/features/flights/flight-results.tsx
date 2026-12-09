@@ -44,6 +44,7 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
   const [picked, setPicked] = useState<{ key: string; outbound: Pick | null; inbound: Pick | null }>({ key: '', outbound: null, inbound: null });
   const [min, setMin] = useState(minPrice);
   const [max, setMax] = useState(maxPrice);
+  const [priceError, setPriceError] = useState('');
   const baseParams = useMemo(() => criteriaToParams(criteria), [criteria]);
   const searchKey = baseParams.toString();
   const current = picked.key === searchKey ? picked : { key: searchKey, outbound: null, inbound: null };
@@ -91,6 +92,32 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
 
   const filtersChanged = (changes: Record<string, string | undefined>) => go({ page: '1', ...changes });
 
+  function applyPrices() {
+    const lo = min === '' ? undefined : Number(min);
+    const hi = max === '' ? undefined : Number(max);
+    if ((lo !== undefined && (!Number.isFinite(lo) || lo < 0)) || (hi !== undefined && (!Number.isFinite(hi) || hi < 0))) {
+      setPriceError('Enter prices of 0 or more.');
+      return;
+    }
+    if (lo !== undefined && hi !== undefined && lo > hi) {
+      setPriceError('The minimum price cannot be more than the maximum price.');
+      return;
+    }
+    setPriceError('');
+    filtersChanged({ minPrice: min || undefined, maxPrice: max || undefined });
+  }
+
+  /** Keep the cabin just picked visible above the floating "Continue to booking" bar. */
+  function revealPicked() {
+    const button = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    requestAnimationFrame(() => {
+      if (!button) return;
+      const limit = window.innerHeight - 112;
+      const bottom = button.getBoundingClientRect().bottom;
+      if (bottom > limit) window.scrollBy({ top: bottom - limit });
+    });
+  }
+
   function bookingUrl(): string {
     const selection: FlightSelection = {
       segments: [outbound, inbound].filter((s): s is Pick => Boolean(s)),
@@ -111,8 +138,13 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
       </FormField>
       <FormField id="fr-cabin" label="Cabin">
         <Select value={criteria.cabinClass ?? ''} onChange={e => {
+          // Keep the sort and price filters; only the cabin and the page change.
           const p = new URLSearchParams(baseParams);
           if (e.target.value) p.set('cabinClass', e.target.value as CabinClass); else p.delete('cabinClass');
+          p.set('page', '1');
+          if (sortBy) p.set('sortBy', sortBy);
+          if (minPrice) p.set('minPrice', minPrice);
+          if (maxPrice) p.set('maxPrice', maxPrice);
           router.push(`/flights?${p}`);
         }}>
           <option value="">Any cabin</option>
@@ -121,8 +153,9 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
       </FormField>
       <FormField id="fr-min" label="Min price (USD)"><Input type="number" min={0} inputMode="decimal" value={min} onChange={e => setMin(e.target.value)} /></FormField>
       <FormField id="fr-max" label="Max price (USD)"><Input type="number" min={0} inputMode="decimal" value={max} onChange={e => setMax(e.target.value)} /></FormField>
-      <div className="sm:col-span-2 lg:col-span-4">
-        <Button variant="secondary" onClick={() => filtersChanged({ minPrice: min || undefined, maxPrice: max || undefined })}>Apply price filter</Button>
+      <div className="grid gap-2 sm:col-span-2 lg:col-span-4">
+        <div><Button variant="secondary" onClick={applyPrices}>Apply price filter</Button></div>
+        {priceError && <p role="alert" className="m-0 text-sm text-danger">{priceError}</p>}
       </div>
     </div>
   );
@@ -135,7 +168,7 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
         {data.items.map(f => (
           <FlightCard key={f.flightId} flight={f}
             selectedCabinId={selected?.flightId === f.flightId ? selected.cabinId : undefined}
-            onSelectCabin={(fl, cabin) => set({ flightId: fl.flightId, cabinId: cabin.cabinId })} />
+            onSelectCabin={(fl, cabin) => { set({ flightId: fl.flightId, cabinId: cabin.cabinId }); revealPicked(); }} />
         ))}
       </section>
     );
@@ -166,7 +199,8 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
         </nav>
       )}
       {ready && (
-        <div className="sticky bottom-4 flex justify-end">
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-3 shadow-card">
+          <span className="text-sm text-muted">{criteria.roundTrip ? 'Outbound and return flights selected' : 'Flight selected'}</span>
           <Button onClick={() => router.push(bookingUrl())}>Continue to booking</Button>
         </div>
       )}

@@ -47,7 +47,7 @@ for (const account of roles) {
     await expect(page.getByRole('heading', { name: account.heading, exact: true })).toBeVisible();
     if (account.role === 'AIRLINE_MODERATOR') {
       await expect(page.getByLabel('Airline name')).toHaveValue('Smoke Test Air');
-      await expect(page.getByRole('link', { name: 'Flights', exact: true })).toHaveAttribute('href', '/moderator/airline/flights');
+      await expect(page.getByRole('navigation', { name: 'Airline sections' }).getByRole('link', { name: 'Flights', exact: true })).toHaveAttribute('href', '/moderator/airline/flights');
     }
     await expect(page.getByRole('link', { name: 'Workspace', exact: true })).toHaveAttribute('href', account.landing);
     if (account.role !== 'USER') {
@@ -150,10 +150,15 @@ test('home discovery, traveler bookings and personal itineraries work at mobile 
   await expect(page.getByRole('link', { name: 'Explore all itineraries' })).toHaveAttribute('href', '/explore/itineraries');
   await expect(page.getByRole('link', { name: 'Read all stories' })).toHaveAttribute('href', '/blog');
   await expect(page.getByRole('link', { name: 'My itineraries', exact: true })).toHaveCount(0);
+  // The header reaches every public area from any page; Favourites is only for signed-in travelers.
+  const mainNav = page.getByRole('navigation', { name: 'Main' });
+  await expect(mainNav.getByRole('link')).toHaveText(['Flights', 'Hotels', 'Itineraries', 'Blog']);
+  await expect(mainNav.getByRole('link', { name: 'Itineraries' })).toHaveAttribute('href', '/explore/itineraries');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await page.goto('/login');
   await signIn(page, 'traveler');
+  await expect(mainNav.getByRole('link', { name: 'Favourites' })).toHaveAttribute('href', '/favorites');
   const shortcuts = page.getByRole('navigation', { name: 'Workspace shortcuts' });
   await expect(shortcuts.getByRole('link', { name: 'Bookings' })).toHaveAttribute('href', '/bookings');
   await expect(shortcuts.getByRole('link', { name: 'My itineraries', exact: true })).toHaveAttribute('href', '/itineraries');

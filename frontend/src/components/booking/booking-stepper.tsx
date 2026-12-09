@@ -13,10 +13,12 @@ export interface BookingStepperProps {
   /** The id of the step the traveler is on. Steps before it are shown as finished. */
   current: string;
   label?: string;
+  /** The last step is finished too (for example, the payment is confirmed), so every step gets a tick. */
+  complete?: boolean;
 }
 
 /** Presentation only: shared by flight, hotel and checkout pages (Ismail, Osama, Hicham). */
-export function BookingStepper({ steps, current, label = 'Booking progress' }: BookingStepperProps) {
+export function BookingStepper({ steps, current, label = 'Booking progress', complete = false }: BookingStepperProps) {
   const index = Math.max(0, steps.findIndex(step => step.id === current));
   const active = steps[index];
   if (!active) return null;
@@ -33,7 +35,7 @@ export function BookingStepper({ steps, current, label = 'Booking progress' }: B
       </div>
       <ol className="m-0 hidden list-none items-center gap-3 p-0 sm:flex">
         {steps.map((step, position) => {
-          const done = position < index;
+          const done = position < index || (complete && position === index);
           const isCurrent = position === index;
           const text = (
             <span className={`text-sm ${isCurrent ? 'font-semibold text-ink' : 'text-muted'}`}>

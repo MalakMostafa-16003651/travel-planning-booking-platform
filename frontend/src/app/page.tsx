@@ -47,7 +47,11 @@ export default function HomePage() {
       </section>
       <HomeContent
         flightSearch={<FlightSearch variant="home" />}
-        routes={<PopularRoutes />}
+        routes={
+          <Suspense fallback={<LoadingState label="Loading popular routes…" />}>
+            <PopularRoutes />
+          </Suspense>
+        }
         hotelSearch={<HotelSearch variant="home" />}
         itineraries={
           <Suspense fallback={<LoadingState label="Loading public itineraries…" />}>
