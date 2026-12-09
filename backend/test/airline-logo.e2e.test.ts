@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 
@@ -32,6 +32,9 @@ describe('Airline logo and public airline view (GEN-08, e2e)', { concurrency: fa
   let users: Model<UserDocument>;
   let sessions: Model<AuthSession>;
   const airlineId = new Types.ObjectId();
+  const logoUrl = `/api/airlines/${airlineId.toString()}/logo`;
+  const legacyDirectory = join(process.cwd(), 'uploads', 'airline-logos');
+  const legacyPath = join(legacyDirectory, `${airlineId.toString()}.png`);
   let moderatorCookie: string;
   let userCookie: string;
 
@@ -75,7 +78,7 @@ describe('Airline logo and public airline view (GEN-08, e2e)', { concurrency: fa
   beforeEach(async () => {
     await Promise.all([
       users.deleteMany({}).exec(), sessions.deleteMany({}).exec(),
-      ...['airlines', 'moderatorassignments'].map((name) => connection.collection(name).deleteMany({})),
+      ...['airlines', 'airlinelogos', 'moderatorassignments'].map((name) => connection.collection(name).deleteMany({})),
     ]);
     await connection.collection('airlines').insertOne({
       _id: airlineId, name: 'Test Airline', code: 'TA', isActive: true, logo: null,
@@ -89,26 +92,46 @@ describe('Airline logo and public airline view (GEN-08, e2e)', { concurrency: fa
 
   after(async () => {
     try {
-      await rm(join(process.cwd(), 'uploads', 'airline-logos', `${airlineId.toString()}.png`), { force: true });
-      await rm(join(process.cwd(), 'uploads', 'airline-logos', `${airlineId.toString()}.jpg`), { force: true });
+      await rm(legacyPath, { force: true });
       if (app) await app.close();
     } finally {
       if (replicaSet) await replicaSet.stop();
     }
   }, { timeout: 30_000 });
 
-  it('stores a PNG logo and serves it by URL', async () => {
+  it('stores a PNG logo in MongoDB and serves its original bytes by URL', async () => {
     const response = await upload(moderatorCookie, PNG).expect(200);
-    assert.equal(response.body.logo, `/api/airlines/${airlineId.toString()}/logo`);
-    const image = await request(app.getHttpServer()).get(response.body.logo).expect(200);
+    assert.equal(response.body.logo, logoUrl);
+    assert.equal(await connection.collection('airlinelogos').countDocuments({ _id: airlineId }), 1);
+    const image = await request(app.getHttpServer()).get(logoUrl).expect(200);
     assert.match(image.headers['content-type'], /image\/png/);
+    assert.deepEqual(image.body, PNG);
   });
 
   it('a second upload in another format replaces the first (one logo per airline)', async () => {
     await upload(moderatorCookie, PNG).expect(200);
     await upload(moderatorCookie, JPG, 'logo.jpg').expect(200);
-    const image = await request(app.getHttpServer()).get(`/api/airlines/${airlineId.toString()}/logo`).expect(200);
+    assert.equal(await connection.collection('airlinelogos').countDocuments({ _id: airlineId }), 1);
+    const image = await request(app.getHttpServer()).get(logoUrl).expect(200);
     assert.match(image.headers['content-type'], /image\/jpeg/);
+    assert.deepEqual(image.body, JPG);
+  });
+
+  it('serves a legacy logo until it is replaced or its URL is cleared', async () => {
+    await mkdir(legacyDirectory, { recursive: true });
+    await writeFile(legacyPath, PNG);
+    await connection.collection('airlines').updateOne({ _id: airlineId }, { $set: { logo: logoUrl } });
+    const legacy = await request(app.getHttpServer()).get(logoUrl).expect(200);
+    assert.deepEqual(legacy.body, PNG);
+
+    await connection.collection('airlines').updateOne({ _id: airlineId }, { $set: { logo: null } });
+    await request(app.getHttpServer()).get(logoUrl).expect(404);
+    await upload(moderatorCookie, JPG, 'logo.jpg').expect(200);
+    const stored = await request(app.getHttpServer()).get(logoUrl).expect(200);
+    assert.deepEqual(stored.body, JPG);
+
+    await connection.collection('airlines').updateOne({ _id: airlineId }, { $set: { logo: 'https://example.com/logo.png' } });
+    await request(app.getHttpServer()).get(logoUrl).expect(404);
   });
 
   it('rejects non-images even when named .png, a missing file, and files over 5 MB', async () => {

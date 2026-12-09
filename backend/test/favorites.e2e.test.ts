@@ -142,6 +142,59 @@ describe('BON-02 standalone owner-only favorites', { concurrency: false }, () =>
     const bobPage = await list(bob).expect(200); assert.equal(bobPage.body.total, 0); assert.equal(bobPage.body.totalPages, 0);
   });
 
+  it('paginates each target type before presentation so references older than 200 mixed favorites stay reachable', async () => {
+    const oldHotel = await save({ hotelId }).expect(201);
+    const oldItinerary = await save({ itineraryId }).expect(201);
+    await favorites.collection.updateMany({}, { $set: { createdAt: new Date('2020-01-01T00:00:00Z') } });
+    // Missing targets are still valid saved references. Fillers of both types exceed the former combined cap.
+    const userId = new Types.ObjectId(alice.userId);
+    await favorites.collection.insertMany(Array.from({ length: 205 }, (_, index) => {
+      const at = new Date(Date.UTC(2026, 0, 1, 0, index));
+      return [
+        { userId, hotelId: new Types.ObjectId(), createdAt: at, updatedAt: at },
+        { userId, itineraryId: new Types.ObjectId(), createdAt: at, updatedAt: at },
+      ];
+    }).flat());
+    for (const [type, field, saved] of [['hotel', 'hotelId', oldHotel], ['itinerary', 'itineraryId', oldItinerary]] as const) {
+      const first = await list(alice, '?type=' + type).expect(200);
+      assert.equal(first.body.total, 206); assert.equal(first.body.totalPages, 21);
+      assert.equal(first.body.page, 1); assert.equal(first.body.pageSize, 10); assert.equal(first.body.items.length, 10);
+      assert.ok(first.body.items.every((item: Record<string, unknown>) => item[field] && item.available === false));
+      const last = await list(alice, '?type=' + type + '&page=21').expect(200);
+      assert.equal(last.body.page, 21); assert.equal(last.body.items.length, 6); assert.equal(last.body.total, 206);
+      assert.equal(last.body.items[5].favoriteId, saved.body.favoriteId); assert.equal(last.body.items[5].available, true);
+      assert.equal((await list(alice, '?type=' + type + '&page=22').expect(200)).body.items.length, 0);
+      assert.equal((await list(bob, '?type=' + type).expect(200)).body.total, 0);
+    }
+    // Existing consumers intentionally omit type and keep their mixed pagination envelope.
+    const mixed = await list().expect(200);
+    assert.equal(mixed.body.total, 412); assert.equal(mixed.body.totalPages, 42); assert.equal(mixed.body.pageSize, 10);
+    assert.ok(mixed.body.items.some((item: { hotelId?: string }) => item.hotelId));
+    assert.ok(mixed.body.items.some((item: { itineraryId?: string }) => item.itineraryId));
+  });
+
+  it('keeps unavailable saved references in their filtered totals and excludes the other target type', async () => {
+    await save({ hotelId }).expect(201); await save({ itineraryId }).expect(201);
+    await hotels.updateOne({ _id: hotelId }, { $set: { isActive: false, name: 'HIDDEN hotel name' } });
+    await itineraryCollection().deleteOne({ _id: new Types.ObjectId(itineraryId) });
+    for (const [type, field] of [['hotel', 'hotelId'], ['itinerary', 'itineraryId']] as const) {
+      const page = await list(alice, '?type=' + type).expect(200);
+      assert.equal(page.body.total, 1); assert.equal(page.body.totalPages, 1); assert.equal(page.body.items.length, 1);
+      assert.equal(page.body.items[0][field], type === 'hotel' ? hotelId : itineraryId);
+      assert.equal(page.body.items[0].available, false);
+      assert.equal(page.body.items[0].hotel, undefined); assert.equal(page.body.items[0].itinerary, undefined);
+      assert.doesNotMatch(JSON.stringify(page.body), /HIDDEN|Nile View|Public London plan/);
+    }
+  });
+
+  it('rejects unsupported, empty and repeated target-type filters with a field error', async () => {
+    for (const query of ['?type=all', '?type=Hotel', '?type=', '?type=hotel&type=itinerary', '?type[bad]=hotel']) {
+      const response = await list(alice, query).expect(400);
+      assert.equal(response.body.message, 'Validation failed');
+      assert.ok(Object.keys(response.body.errors).length > 0);
+    }
+  });
+
   it('retains unavailable references without exposing private or inactive content or corrupting pagination', async () => {
     const hotel = await save({ hotelId }).expect(201), itinerary = await save({ itineraryId }).expect(201);
     await hotels.updateOne({ _id: hotelId }, { $set: { isActive: false, name: 'HIDDEN hotel name' } });
@@ -268,6 +321,9 @@ describe('BON-02 standalone owner-only favorites', { concurrency: false }, () =>
       for (const error of ['400', '401', '403', '500']) assert.ok(route.responses[error]);
     }
     assert.match(document.paths['/api/favorites'].get.description, /available=false/);
+    const typeFilter = document.paths['/api/favorites'].get.parameters.find((parameter: { name: string }) => parameter.name === 'type');
+    assert.deepEqual(typeFilter.schema.enum, ['hotel', 'itinerary']);
+    assert.equal(typeFilter.required, false);
     assert.ok(document.paths['/api/favorites'].post.responses['409']);
     assert.ok(document.paths['/api/favorites/{favoriteId}'].delete.responses['404']);
     assert.ok(document.components.schemas.CreateFavoriteDto);

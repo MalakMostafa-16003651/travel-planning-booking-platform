@@ -39,6 +39,7 @@ describe('PAY-02 booking policy acceptance', { concurrency: false }, () => {
         cancellation: { tiers: [{ daysBeforeDeparture: 0, refundPercentage: 10 }, { daysBeforeDeparture: 7, refundPercentage: 50 }] },
         baggage: [{ airlineId: fixture.airlineId.toString(), pricePerExtraBag: 30, maxExtraBagsPerPassenger: 2 }],
       },
+      acceptedAt: null,
     });
     assert.equal(response.headers['cache-control'], 'no-store');
   });
@@ -86,8 +87,11 @@ describe('PAY-02 booking policy acceptance', { concurrency: false }, () => {
   });
 
   it('counts an acceptance only while the policies are unchanged', async () => {
-    await fixture.http().post(`/api/bookings/flight/${bookingId}/accept-policies`).set('Cookie', owner.cookie).send({ accepted: true }).expect(200);
-    const current = (await fixture.http().get(`/api/bookings/flight/${bookingId}/policies`).set('Cookie', owner.cookie)).body.policies;
+    const accepted = await fixture.http().post(`/api/bookings/flight/${bookingId}/accept-policies`).set('Cookie', owner.cookie).send({ accepted: true }).expect(200);
+    const read = (await fixture.http().get(`/api/bookings/flight/${bookingId}/policies`).set('Cookie', owner.cookie)).body;
+    // A reloaded checkout shows the acceptance instead of asking again.
+    assert.equal(read.acceptedAt, new Date(accepted.body.acceptedAt).toISOString());
+    const current = read.policies;
     assert.equal(await policies.hasAccepted(owner.userId, 'flight', bookingId, current), true);
     // A stored snapshot equals the same policies with an undefined optional field.
     assert.equal(await policies.hasAccepted(owner.userId, 'flight', bookingId, { ...current, checkInOut: undefined }), true);
@@ -95,7 +99,9 @@ describe('PAY-02 booking policy acceptance', { concurrency: false }, () => {
 
     // The airline changes its tiers: the user must accept again.
     await fixture.connection.collection('airlines').updateOne({ _id: fixture.airlineId }, { $set: { cancellationTiers: [] } });
-    const changed = (await fixture.http().get(`/api/bookings/flight/${bookingId}/policies`).set('Cookie', owner.cookie)).body.policies;
+    const changedRead = (await fixture.http().get(`/api/bookings/flight/${bookingId}/policies`).set('Cookie', owner.cookie)).body;
+    assert.equal(changedRead.acceptedAt, null);
+    const changed = changedRead.policies;
     assert.equal(await policies.hasAccepted(owner.userId, 'flight', bookingId, changed), false);
     await fixture.http().post(`/api/bookings/flight/${bookingId}/accept-policies`).set('Cookie', owner.cookie).send({ accepted: true }).expect(200);
     assert.equal(await policies.hasAccepted(owner.userId, 'flight', bookingId, changed), true);

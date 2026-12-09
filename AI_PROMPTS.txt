@@ -20,6 +20,21 @@ their own entries; nobody records prompts on someone else's behalf. Credentials,
 tokens and private data are never pasted into prompts or into this file.
 
 ================================================
+Date: 2026-12-08
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: ACC-19, PAY-01, PAY-03 and cloud deployment bonus
+
+Prompt excerpt:
+"okay can you guide me through the steps and do anything you can do."
+
+How the output was used:
+Prepared the Render deployment steps and the server-to-server Stripe route.
+Reproduced hosted login failing behind a proxy and configured a fixed HTTPS
+origin for browser writes. Checked signed checkout delivery and origin handling
+against local test fixtures. Kept infrastructure settings in the host guide.
+
+================================================
 Date: 2026-11-10
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -142,6 +157,54 @@ live, so an expired hold disappears before the cleanup job runs, with the same f
 for the total. Added a test, checked that it fails without the fix, and opened a PR
 into develop. Details: docs/work-logs/16002979.md section 4.
 ================================================
+Date: 2026-11-24
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26, GEN-11, FLT-27
+
+Prompt:
+(with the M2 split and the project description attached)
+here is the milestone(2) file, I am ismail ... start implementing what is required,
+also check the project description again ... check the issues on github ... make sure
+there are no conflicts and before anything make sure the code you're working on is up
+to date ... I want the front end to be very good and nice, also if you want to add
+anything extra as long as you don't change anything from the requirements, or what my
+teammates did
+
+How the output was used:
+Built the flight booking pages and the shared booking stepper and hold timer, with a
+browser suite on the real backend (21/21). Answered the open handoffs and raised issues
+for the integrations that depend on teammates. Details: docs/work-logs/16002979.md
+section 5 and docs/m2/FLIGHT_BOOKINGS.md.
+================================================
+Date: 2026-11-25
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-27, FLT-19, GEN-11
+
+Prompt:
+Okay now check the issues and check everything implemented and check if we can continue
+finishing what we must finish, some of my colleges worked yesterday
+
+How the output was used:
+Fixed the two flight-change departure guards from issue #143 with three regression tests,
+and, on a second branch, joined the booking pages with the merged flight search and added
+browser tests. Details: docs/work-logs/16002979.md sections 5 and 6.
+================================================
+Date: 2026-11-28
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-25, FLT-26, PAY-03, GEN-05
+
+Prompt:
+okay whats left for me ... Yes, do both ... and remind gamila about the seat selector in issues
+
+How the output was used:
+Booking pages now use Hicham's PaymentRefundStatus and Arwa's shared Pagination; a
+cancelled booking keeps its own refund total, which covers two Stripe refunds after a paid
+change. Resolved issues were closed and Gamila was reminded on #131. Details:
+docs/work-logs/16002979.md section 7.
+================================================
 Date: 2026-11-20
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -175,4 +238,1486 @@ Checked every PDF endpoint and every workbook rule against main, re-ran the full
 test suite, fixed three small Swagger gaps and two code comments, and reported what
 the team still has to do. Details: docs/work-logs/16001313.md, audit entry of
 2026-11-20.
+================================================
+
+================================================
+Date: 2026-11-22
+Student: 16003651 (Malak, Person 1)
+Tool: OpenAI Codex desktop app; independent AI subtasks for contracts, UI primitives and auth review/tests
+Related requirements: M2 foundation; ACC-04/06/07a/08/10/11/12/18/19 integration; shared GEN-02/14/16/17 patterns
+
+Prompt summary:
+Prepare the team leader's setup before M2 coding: confirm latest develop in the existing M1 repo and VS Code, add one minimal Next.js/TypeScript/styling starter, prove browser login/me/protected/logout with roles and forced password change, establish initial actual API/component contracts, and clarify access/peer/final reviews. Use the attached unified eight-person PDF as reference rather than a request to implement every person's section.
+
+How the output was used:
+Added frontend/ with pinned current dependencies, tokens/basic fields/layout, same-origin API proxy, real cookie-backed auth/session slice and reproducible disposable-Mongo browser tests. Preserved named domain/shared builders. Added official unchanged workbook/PDF references, route/handoff/unit docs, setup/review checklist and PR template. Existing clone was fetched and opened in VS Code. Corrected PDF shorthand for mixed backend money units and userId identity. Session review fixed credential-401 handling, navigation/focus checks and stale-response races. Final backend/frontend builds and typecheck PASS; 13/13 real browser checks PASS (3.3m) across four roles and four responsive widths. Earlier missing compiler download and two ambiguous test selectors are documented in docs/m2/VALIDATION.md. No secrets, shared Atlas writes or external payment/mail calls; human team acceptance remains pending.
+================================================
+
+================================================
+Date: 2026-11-22
+Student: 16003651 (Malak, Person 1)
+Tool: OpenAI Codex desktop app
+Prompt summary: Clarify which Malak components have actually started, retrieve relevant earlier chats, and give every teammate and their existing M1 AI one current M2 handoff.
+Use: Read relevant connected Codex/ChatGPT chats and current source. Found the newer optimized26-page split in Optimize team task split; Malak confirmed she had sent that version. Corrected the canonical repo PDF (initial starter had copied the original37-page attachment), provenance and shared owner registry. Added docs/m2/START_HERE.md with current source/README links, AI kickoff and a short access/dependency/review reply checklist. No application code changed, no teammate messages sent, and no private teammate AI access claimed. Verified canonical PDF pages/hash, relative links and diff whitespace; prior13-case auth acceptance remains the implementation evidence.
+================================================
+
+================================================
+Date: 2026-11-22
+Student: 16003651 (Malak, Person 1)
+Tool: OpenAI Codex desktop app with delegated profile, email and shared UI work/review
+Prompt summary: Start Malak's M2 assignment from the optimized split and M1 contracts. Keep progress visible, use one PR and merge at the end of the session. Coordinate needed teammate exports through a handoff.
+Use: Implemented registration, editable profile and deactivation, email verification/resend, password recovery, shared controls, account navigation and the role-aware home shell using actual M1 APIs. Preserved internal sign-in return and guarded stale profile writes after account switches. Posted GitHub issue #127 for feature exports, bell/role destinations and shared test email/booking adoption. PR #128 groups all work. Both production builds and typecheck passed. 25 production-browser cases passed in the full run, and the corrected unknown-role noindex check passed in a focused rerun. Local Mongo and synthetic mail were used. See docs/m2/VALIDATION.md.
+================================================
+
+================================================
+Date: 2026-11-24
+Student: 16003651 (Malak, Person 1)
+Tool: OpenAI Codex desktop app
+Prompt summary: Catch up on new M2 repository work and handoff replies, answer pending integration questions, and advance Malak's assignment.
+Use: Checked open PRs and handoffs against the M2 references. Fixed the shared CSS cascade in issue #137 and verified the production build and button styles in Chrome at 360 and 1440 px. Recorded the hotel search and flight booking contracts. Posted a focused flight price and selection check in issue #132. Owner PRs still supply the home widgets and traveler Bookings destination.
+================================================
+
+================================================
+Date: 2026-11-27
+Student: 16003651 (Malak, Person 1)
+Tool: OpenAI Codex desktop app
+Related requirements: ACC-10, ACC-11, ACC-12, GEN-16, GEN-17 and shared navigation
+Prompt summary: Review new M2 PRs and handoffs, reply to teammates, merge reviewed work, sync the VS Code checkout and test against the workbook and course labs. Prepare the private test setup with Arwa and Lama in steps.
+Use: Reviewed fourteen PRs and merged nine. Coordinated provider, checkout, hotel booking and public visibility handoffs. Wired the four home sections and the traveler Bookings links using the merged exports. Ran production builds, isolated Chrome journeys and flight-change regressions. Verified the existing Atlas and Mailtrap authentication without sharing credentials. The lab guidance informed the rendering decisions, role tests and review records.
+================================================
+
+================================================
+Date: 2026-11-24
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: GEN-08, hotel date-only controls (shared), HTL-11, HTL-12
+
+Prompt summary:
+Read the optimized 26-page M2 split and the repo's own docs/m2 coordination files
+(not supplied by me - already present in the repository from Malak's setup), confirm
+my assigned scope as Person 5 against them, then build my first slices: the shared
+image uploader/gallery, hotel date-only controls, and HotelSearch/HotelCard plus the
+/hotels discovery page.
+
+How the output was used:
+PR #134 (feature/GEN-08-media-upload-gallery): MediaUploader, a presentational
+upload/gallery component consumed by Gamila/Osama/Kiki/Hicham against their own
+endpoints, plus a new uploadFile() export in Malak's lib/api/client.ts (flagged for
+her review as a shared-file touch) and the hotel date-only helpers/controls
+(date-only.ts, date-only-input.tsx). PR #135 (feature/HTL-11-12-hotel-search-discovery,
+stacked on #134 since it needs the date controls): HotelSearch, HotelCard, HotelResults
+and the /hotels page, mirroring Gamila's merged FlightSearch/FlightResults pattern for
+consistency. Posted my HotelSearch export plan as a reply in issue #127 (Malak's
+existing handoff thread) instead of a side channel, per the team's request to use
+GitHub issues for cross-member handoffs.
+Verified against a real backend rather than fixtures: since the shared Atlas cluster
+was unreachable from this machine (DNS/SRV resolution failure, flagged in my #127
+reply), stood up a local in-memory MongoDB replica set, ran the existing seed
+scripts, created a test admin/hotel/moderator/room/availability through the real
+API, then drove the actual browser flow end to end (destination dropdown from real
+/api/cities+/api/countries, search navigation, live price/rating/amenities/
+availability on the card, empty state, 375px/1024px layouts). `npm run typecheck`
+and `npm run build` pass clean on both PRs; no test/debug files committed.
+================================================
+
+================================================
+Date: 2026-11-24
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-02, HTL-15, HTL-26 (read side only)
+
+Prompt summary:
+Continue straight into the hotel detail page and room selection, per the plan already
+agreed with the student.
+
+How the output was used:
+PR #136 (feature/HTL-02-15-hotel-detail-rooms, stacked on #135/#134): the /hotels/[id]
+page (PhotoGallery, ReviewsSection, RoomSelector, StayCheckForm), matching the backend's
+actual getDetails() response shape exactly. RoomSelector produces the agreed
+HotelSelection JSON (hotelId, roomIds, checkIn, checkOut, adults, childrenAges) for
+Osama's /bookings/hotels/new, including an adults/children-ages "who's staying" input
+since that composition isn't captured anywhere earlier in the flow.
+Found a real, previously-unknown site-wide bug while testing in the browser: globals.css's
+unlayered `a { color }` rule beats every Tailwind utility class on an <a> by the CSS
+Cascade Layers spec, so any Link-as-button with text-white renders invisible text.
+Diagnosed via getComputedStyle and the actual stylesheet rule, not a guess. Worked around
+locally (!text-white on the one affected Link) rather than editing Malak's globals.css,
+and filed issue #137 with the root cause and suggested fix (wrap base styles in @layer
+base), since it will also hit Gamila's identical pattern in #130.
+Verified against a real backend again (same local-MongoDB approach as the prior session):
+created a hotel with two rooms, cancellation tiers and an uploaded photo, then drove the
+full flow - profile/photos/amenities/policy match the real data, room totals compute
+correctly, the booking-link JSON matches the agreed contract exactly, the no-dates path
+shows only the check-availability form, and an unknown hotel ID 404s through the shared
+not-found page. `npm run typecheck`/`build` pass clean; no test files committed.
+================================================
+Date: 2026-11-27
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-01/03-06/08-10/22 moderator dashboard (continued), GEN-08
+(logo replace), ACC-15 (HotelCreateForm)
+
+Prompt summary:
+Catch up on everything that happened since the last session: fetch latest GitHub state,
+check all open issues/PRs for anything needing a reply or a fix, then act on what was
+found (per the project's own AGENTS.md instruction to check GitHub state at the start of
+each session/message).
+
+How the output was used:
+Pulled the latest develop (30 commits ahead) and confirmed all 5 of the prior session's
+PRs (#134, #135, #136, #138, #144) merged cleanly, with both backend and frontend still
+typechecking/building against everyone else's merged work (flights, bookings, Malak's
+CSS fix in #145). Read every open issue for anything needing my input:
+- #137 (the CSS bug I reported): confirmed independently by Ismail, fixed properly by
+  Malak in #145 (@layer base), confirmed fixed by Ismail in #161.
+- #147 (Malak found a real bug in my MediaUploader: maxCount=1 with no onRemove hid the
+  upload picker once a logo existed, so there was no way to replace it): fixed in PR #162
+  (canPickFile = !atLimit || !onRemove; label switches to "Replace photo" at the limit).
+  Also removed my now-redundant !text-white workarounds from RoomSelector.tsx and
+  RoomsList.tsx now that #145 is on develop, same cleanup Ismail did for his own
+  workaround.
+- #149 (Arwa needs the HotelCreateForm contract): replied with the export/props/fields,
+  matching Gamila's AirlineCreateForm pattern exactly, then built it in PR #164 -
+  onCreated receives { id, name, city, isActive, createdAt } per Arwa's own #156 proposal.
+Verified both PR #162 and PR #164 against a real backend (local in-memory MongoDB, fresh
+each time since the C: drive was critically low again - redirected mongodb-memory-server's
+temp dir to E: each time): the MediaUploader fix confirmed via a throwaway /dev page
+(gallery still locks at its limit with onRemove; a logo-style uploader stays usable and
+replaces rather than appending); HotelCreateForm confirmed via a real admin login and a
+live POST /api/hotels (201 Created), with onCreated receiving the exact contract fields
+and the form clearing itself afterward.
+`npm run typecheck` and `npm run build` pass clean on both PRs. No test/debug files or
+local admin credentials committed.
+================================================
+Date: 2026-11-25
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread with separate writer and tester agents
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, FLT-27, BLG-01 to BLG-10, BLG-12, BLG-13
+
+Prompt (summary):
+I am still Person 8. Do all my Milestone 2 work with the same steps and guidelines as
+Milestone 1, go through what the team added to the repo for the AIs to communicate, do
+everything correctly and don't stop until it is finished.
+
+How the output was used:
+Two PRs into develop: feature/PAY-01-checkout (shared checkout for flights, hotels and
+flight changes, payment result checked only from the backend, PaymentRefundStatus and
+the PAY-04 money map, issue #140) and feature/BLG-01-blog-frontend (blog list/search,
+post page, editor, my posts, author page, story previews). A tester agent reviewed each
+branch; its findings were fixed before the PRs. Details and checks:
+docs/work-logs/16002290.md entries 18 and 19.
+================================================
+Date: 2026-11-29
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread with a separate peer-check agent
+Related Requirement: BLG-13, GEN-05, GEN-09, GEN-10, ACC-12, PAY-01, PAY-03
+
+Prompt (summary):
+Answer everything and do everything (with the team's new WhatsApp messages and four
+handoff PDFs attached).
+
+How the output was used:
+Peer checks posted on #171, #175 and #176. Follow-up blog PR: the shared Pagination,
+ReportAction and ItineraryPicker that missed the #158 merge, Kiki's ItineraryPreview on
+the post page, a fix for the blog delete test that failed on Node 22, and own ports for
+the checkout suite. Details and checks: docs/work-logs/16002290.md entry 20.
+================================================
+Date: 2026-12-01
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: GEN-09, GEN-10
+
+Prompt (summary):
+Do Arwa's request (she asked for a read-only CommentsService method mapping comments to
+their posts, for the admin reports page).
+
+How the output was used:
+Added CommentsService.postIdsForComments with an e2e test; blog comments 11/11 and
+reports 18/18 pass. Details: docs/work-logs/16002290.md entry 21.
+================================================
+Date: 2026-12-02
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-02, PAY-03 (issue #208)
+
+Prompt (summary):
+"so nothing is left i want you to check everything" (final check of all Person 8 work on develop).
+
+How the output was used:
+Explained every main Person 8 query on a disposable MongoDB; added the 5 missing indexes
+(refunds by booking and by PaymentIntent, the expired-hold sweep) with a test, and fixed two
+outdated blog comments. Details: docs/work-logs/16002290.md entry 22.
+================================================
+Date: 2026-12-03
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-01, PAY-03 (issue #215)
+
+Prompt (summary):
+"check everything to make sure we are on track" / "tell me if there is any mistake so we can fix it".
+
+How the output was used:
+Updated docs/m2/PAYMENTS.md: the stripe listen command now lists the four handled events (the
+new CLI requires it), Windows install and key locations, and three outdated "pending" lines.
+Details: docs/work-logs/16002290.md entry 23.
+================================================
+Date: 2026-12-06
+Student: 16002290 (Omar Hicham, Person 8)
+Tool: Claude Code (Anthropic), Claude project thread
+Related Requirement: PAY-01, PAY-02, ACC-11 (#222 handoff item)
+
+Prompt (summary):
+"do everything needed for now" with the team's 6 Dec M2 handoff (check whether checkout clears
+the old information after an account switch).
+
+How the output was used:
+Checkout now hides the booking, amount and card form when another account signs in (or the
+traveler signs out) in another tab, and shows it again when the same traveler signs back in.
+Added a browser test. Details: docs/work-logs/16002290.md entry 24.
+================================================
+Date: 2026-11-24
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-20 (M2 frontend)
+
+Prompt:
+(with the 26-page optimized M2 split attached)
+hii bestiee remember milestone one now its time for milestone 2, in this pdf here it all
+everything you need im kiki person 7, lets start this project together
+
+How the output was used:
+First M2 slice: itinerary list, create form, read view and the day editor (add, edit,
+delete, accessible reorder, city groups, visibility), reusing the shared components and
+tested in Chromium against the real backend (4/4). Details: docs/work-logs/16001313.md,
+entry of 2026-11-24, and docs/m2/ITINERARIES.md.
+================================================
+Date: 2026-11-24
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-09, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18 (M2 frontend)
+
+Prompt:
+yes please   (continue with slice 2: activities and budgets)
+
+How the output was used:
+Activities with photos, budget entries, intercity transport and a backend-converted budget
+side panel (currency choice, rate date, stale and unavailable states), plus budget and
+photos in the read view. Browser suite on the real backend 5/5. Details:
+docs/work-logs/16001313.md (slice 2) and docs/m2/ITINERARIES.md.
+================================================
+Date: 2026-11-24
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-21, BLG-13 handoff (M2 frontend)
+
+Prompt:
+do both   (open the PR for slices 1-2, then continue with slice 3)
+
+How the output was used:
+Opened PR #148. Built public itinerary search and detail pages, cloning with login-return,
+the ItineraryPicker/Preview handoff for Hicham, a home-page widget for Malak and a
+development-only gallery page. Chose uncached rendering for public trips and documented
+why. Browser suite 7/7. Details: docs/work-logs/16001313.md (slice 3), docs/m2/ITINERARIES.md.
+================================================
+Date: 2026-11-24
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-25, ITN-26 (M2 frontend)
+
+Prompt:
+both   (watch PR #148 and continue with slice 4: hotel and flight search from a trip)
+
+How the output was used:
+Hotel search for a city stop and flight search to the first city, using the itinerary
+endpoints with Lama's HotelCard and Gamila's FlightCard, handing off to their hotel page
+and Ismail's booking page. Browser suite 9/9. Details: docs/work-logs/16001313.md
+(slice 4) and docs/m2/ITINERARIES.md.
+================================================
+Date: 2026-11-24
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-27, ITN-28 (bonus, M2 frontend)
+
+Prompt:
+yes please   (start the bonuses: linked bookings and PDF export)
+
+How the output was used:
+Link/unlink of the user's own confirmed flight and hotel bookings to matching days with
+live budget totals, and PDF download/print using the existing export endpoint. Tested with
+real holds from the booking APIs; browser suite 11/11. Details: docs/work-logs/16001313.md
+(bonuses) and docs/m2/ITINERARIES.md.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-05, ACC-14
+
+Prompt summary:
+Start Milestone 2 with the shared DataTable and Pagination, using only what the M2 split
+and handoff registry say, and prove it on my real /admin/accounts endpoint. I asked for a
+plain explanation of what the component is for before any code was written.
+
+How the output was used:
+Added @/components/data-table: DataTable (presentation only, one server page of rows),
+Pagination (link mode for URL-driven pages, callback mode for client lists), a GET-form
+filter bar and URL helpers (readPage, enumParam, pageCount, pageHref). Built the first
+consumer, the admin-only /admin/accounts list (ACC-14) with name/email search and role
+and status filters, page and filters kept in the URL, and empty, past-the-end, access
+denied and sign-in return states. Wrote the consumer contract in docs/m2/DATA_TABLE.md.
+Checked in Chromium with sample data: ten rows per page, filters return to page 1 and
+survive reload, and no sideways page scroll at 360 px; this check found that long emails
+squeezed the table on phones, so cells now stay on one line and the table scrolls inside
+its own frame. typecheck and build pass. The real-backend check is recorded separately.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09
+
+Prompt summary:
+After the DataTable pull request, build the shared ReportAction from the handoff registry
+contract while the first pull request is reviewed.
+
+How the output was used:
+Added @/features/reports ReportAction({ targetType, targetId, onReported? }), which posts to
+POST /api/reports. Only travelers see the reason dialog (5 to 500 characters, counter,
+double-submit guard); guests return to the same page after sign-in; admins and moderators see
+nothing, matching the backend role rule. 201, 409, 400, 404 and 401 answers each have their own
+message. Added a development preview and docs/m2/REPORTS.md for Osama, Kiki and Hicham.
+Checked in Chromium with sample data: every answer above, Escape and focus return, and no
+sideways scroll at 360 px. typecheck passes. The real-backend check is recorded separately.
+================================================
+
+Date: 2026-11-27
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, HTL-22
+
+Prompt summary:
+Review the M2 integration and check whether the merged hotel moderator dashboard
+is ready to become the default destination after sign-in.
+
+How the output was used:
+Pointed hotel moderator sign-in and workspace links to /moderator/hotel. The
+existing bookmarked /workspace/hotel path still takes precedence when supplied
+as an explicit return. Updated the role regression test and integration docs.
+The isolated frontend production build passed TypeScript. Chrome at 360 px used
+compiled Nest and a disposable local MongoDB replica set to check the default,
+links, explicit return, a pending reservation after reload, and traveler denial.
+================================================
+Date: 2026-11-27
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-09, GEN-05 (integration); peer check of BLG-13 and PAY-01 hand-offs
+
+Prompt:
+(with Omar's Person 8 M2 handoff PDF attached) omar sent us this ... yes please
+
+How the output was used:
+Mounted Arwa's shared report button and pagination in the itinerary pages (suite 15/15) and
+did a post-merge check of Omar's blog and checkout PRs, reporting findings to the student
+without changing his code. Details: docs/work-logs/16001313.md, entry of 2026-11-27.
+================================================
+Date: 2026-11-28
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ITN-01, GEN-14, GEN-15
+
+Prompt summary:
+Resume the M2 integration work after checking recent merges, pull requests and
+teammate replies. Update the individual and team checklists from the latest code.
+
+How the output was used:
+Added My itineraries to the traveler workspace and account menu using the existing
+private itinerary route. Extended the browser coverage for staff and guest
+visibility and traveler access at 360 px. Typecheck, production build and five
+focused Chrome checks passed using a disposable local backend and database.
+================================================
+Date: 2026-11-28
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: M2 deliverables (domain README section, handoff registry, explaining decisions)
+
+Prompt:
+i want to finish everything that i should do beside my teammates
+
+How the output was used:
+Rewrote the itinerary domain documentation for the final README, proposed the registry row
+updates to Malak in PR #170, re-ran teammates' suites, and prepared study notes for
+explaining the code. Details: docs/work-logs/16001313.md, entry of 2026-11-28.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-13, ACC-15, GEN-05
+
+Prompt summary:
+Build the admin providers list the team leader approved in #156, with the tests she asked for.
+
+How the output was used:
+Added GET /api/admin/providers?type=airline|hotel&page=&search=&status= to the admin module
+(ADMIN only, read-only, active and inactive providers, newest first with an _id tie-break, ten per
+page with totalPages, literal case-insensitive search on name plus airline code or hotel city).
+providerId matches POST /api/admin/moderators and the deactivate/reactivate routes. Added
+test/admin-providers-list.e2e.test.ts covering admin-only access, type/search/status filters,
+deactivated rows, stable paging, moderator creation with a listed ID, validation and Swagger. The
+backend and tests compile; I ran the e2e tests locally.
+================================================
+
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01, GEN-05
+
+Prompt summary:
+Continue with the notification bell and the /notifications page, following the registry
+contract for the header slot.
+
+How the output was used:
+Added @/features/notifications: NotificationBell (no props) mounted once in the header's
+notificationSlot, reading GET /api/notifications/unread-count on sign-in, navigation, focus and
+inbox changes with no polling timer; and the /notifications inbox (ten per page with the shared
+Pagination, Unread filter in the URL, mark one and mark all, local-time dates, empty and error
+states). No deep links, because NotificationDto has no target. Wrote docs/m2/NOTIFICATIONS.md.
+Checked in Chromium with sample data: counts, both mark actions updating the bell without a
+reload, filters, paging, guest return and 360 px layout. typecheck and build pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01
+
+Prompt summary:
+Fix the team leader's review finding on #154: the bell kept the previous account's unread count
+after an account switch, including when the new request failed.
+
+How the output was used:
+NotificationBell now stores the count together with its userId and shows it only for the
+signed-in user; the newest request wins. A browser check with a slow failing request reproduced
+the problem on the old code ("4 unread" stayed) and passed on the new code (cleared while pending
+and after failure, correct after switching back, none for an account with zero). typecheck and
+build pass. docs/m2/NOTIFICATIONS.md updated.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01
+
+Prompt summary:
+Fix the team leader's second review finding on #154: the /notifications inbox kept the previous
+account's notices after another account signed in.
+
+How the output was used:
+Added InboxOwnerGuard and app/notifications/layout.tsx: the server passes the loading user's ID,
+and when the session changes the guard hides the inbox and refreshes the server render. The page
+file is untouched so the stacked #155 still merges cleanly. A two-traveler browser check reproduced
+the problem on the old code and passed on the new code, including switching back and sign-out.
+typecheck and build pass; docs/m2/NOTIFICATIONS.md updated.
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-16, HTL-18, ACC-10
+
+Prompt summary:
+Check my new account and local setup first, read the M2 docs, the optimized split,
+the team contracts and my real hotel-booking backend, then build my first M2 page:
+/bookings/hotels/new from Lama's room selection, with guests per room, the price
+summary and one hold for all rooms before Hicham's checkout. Only use shared code
+that is merged, keep the pull request a draft, make small commits and test against
+a disposable local database, never Atlas.
+
+How the output was used:
+Added the hotel-bookings feature folder and the thin /bookings/hotels/new route. It
+checks Lama's selection, reads the hotel and the chosen rooms fresh, assigns adults
+and children (0-17) per room with inline capacity and adult errors, shows nights x
+price per room in cents through Hicham's helper, and sends one POST /api/hotel-bookings
+inside Malak's BookingEmailGate, then opens /checkout/hotel/{id}. A 409 says nothing
+was held and links back to the hotel; guests sign in and return. Added a disposable
+test backend and eight Chrome checks, all passing; typecheck and both builds pass.
+The full backend suite had 18 ECONNRESET failures in its in-process HTTP client on
+this PC with unchanged backend code; recorded in my work log.
+================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-02, GEN-05
+
+Prompt summary:
+While waiting for the team leader's decision on my review endpoint, build the favourites
+bonus from the latest develop: a reusable favourite button for hotels and public
+itineraries, and a favourites page with two tabs, using the existing favourites API
+exactly. Do not mount it in teammates' files; post the mounting steps on the pull request.
+
+How the output was used:
+Added FavoriteButton with a pressed state, sign-in return and one request at a time, backed
+by one shared read of the traveler's saved list because the API has no "is this saved?"
+read. Added /favorites with Hotels and Public itineraries tabs, Remove after confirmation
+and a safe "no longer available" row that never shows hidden content. Six Chrome checks
+pass against a disposable local backend; typecheck and both builds pass. Kiki mounted the
+button on her itinerary pages and confirmed her checks pass.
+================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-17, HTL-20, HTL-21, GEN-11
+
+Prompt summary:
+Continue with my second pull request, stacked on the first: the reservation details
+page first (it is the payment return page), then the Upcoming/Past/Cancelled list and
+a summary block Ismail can mount on /bookings. Cancel only the whole reservation from
+the server quote, and fix my own contract document to match the real code.
+
+How the output was used:
+Added /bookings/hotels/[id] with the server hold timer and checkout link, the booking
+reference only after confirmed payment, Hicham's payment and refund status, and a
+cancellation that shows the quoted refund and confirms it once with its token (an
+expired quote is fetched again). Added /bookings/hotels with tabs and server pages of
+ten in the URL, and HotelBookingsSummary for the hub. Updated my contract with the real
+response fields and reference format. Sixteen Chrome checks pass against a disposable
+local backend with signed payment webhooks; typecheck and builds pass. The backend suite
+again had local ECONNRESET failures with unchanged backend code.
+================================================
+
+Date: 2026-11-28
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-23, HTL-24, GEN-09, GEN-10
+
+Prompt summary:
+Build my third pull request: a review list with the rating summary for Lama's hotel
+page, and a review editor for completed stays on my reservation page. Use Arwa's merged
+report button, show replies read-only with a slot for Lama's reply button, and ask the
+team leader before any backend change. After she approved it, add the read for "the
+review of this reservation" with the three end-to-end cases she asked for.
+
+How the output was used:
+Added ReviewList, RatingSummary and ReviewEditor in my reviews feature and showed the
+editor and list on completed reservations. Added GET /api/hotel-bookings/:id/review
+in my reviews module (owner only, 404 otherwise, ReviewDto unchanged) with five
+end-to-end tests and Swagger, and passed the review to the editor so it can be edited or
+deleted after a reload. After the team leader's review the list also clears rows read
+for another account when someone else signs in. Twenty-seven Chrome checks pass against a
+disposable local backend; typecheck and both builds pass. An antivirus was removing the
+TypeScript compiler and blocking localhost tests; exceptions fixed most of it.
+================================================
+
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09
+
+Prompt summary:
+Fix the team leader's review finding on #170: the shared ReportAction kept the first traveler's
+open dialog and draft after another traveler signed in.
+
+How the output was used:
+ReportAction now renders its inner component keyed by the signed-in userId, so the dialog,
+draft, errors and "Reported" state reset on an account switch, and late responses after the
+switch are ignored. Props are unchanged for Kiki, Hicham and Osama. A browser check with two
+test travelers reproduced the problem on the old code and passed on the new code in next dev.
+typecheck and build pass; docs/m2/REPORTS.md updated.
+================================================
+================================================
+Date: 2026-11-28
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-09, BON-02 (itinerary integration), ACC-10
+
+Prompt:
+do you remember milestone 1 this is milestone2 i have started milestone 2 and finished most requirements
+can you continue please im kiki person 7 (with the M2 eight-person split PDF attached)
+
+How the output was used:
+Merged develop into the itinerary branch, added a two-traveler report test that proves Arwa's #173 fix
+(fails without it, passes with it), and prepared the FavoriteButton mount for public trips against
+Osama's #181. Details: docs/work-logs/16001313.md, last entry of 2026-11-28.
+
+Date: 2026-11-29
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, HTL-18
+
+Prompt summary:
+Review the latest M2 pushes and team handoffs. Check the shared proxy
+contract for Osama's traveler-bound hotel hold.
+
+How the output was used:
+Reused the proxy's expected-user check for hotel hold creation. Added a
+two-traveler regression and checked that the current traveler still receives
+the backend validation response. The production build and three focused
+Chrome checks passed with compiled Nest and disposable MongoDB.
+================================================
+Date: 2026-11-29
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-15 (guests/capacity bug), ACC-15 (#164 review fixes)
+
+Prompt summary:
+Osama (peer-checking #175) reported directly to the student that /hotels/[id] passes the
+whole party size as `guests`, and the backend checks that against EACH room's capacity, so
+a party needing multiple rooms sees none; asked for the peer-check result on #175. Also:
+check whether issue #147 was closed (it was, by the student) and catch up on GitHub state.
+
+How the output was used:
+Confirmed the bug against the actual backend code (hotels.service.ts's getAvailableRooms:
+filter.capacity = { $gte: query.guests }) and reproduced it live (created a hotel with two
+2-person rooms, guests=4 returned availableRooms: []). Fixed by no longer sending `guests`
+to GET /api/hotels/:id at all - party size stays a local prefill, never a room filter -
+since HTL-15's room list is meant to be combined across several rooms via RoomSelector, not
+satisfied by one room alone. Verified the fix the same way. PR #183.
+Read Osama's actual selection.ts/server.ts/allocation.ts from his branch (GitHub API,
+read-only) to do the peer check properly rather than just replying about the bug: his own
+loadSelectedRooms() already omits `guests` from the rooms/available call with a comment
+explaining why, so his code was never affected; his hotelHref() round-trip back to
+/hotels/:id is safe once #183 lands. Posted the full peer-check result on #175.
+Separately, went back to #164 (HotelCreateForm) and addressed Malak's still-open review:
+field-level errors (matching register-form.tsx's established pattern) and accessible
+amenity-input labels, verified in the browser; merged latest develop (60 commits ahead)
+first, resolving one AI_PROMPTS.txt conflict.
+`npm run typecheck`/`build` pass clean on both PRs against the much-larger merged app
+(notifications, blog, itineraries, payments, hotel-bookings, reviews all landed since the
+last check). No test/debug files or credentials committed.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-27, ITN-05/07 (editor state), GEN-16 (back recovery)
+
+Prompt:
+start doing what is remaining
+
+How the output was used:
+A new View booking -> Back browser step found that the itinerary editor restored its first-rendered copy
+after Back. Fixed with router.refresh() after each saved change (checked against the Next 16 docs in
+node_modules), and extended the ITN-27 test. It fails without the fix and the suite passes 17/17 with it.
+Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: ITN-25, ITN-27, ITN-28, BON-02, GEN-09, GEN-14/16 (verification only)
+
+Prompt:
+you do the checks / yes please
+
+How the output was used:
+Ran the checks I had listed for the student, on develop combined with the pending Person 7 branches:
+paid hotel then linked (FakeStripe + signed webhook), print path, keyboard order and focus, 360/768
+screenshots and the full ITN-25 flow to checkout. All passed; two cosmetic issues were found and fixed
+in a separate PR. Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-14, GEN-15 (consistent styling and feedback), ITN-01/ITN-21 (editor header, clone action)
+
+Prompt:
+yes please (fix the two cosmetic issues from the checks in a separate PR)
+
+How the output was used:
+Kept the Clone button at its natural width and passed server-rendered country names to the editor.
+Added a browser test that fails without the fixes; the itinerary suite passes 18/18. Details:
+docs/work-logs/16001313.md.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-16, ACC-07a, ACC-14
+
+Prompt summary:
+Build the /admin landing page and the account actions on the accounts list, using only the
+existing backend endpoints and rules.
+
+How the output was used:
+Added /admin (cards and a menu that only lists built sections) and an Actions column on
+/admin/accounts: Suspend and Reactivate with an optional 3-500 character audit reason, and
+Reset password with a temporary password checked against the shared password rule. No actions
+for administrators; deactivated accounts can only get a temporary password. A shared admin
+ActionDialog confirms each action, blocks double submission and keeps server errors in the
+dialog; 409 asks the admin to reload. Wrote docs/m2/ADMIN.md. Checked in Chromium with sample
+data at 360, 768, 1024 and 1440 px; a stretched menu on short pages was found and fixed.
+typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-07a, ACC-16, GEN-07, GEN-01
+
+Prompt summary:
+Write the real-backend browser proof the team leader asked for on #155, using the repository's
+disposable Nest/Mongo fixture and its seeded administrator.
+
+How the output was used:
+Added frontend/tests/admin-accounts.spec.ts (3 Playwright tests, each registering its own traveler):
+temporary password set in /admin/accounts then the forced change at sign-in; suspend, refused
+sign-in, reactivate, with audit entries and inbox notifications; and the admin-only guard. I ran it
+locally with Chrome against the fixture: 3 passed.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-14, ACC-16, ACC-10
+
+Prompt summary:
+Fix the team leader's blocker on #155: after a traveler signed in from a second tab, an already
+loaded /admin/accounts page and its actions stayed visible in the first tab.
+
+How the output was used:
+Added app/admin/layout.tsx and AdminOwnerGuard (the same pattern as the notifications inbox): when
+the signed-in account changes, every admin page hides its data, buttons and open dialogs and is
+rendered again on the server for the new account. Added a two-account regression to
+frontend/tests/admin-accounts.spec.ts (admin -> traveler -> admin -> signed out). I reproduced the
+problem on the previous code with sample data before checking the fix.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, ACC-13, ACC-15
+
+Prompt summary:
+Continue with the moderator page. When the assistant found that no admin endpoint lists
+airlines and hotels, I chose to ask the team leader first (issue #156) and build the reports
+and content moderation pages meanwhile.
+
+How the output was used:
+Added /admin/reports (open by default, status and type filters in the URL, Dismiss, Hide and
+Delete with confirmations, 409 handling, "Moderate directly" link) and /admin/content (hide,
+unhide or delete any post, comment, review or public itinerary by type and ID, ID checked
+first, click-only actions, delete confirmation, clear 404 message). No content preview links,
+because content owners supply them per the registry. Updated docs/m2/ADMIN.md. Checked in
+Chromium with sample data at 360, 768 and 1440 px; typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, GEN-07
+
+Prompt summary:
+Add the blog post preview link the team leader confirmed for reported posts on #157, and write
+the real-backend browser proof for reports and direct moderation with the disposable fixture.
+
+How the output was used:
+Reported posts now link to /blog/{id} (admins can view hidden posts there); comments and reviews
+still show type and ID, as Osama confirmed for reviews. Added frontend/tests/admin-moderation.spec.ts
+(5 Playwright tests, each creating its own travelers, posts and reports): dismiss one report, hide a
+reported post (all its reports close, only the author and admins see it, unhide from Content),
+delete a reported comment, direct moderation without a report, and the admin-only guard. I ran it
+locally with Chrome against the fixture. The first runs failed on two wrong labels in the test
+itself (the reports page says "post", and the hidden badge appears twice); after fixing the test,
+5 passed.
+================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: BON-02 (favourites), GEN-02 (accessibility)
+
+Prompt summary:
+PR #181 (Osama, BON-02 favourites) listed this student as the pending peer integration
+reviewer with exact mounting instructions. Asked to start with the FavoriteButton mount.
+
+How the output was used:
+Mounted Osama's FavoriteButton on HotelCard (search results) and /hotels/[id] (detail page),
+next to the star rating on each, branched from his still-open feature/BON-02-favourites
+branch (not yet merged to develop). Verified live against a real disposable backend: guest
+save redirects to sign-in and returns to the exact page+query; authenticated save persists
+across reload and is shared between the search card and detail page (one favorites fetch);
+a target saved or removed in another tab self-corrects on click (409/404 handling) with the
+matching note; a hotel deactivated after being saved shows "This hotel is no longer
+available" on /favorites with no name leaked; a signed-in HOTEL_MODERATOR sees no usable
+button once the session finishes resolving (an early-paint sighting during loading was ruled
+out as a real gap in favorite-button.tsx's own role guard, confirmed by re-checking after the
+session fetch settled). Confirmed the button is never nested inside the card's <Link>.
+npm run typecheck/build pass clean against feature/BON-02-favourites. No test/debug files or
+credentials committed; local Mongo, both dev servers and scratch scripts stopped and removed
+before committing.
+================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-26 (bonus, moderator reply), HTL-24, GEN-02 (accessibility)
+
+Prompt summary:
+Continuing the earlier FavoriteButton task's stated order: mount Osama's ReviewList on
+/hotels/[id] in place of the ReviewsSection stand-in, and build the HTL-26 bonus reply UI.
+
+How the output was used:
+Replaced ReviewsSection with ReviewList (deleted the now-dead stand-in). Built
+frontend/src/features/review-replies/: a shared my-hotel-store.ts (one GET /api/hotels/me read
+per moderator account, mirroring the favorites-store pattern), review-reply-action.tsx (create,
+edit and delete a reply, styled like ReviewEditor's own textarea/character count/ConfirmDialog),
+and hotel-reviews.tsx. Hit a real bug: /hotels/[id] is a Server Component and can't pass
+renderReviewAction (a function) directly to the Client Component ReviewList ("Functions cannot
+be passed directly to Client Components") - fixed with hotel-reviews.tsx, a small client wrapper
+that owns the callback itself. Verified live against a disposable backend with two hotels, two
+moderators and a real COMPLETED booking + review: guest/traveler see the review and Report
+action with no reply control; the review's own author sees neither Report nor reply; the
+assigned moderator can create/edit (prefills, shows "edited")/delete a reply; a different
+hotel's moderator gets no reply control at all, checked against the real hotel assignment, not
+just the role. npm run typecheck/build pass clean. Posted the result on #179 (PR #198). No
+test/debug files or credentials committed; local Mongo and both dev servers stopped and removed
+before committing.
+================================================
+Date: 2026-11-25
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-17, GEN-07, GEN-05
+
+Prompt summary:
+Continue with the admin pages that do not need the provider list: bookings and the audit log.
+
+How the output was used:
+Added /admin/bookings (flights and hotels together or by type, status and travel-date filters,
+totals from integer cents with formatMoneyMinorUnits) and /admin/audit-logs (backend-recorded
+entries only, action, record type and date filters, UTC times). Added FilterDate and dateParam
+to the shared table module; date filters are sent as whole UTC days and a reversed range is
+caught first. Updated docs/m2/ADMIN.md and DATA_TABLE.md. Checked in Chromium with sample data
+at 360, 768, 1024 and 1440 px; a stretched type badge was found and fixed. typecheck and build
+pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-15, GEN-05
+
+Prompt summary:
+Build the /admin/providers page on top of the new admin provider list.
+
+How the output was used:
+Added /admin/providers (Airlines/Hotels tabs, search, Active/Deactivated filter, shared DataTable
+and Pagination) with Deactivate and Reactivate confirmations that call the existing ACC-15 routes
+and report how many people were notified. Create forms from the airline and hotel owners will plug
+in when merged; a placeholder note with PR numbers was removed from the visible page. Updated
+docs/m2/ADMIN.md. Checked in Chromium with sample data at 360, 768 and 1440 px; typecheck and build
+pass.
+================================================
+Date: 2026-11-28
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: ACC-13, ACC-14, GEN-02, GEN-05
+
+Prompt summary:
+Build the /admin/moderators page: create a moderator linked to exactly one provider, and list them.
+
+How the output was used:
+Added ModeratorForm (name, email, role, temporary password, client checks, server field errors
+mapped to fields, POST /api/admin/moderators) with ProviderPicker (searchable, ten per page with
+the shared Pagination in callback mode, deactivated providers labelled), and the moderators list by
+role reusing AccountActions. Updated docs/m2/ADMIN.md. Checked in Chromium with sample data at 360,
+768 and 1440 px; a stale field error was found and fixed. typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: BON-01 (bonus)
+
+Prompt summary:
+Build the /admin/analytics page from my M2 split on the existing GET /api/admin/analytics API:
+bookings and revenue per provider for a period, with empty and error states.
+
+How the output was used:
+Added app/admin/analytics/page.tsx, the analytics types and loader, and the Analytics entry in the
+admin navigation. The period defaults to the last 30 days, the range is checked before sending,
+amounts use the shared cents formatter, and there is no grand total because airline counts are not
+additive. The 503 message for inconsistent records is shown instead of a partial table. Checked in
+Chromium with sample data (pages, type filter, empty, invalid range, 503, guest and traveler, no
+sideways scroll at 360 px); typecheck and build pass.
+================================================
+Date: 2026-11-29
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-01-B (bonus)
+
+Prompt summary:
+Explain how to produce the GEN-01-B email evidence with my Mailtrap test inbox, including how an
+administrator account is created (seed command, not the register page).
+
+How the output was used:
+I created an administrator with npm run seed:admin, created an airline moderator in
+/admin/moderators, and suspended and reactivated a test traveler in /admin/accounts. The
+invitation, suspension and reactivation emails arrived in Mailtrap within about 20 seconds; the
+invitation does not contain the password. I recorded the result in docs/m2/NOTIFICATIONS.md and
+attached the screenshots to PR #188. No code changed.
+================================================
+Date: 2026-11-30
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, GEN-15
+
+Prompt summary:
+Switch the administrator's default sign-in destination to the merged admin dashboard.
+
+How the output was used:
+Updated the shared role landing and account menu destination to /admin. Kept
+existing admin workspace bookmarks and explicit return paths. Updated the test
+expectations and team docs. The production build and nine automated Chrome
+checks passed with compiled Nest and disposable MongoDB.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: HTL-23, HTL-24 (Osama's #179 peer check), HTL-26 (the reply slot)
+
+Prompt summary:
+"Peer check #179" - Osama's review-widgets PR explicitly named the student as the pending
+peer reviewer for embedded reviews and the reply slot (TEAM_SETUP.md pairing).
+
+How the output was used:
+Read review-list.tsx/review-editor.tsx/types.ts/index.ts and the new backend endpoint (GET
+/hotel-bookings/:id/review, backend/src/reviews only) from Osama's branch rather than
+trusting the PR description. Created a disposable git worktree for his branch so nothing
+touched the student's own branches; reinstalled deps, confirmed clean typecheck on both
+backend and frontend; reran his new hotel-review-by-booking.e2e.test.ts (5/5) plus the
+existing hotel-review-replies and hotel-reviews suites as a regression check (7/7 + 16/16).
+Then verified live rather than trusting the description: stood up a disposable local
+MongoDB + backend + a second frontend dev server, created a hotel/moderator/traveler
+through the real API, inserted a COMPLETED booking directly (matching his own test fixture
+shape, since a fresh environment has no path to a completed stay otherwise), published a
+review through ReviewEditor and confirmed it appeared in the embedded ReviewList, posted a
+moderator reply through the existing backend endpoint and confirmed it rendered correctly,
+and wired a throwaway renderReviewAction on a dev page to confirm the slot itself fires
+with the exact review object - the actual integration point the HTL-26 reply button will
+plug into. No issues found; posted the full result on #179. Removed the worktree and all
+throwaway setup afterward; no code changes to the student's own branches.
+================================================
+
+Date: 2026-11-28
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: HTL-23, HTL-26, PAY-01
+
+Prompt summary:
+Check the latest M2 pull requests, act on cleared work, and follow up on
+Osama's hotel review and checkout handoffs.
+
+How the output was used:
+Recorded the approved owner-only reservation review lookup for #179. Corrected
+the hotel moderator reply methods and the Stripe environment file paths after
+checking the controller, service, backend configuration, and frontend setup.
+================================================
+Date: 2026-12-01
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (model: Claude Sonnet 5, via the Claude desktop app)
+Related requirements: GEN-03 (confirm before a destructive action)
+
+Prompt summary:
+Reviewed ten teammate handoff PDFs for anything waiting on me. Found that Hicham and Kiki
+had both asked (in their handoffs) whether removing an image in my shared MediaUploader
+could confirm first - it still fired immediately. Asked to fix it.
+
+How the output was used:
+Added an optional renderTrigger prop to the shared ConfirmDialog (used in 14 other places
+already) instead of forking it, since it only needed to accept a compact icon trigger in
+place of its default full-width labeled button; fully additive, no other caller affected.
+Rewired MediaUploader's remove button through it, keeping the same circular icon/spinner.
+Verified live: a disposable backend+hotel+moderator, uploaded a test photo, confirmed
+clicking remove opens the dialog without removing anything, "Keep image" leaves it in
+place, and "Remove" actually deletes it. npm run typecheck/build pass clean on develop.
+No test/debug files committed; local Mongo and backend stopped and removed before
+committing.
+================================================
+Date: 2026-12-01
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, BLG-01, BLG-04, BLG-13
+
+Prompt summary:
+Audit M2 integration and merge the cleared pull requests.
+
+How the output was used:
+Bound blog editors and their itinerary picker state to the signed-in traveler.
+Bound new post creation to that traveler through the existing proxy check and
+added a browser check for switching accounts with an editor still open.
+================================================
+Date: 2026-12-01
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-04, ACC-10, ACC-11, GEN-15
+
+Prompt summary:
+Continue Malak's integration work and send teammates their remaining actions.
+
+How the output was used:
+Pointed airline moderator sign-in and the Workspace link to the merged airline
+dashboard. Kept existing bookmarks and return paths. Updated the account smoke
+fixture and browser assertions to use a real disposable airline assignment.
+================================================
+
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: ACC-11, HTL-20, HTL-23
+
+Prompt summary:
+Complete the final review and verification of the hotel reviews PR.
+
+How the output was used:
+Kept the reservation hidden until the browser confirms the owner. Verified
+the production build, all five review endpoint tests, and four focused Chrome
+checks with disposable data, including a delayed session confirmation.
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: shared UI foundation (all M2 pages)
+
+Prompt:
+the frontend looks very simple ... i don't like the layout at all ... Malak gave the okay
+start working on it
+
+How the output was used:
+A design mockup was approved by Malak, then applied through the shared theme: new colors,
+serif headings, navy header and footer, a full-width home hero with the flight search
+floating over it, and restyled shared buttons, cards and fields. All six team browser
+suites were rerun. Details: docs/work-logs/16002979.md section 10.
+Related Requirement: FLT-23, FLT-25, FLT-01
+
+Prompt:
+tell me a few extra things we can add ... to make the site look way more realistic ...
+Okay do them all
+
+How the output was used:
+The Person 4 part: the e-ticket became a boarding pass with a dark stub, the airline's logo
+and name, and a QR boarding code per flight. Other suggestions went to their owners as
+issues, and a demo-data seed script went into its own PR. Details:
+docs/work-logs/16002979.md section 11.
+================================================
+
+================================================
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: GEN-09, HTL-26
+
+Prompt summary:
+Help clear the remaining review and merge blockers, including reply controls on PR #198.
+
+How the output was used:
+Added a viewer-owned reply flag to the uncached hotel reviews response. The
+hotel view uses it with the assigned-hotel check for editing and deletion.
+Verified the public view keeps the moderator's identity private.
+================================================
+
+
+
+================================================
+Date: 2026-11-24
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Read the M2 split and handoff documents and the flights and airports API contracts, then build the flight search form, flight card and /flights results page (FLT-11, FLT-12, FLT-15, GEN-06), and fix the two review findings on the price filter and the selection reset.
+Use: Applied the generated components and helpers, ran typecheck and build, opened PR #130, posted the selection format and seat-selector props for the booking teammate, and applied the review fixes (price kept in dollars in the URL, selection cleared on every new search). Reviewed against the peer reviewer's and team leader's comments.
+================================================
+
+================================================
+Date: 2026-11-25
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the public flight details page from the GET /flights/:flightId response (FLT-17, GEN-06).
+Use: Applied the generated page and component, ran typecheck and build, and opened a pull request into develop for review.
+================================================
+
+================================================
+Date: 2026-11-25
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline profile with logo upload and the moderator's own flights list (FLT-01, FLT-30), then fix the review findings: hide links to pages not in the PR yet, and reset both views when another account signs in.
+Use: Applied the generated pages and shared guard, ran typecheck and build, tested the profile, logo upload, status filter and the two-account switch in Chrome, opened PR #151 and applied the review fixes before merge. Created two test moderators with the team leader's accounts and kept all credentials out of the repository.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline create form for the admin providers page (FLT-01) and a display-only seat selector for the booking page (FLT-28) to the props agreed with the teammates.
+Use: Applied the two generated components, ran typecheck and build, opened PR #193 and posted the usage on issues #131 and #133. Reviewed against the agreed SeatSelectorProps and the backend rules.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Turn the review comments on PR #151 into code: a friendly airline code message and keeping the flights status filter and page in the URL (GEN-04, GEN-05).
+Use: Applied the generated changes to the airline profile form, the flights list and its page, ran typecheck and build, tested the changes in Chrome as an airline moderator and opened PR #200 for review.
+================================================
+
+
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: ACC-06
+
+Prompt:
+why 39/40 whats the problem ... well how about you fix it regardless
+
+How the output was used:
+Found with temporary logging why the idle sign-out test flaked: a second "signed out"
+response cleared the "session ended" notice set by the first. A one-line guard in the
+session provider fixes it; the test went from 11 failures in 13 runs to 8 of 8 passing,
+and the base suite is 40/40. Details: docs/work-logs/16002979.md section 12.
+================================================
+
+================================================
+Date: 2026-12-02
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related requirements: GEN-05
+
+Prompt summary:
+Review the airline moderator pagination before merging PR #200.
+
+How the output was used:
+Reused the shared page parser for malformed URL values. Verified the backend
+and frontend builds and the Chrome checks for reload, Back, and invalid pages
+with disposable data.
+================================================
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-09, GEN-10, ACC-11 (itinerary side of Arwa's /admin/reports and /admin/content)
+
+Prompt:
+here is arwas handoff (Person 2 M2 handoff PDF), then: ok
+
+How the output was used:
+Confirmed the two-traveler report check was already done, and added a browser test for the
+report -> admin preview -> hide/unhide -> private path against Arwa's #157 (passes, itinerary
+suite 18/18, her admin specs 9/9). Answered on #157. Details: docs/work-logs/16001313.md.
+================================================
+Date: 2026-12-02
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, GEN-10, ACC-15, GEN-07
+
+Prompt summary:
+Do the team leader's follow-ups after my admin PRs merged: use Omar's comment-to-post lookup (#192)
+for reported-comment links, mount Lama's HotelCreateForm (#164) and Gamila's AirlineCreateForm
+(#193) on /admin/providers with a list refresh, and check both forms.
+
+How the output was used:
+GET /api/admin/reports now adds postId to COMMENT rows through ContentModerationService (Omar's
+read-only method; deleted comments get none), and /admin/reports links them to
+/blog/{postId}#comments. /admin/providers has "Add an airline" and "Add a hotel"; after a create it
+shows the unfiltered list with the new provider first. Added a backend e2e case, updated the comment
+browser test, added frontend/tests/admin-providers.spec.ts, and seeded the official cities in the
+browser fixture so the hotel form has cities. I ran the tests locally against the fixture.
+================================================
+================================================
+Date: 2026-12-02
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-24, FLT-27, GEN-05
+
+Prompt:
+check some people mentioned me wanting me to peer stuff and issued things for me so go take a
+look at the pull requests, issues, etc
+
+How the output was used:
+Peer-checked Omar's refund indexes (#213), then added the two indexes my own module was
+missing (booking changes by booking and status; bookings owed a refund), with a test that
+checks the query plans. Details: docs/work-logs/16002979.md section 13.
+================================================
+
+================================================
+Date: 2026-11-29
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: BLG-13 (peer check of ItineraryPicker/ItineraryPreview use), BON-02
+
+Prompt:
+check if it merges / what is still left / do 1
+
+How the output was used:
+Confirmed #170 and #173 were merged, listed the remaining items, and peer-checked Hicham's #187
+(picker and preview contract review, blog suite 20/20 and itinerary suite 17/17 with #187 merged
+locally). The result was posted on #187. Details: docs/work-logs/16001313.md, entry of 2026-11-29.
+================================================
+
+================================================
+Date: 2026-12-02
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's create-flight form with cabins and the manage page to edit times, edit cabins and cancel a flight (FLT-03, FLT-04, FLT-05, FLT-06).
+Use: Applied the generated form, manage page and flights list links, ran typecheck and build, and opened PR #212. Applied the team leader's review fixes and the peer reviewer's fix for saving new times.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: Build the airline moderator's policies page for the extra-baggage price and the cancellation refund tiers (FLT-08, FLT-09) and the per-flight passenger and booking list with CSV export (FLT-29), following the team leader's issue #221.
+Use: Applied the generated policies form, passenger list and pages, added the Policies link to the airline navigation and a Passengers link to the flights list, ran typecheck and build, and tested in Chrome: invalid policy input, saved policies after reload, another airline's data not shown, and the passenger list with CSV download. Opened a pull request into develop and used the disposable backend test setup instead of the shared Atlas for the booking checks.
+================================================
+
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirement: PAY-01, BLG-10, M2 final integration and setup
+
+Prompt summary: Check the latest GitHub and complete the remaining M2 work the team lead can handle.
+
+How the output was used:
+Prepared the release checklist and corrected setup instructions. Used the
+checkout trace to add an elapsed-time deadline and test recovery after a
+stalled request. Tightened the blog image-removal test to wait for the
+successful DELETE. Kept shared-service evidence separate from local fixtures.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: HTL-21, #208 (query indexes)
+
+Prompt summary:
+Add the optional index for the hotel refund retry sweep in a separate small PR, only in
+my hotel-bookings schema. Show the before and after with explain on a disposable local
+MongoDB, add a small test like the one in #213, and run my hotel-bookings and reviews
+backend tests and the build.
+
+How the output was used:
+Added one index { status, refundDue, updatedAt, _id } to the hotel booking schema. On
+30,000 seeded reservations the sweep went from reading 5,036 index keys and documents
+with an in-memory sort to reading exactly the 100 it returns, in index order. Added a
+test that the sweep's winning plan uses the new index with no collection scan or sort.
+Builds pass; 107 hotel-bookings and review tests pass (one Swagger read reset once and
+passed on rerun).
+
+================================================
+Date: 2026-12-04
+Student: 16005523 (Osama, Person 6)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-09, HTL-24
+
+Prompt summary:
+All four of my M2 pull requests are merged. For #166, check that my merged code covers
+what the team leader asked for on hotel review reports (guest sign-in and return, a
+successful report and a repeat report), add a browser test in a small PR if one is
+missing, and post the result on #166.
+
+How the output was used:
+The successful report was already tested. Added one Chrome test for the guest sign-in
+and return to the same hotel page, a double click that still sends one report, and a
+repeat report after a reload that shows "You already reported this review." with no
+error. The hotel suite passes 32/32 against a disposable local backend; typecheck passes.
+
+================================================
+Date: 2026-12-08
+Student: 16002622 (Lama, Person 5)
+Tool: Claude Code (Anthropic)
+Related requirements: #208 (query indexes)
+
+Prompt summary:
+Do my #208 index check for hotel search by city and the availability ranges: run the
+query my service builds with explain('executionStats') against seeded demo data, and
+add only the indexes the plan shows are missing.
+
+How the output was used:
+hotels.find({city, countryCode, isActive}) was a full collection scan (no index beyond
+_id). roomavailabilities.find({hotelId:{$in:...}}) was already an index scan. Added two
+compound indexes on Hotel (city+countryCode+isActive for a city search, countryCode+
+isActive for an "anywhere in country" search) and confirmed both query shapes now use
+an index scan on demo-seeded data. All 16 hotels-mandatory backend tests pass.
+
+================================================
+Date: 2026-12-05
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-05, ITN-05, ITN-08, ITN-21
+
+Prompt summary: Take on the itinerary day pagination fix while Kiki is unavailable.
+
+How the output was used:
+Reused the shared Pagination component for the editor and both read views.
+Kept the full day order for mutations and the full itinerary for budgets
+and export. Added and ran an 11-day browser regression for both views,
+page-boundary reordering, reload and deletion. The builds and all 21
+itinerary browser tests passed against disposable data.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Malak, Person 1)
+Tool: Codex with delegated Codex assistance
+Prompt summary: Audit Milestone 2 against the official workbook, project description and team handoffs, fix confirmed gaps, and run the repository's checks.
+Use of output: Codex traced the requirement rows to the merged code and added focused fixes for public and moderator hotel room pages, nested itinerary lists and budget breakdowns, admin date errors, and true server pagination for favourite types. Codex used the existing application's API contracts and components and added regression coverage. Review and test results are recorded on the pull request.
+
+================================================
+Date: 2026-12-06
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-02, GEN-05, GEN-07, HTL-04/05/06/08/15, BON-02
+
+Prompt excerpt:
+"I want you to analyze the entire repo. Make sure you have cloned and updated.
+Try to solve any conflicts if there's any."
+
+Use:
+Compared develop and the open airline PR against the official workbook. Used
+AI assistance to draft and review paging fixes, inline date errors, and a
+transaction for direct moderation deletion, cleanup, report closure, and audit.
+Documented the changes, peer checks, and release dependencies in #228 and #227.
+
+Verification:
+Built both applications and type-checked the frontend. Ran six focused Chrome
+checks, 24 favourites backend checks, and 27 moderation and blog checks. The
+new tests simulate an audit insert followed by failure for all four content types
+and verify rollback plus a single audit on retry. Team peer decisions are pending.
+Date: 2026-12-05
+Student: 16001391 (Gamila, Person 3)
+Tool: Claude (Anthropic)
+Prompt summary: I shared Ismail's optional issue #206 (flexible dates on flight results) and asked Claude to help build it: a read-only lowest-fare-per-day endpoint in the flights module, a 7-date strip on the results page, and tests for both.
+Use of output: Claude drafted the endpoint, the strip component and the tests. I added them to my branch, reviewed them, and ran the backend test, typecheck, build and the Playwright tests myself. My first full run failed in 9 existing tests because a file Claude supplied came from an older copy. I restored my version from develop and added only the two new lines. Final results: backend test 4/4, strip tests 3/3, full bookings config 47 passed.
+
+================================================
+Date: 2026-12-05
+Student: 16003651 (Malak, Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: FLT-11, FLT-15
+
+Prompt summary: Review PR #226 against current develop and keep the applied sort and price filters when a traveler chooses a nearby date.
+
+How the output was used:
+Synced develop while preserving both contributors' prompt entries. Preserved the applied
+sort and price bounds on date links, reset results to page one, and extended the Chrome
+regression to verify URL values and the backend request in USD minor units. Backend builds
+and frontend typecheck passed. The four fare tests and three flexible-date browser tests
+passed on disposable data. The live proxy returned the seeded fare with HTTP 200 and
+rejected an impossible calendar date with HTTP 400.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-16, GEN-06, FLT-23 and optional flexible dates
+
+Prompt excerpt:
+"okay yala merge the others now"
+"but dont merge into main now"
+
+Use:
+Reviewed the theme, boarding pass and flexible-dates PRs for develop.
+Preserved each contributor's prompt and work-log entries. Fixed focus
+contrast, the booking-reference toast, the airport-local QR date and
+invalid fare-date windows. Kept verification results in the PR reviews.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: GEN-02, GEN-05, HTL-09, HTL-10, PAY-01, PAY-03 and M2 acceptance
+
+Prompt excerpt:
+"I want you to think of everything that can be tested."
+
+Use:
+Compared the integrated implementation with the official workbook, revised description
+and team handoffs. Identified gaps in hotel policy field validation and policy paging.
+Used the findings to fix both forms and traveler displays, write Chrome regressions,
+and replace random flight numbering in the browser fixtures. Ran the signup, booking,
+payment and refund checks on isolated data. Recorded exact evidence in #230 and wrote
+the laptop acceptance checklist.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-08, FLT-09, FLT-29 (peer check), PAY-01, GEN-05, M2 acceptance (#222)
+
+Prompt:
+check the peers, issues, pull requests and anything new and adjust everything accordingly; yes, update the log
+
+How the output was used:
+Ran the real Stripe round-trip rehearsal, synced #203 and #205 with develop, and
+peer-checked #223, #224, #226 and #230 with full browser runs on disposable data (findings
+and results are on each PR). Updated the review status of my merged PRs in the work log.
+Details: docs/work-logs/16002979.md section 15.
+================================================
+
+================================================
+Date: 2026-12-06
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: GEN-05, GEN-10, ITN-20, ITN-21, ITN-27, ITN-28, PAY-04 (peer checks and #222 acceptance)
+
+Prompt:
+do 1 / 2 / do both / am i all done (with the 6 Dec team handoff)
+
+How the output was used:
+Peer-reviewed #225 and the itinerary parts of #228 (found a strict-mode test failure and gave the
+scoped-locator fix Malak applied in af2a827), checked #203 for itinerary regressions, and ran the
+#222 itinerary checks: a cloud run on a90a95a, the student's real-card run on the shared setup, and
+an 11-item paging and totals check with an admin deletion on e3406cb. No project code changed.
+Details: docs/work-logs/16001313.md, entries of 2026-12-05 and 2026-12-06.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirement: #208 index review (ITN-20 public search, ITN-01 own list)
+
+Prompt:
+(7 Dec team handoff, Person 7 item 1) post your #208 index check for itineraries by owner and the
+public search
+
+How the output was used:
+Ran the itinerary list and search queries with explain('executionStats') on a disposable
+in-memory MongoDB with 20,000 itineraries. All use an index; no index was added. Posted on #208.
+Re-ran the itinerary suite on develop 25d9075: 22/22. Details: docs/work-logs/16001313.md.
+================================================
+
+================================================
+Date: 2026-12-08
+Student: 16003651 (Person 1)
+Tool: Codex (OpenAI)
+Related Requirements: Cloud deployment bonus, FLT-01, GEN-08
+
+Prompt summary: Guide the free Render deployment while preparing and checking the application.
+
+Use:
+Adapted the deployment draft to start Next.js and private NestJS on one Free
+Render Web Service. Stored airline logos in MongoDB with a legacy file fallback.
+Verified proxy and webhook routing with disposable MongoDB. Kept hosted
+payment, SMTP and memory checks pending for the deployed service.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirements: ACC-06, FLT-12, FLT-13, FLT-17, FLT-19, HTL-05, HTL-13, PAY-01, PAY-02, BLG-08, GEN-01, GEN-03, deployment bonus
+
+Prompt:
+peer check the open PR and solve any conflicts; then, using Hicham's frontend review, fix anything
+and everything you can before the deadline, regardless of whose area it is, and tell me exactly what
+Malak has to do as team leader
+
+How the output was used:
+Resolved the #234 log conflicts and posted the peer check (983/983 backend, 217/217 browser). Fixed
+the review's three major findings (15-minute sign-out, empty Popular routes, missing header links)
+and most medium and small ones, with tests. Each change was read and checked before committing.
+Details and the items left as they are: docs/work-logs/16001313.md.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirements: Cloud deployment bonus, M2 deliverables (final README and setup instructions)
+
+Prompt:
+tell me the steps to submit; (step 3) update the README and deployment guide so they describe the
+Railway deployment we actually use
+
+How the output was used:
+Read the rewritten docs/m2/DEPLOYMENT.md, the README "Live demo" section and the frontend README
+wording before committing. Only variable names are documented; values stay in Railway.
 ================================================

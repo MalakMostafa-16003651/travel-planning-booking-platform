@@ -2,7 +2,7 @@ import { ReviewRatingsService, RatingStats } from './review-ratings.service';
 export type { RatingStats } from './review-ratings.service';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, QueryFilter, Types, isValidObjectId } from 'mongoose';
+import { Model, QueryFilter, Types, isValidObjectId, type ClientSession } from 'mongoose';
 import { DELETED_USER_NAME } from '../blog/blog.rules';
 import { BookingStatus } from '../common/enums/booking-status.enum';
 import { UserRole } from '../common/enums/user-role.enum';
@@ -54,6 +54,18 @@ export class ReviewsService {
     }
   }
 
+  /**
+   * HTL-23: the review of one of the caller's own reservations, so the traveler can edit or delete it later
+   * (approved by the team leader in issue #141). Another traveler's reservation, or a reservation without a review,
+   * is 404. A hidden review is still returned to its author, as in the hotel's review list.
+   */
+  async getForBooking(hotelBookingId: string, viewer: Viewer): Promise<ReviewDto> {
+    const booking = await this.hotelBookings.getMine(hotelBookingId, viewer.userId);
+    const review = await this.reviews.findOne({ hotelBookingId: booking._id, userId: booking.userId }).exec();
+    if (!review) throw new NotFoundException('This reservation has no review');
+    return this.toResponse(review);
+  }
+
   /** HTL-23: the author changes the rating and/or the text. */
   async update(reviewId: string, input: UpdateReviewDto, viewer: Viewer): Promise<ReviewDto> {
     const changes: Partial<Pick<Review, 'rating' | 'comment'>> = {};
@@ -93,7 +105,7 @@ export class ReviewsService {
     const names = await this.users.getDisplayNames(reviews.map((review) => review.userId.toString()));
     const rating = stats.get(hotel._id.toString());
     return {
-      items: reviews.map((review) => this.shape(review, names)),
+      items: reviews.map((review) => this.shape(review, names, viewer)),
       page,
       pageSize: REVIEWS_PAGE_SIZE,
       total,
@@ -169,8 +181,8 @@ export class ReviewsService {
   }
 
   /** 404 if the review does not exist. */
-  async adminDeleteReview(reviewId: string): Promise<void> {
-    const deleted = isValidObjectId(reviewId) ? await this.reviews.deleteOne({ _id: reviewId }).exec() : null;
+  async adminDeleteReview(reviewId: string, session?: ClientSession): Promise<void> {
+    const deleted = isValidObjectId(reviewId) ? await this.reviews.deleteOne({ _id: reviewId }, { session }).exec() : null;
     if (!deleted || deleted.deletedCount === 0) throw new NotFoundException('Review not found');
   }
 
@@ -205,8 +217,10 @@ export class ReviewsService {
   }
 
   /** ACC-12: the author id is returned only while the name is; a deactivated author is "Deleted user". */
-  private shape(review: ReviewDocument, names: Map<string, string>): ReviewDto {
+  private shape(review: ReviewDocument, names: Map<string, string>, viewer?: Viewer): ReviewDto {
     const name = names.get(review.userId.toString());
+    const reply = review.reply;
+    const ownsReply = viewer?.role === UserRole.HOTEL_MODERATOR && reply?.moderatorId.toString() === viewer.userId;
     return {
       reviewId: review._id.toString(),
       hotelId: review.hotelId.toString(),
@@ -215,7 +229,12 @@ export class ReviewsService {
       isHidden: review.isHidden,
       author: name === undefined ? { userId: null, name: DELETED_USER_NAME } : { userId: review.userId.toString(), name },
       // HTL-26: the hotel's reply, without the moderator's identity.
-      reply: review.reply ? { text: review.reply.text, repliedAt: review.reply.repliedAt, editedAt: review.reply.editedAt } : null,
+      reply: reply ? {
+        text: reply.text,
+        repliedAt: reply.repliedAt,
+        editedAt: reply.editedAt,
+        ...(ownsReply ? { isOwn: true } : {}),
+      } : null,
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
     };

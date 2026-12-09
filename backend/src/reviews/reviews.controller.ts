@@ -37,6 +37,24 @@ export class ReviewsController {
     return this.reviews.create(params.id, input, request.user!);
   }
 
+  @Get('hotel-bookings/:id/review')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(UserRole.USER)
+  @Header('Cache-Control', 'no-store')
+  @ApiCookieAuth('accessToken')
+  @ApiOperation({
+    summary: 'HTL-23: the review of one of your reservations',
+    description: 'Owner-only. Returns the review written for exactly this reservation (also when it is hidden), so it can be edited or deleted. Approved in issue #141.',
+  })
+  @ApiOkResponse({ type: ReviewDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'Invalid id.' })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto, description: 'Missing, invalid or expired session.' })
+  @ApiForbiddenResponse({ type: ApiErrorDto, description: 'Only role USER has reviews.' })
+  @ApiNotFoundResponse({ type: ApiErrorDto, description: 'No such reservation belongs to you, or it has no review.' })
+  getForBooking(@Param() params: HotelBookingIdParamsDto, @Req() request: AuthenticatedRequest): Promise<ReviewDto> {
+    return this.reviews.getForBooking(params.id, request.user!);
+  }
+
   @Post('reviews/:id/reply')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(UserRole.HOTEL_MODERATOR)

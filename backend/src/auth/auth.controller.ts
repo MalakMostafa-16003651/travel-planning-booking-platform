@@ -109,7 +109,7 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'ACC-04/ACC-05: log in with email and password',
-    description: 'Five failed logins lock new attempts for 15 minutes. Eligible login resets the counter. Ordinary login issues protected access/refresh cookies and public identity. ACC-07a temporary-password login instead returns passwordChangeRequired=true and a 15-minute restricted cookie allowing only password change/logout; it clears normal cookies. Tokens are never in JSON. Automatic renewal is not implemented.',
+    description: 'Five failed logins lock new attempts for 15 minutes. Eligible login resets the counter. Ordinary login issues protected access/refresh cookies and public identity. ACC-07a temporary-password login instead returns passwordChangeRequired=true and a 15-minute restricted cookie allowing only password change/logout; it clears normal cookies. Tokens are never in JSON. Automatic renewal is not implemented: the access cookie lasts as long as the server session, which ends after 30 idle minutes (ACC-06).',
   })
   @ApiOkResponse({
     schema: { oneOf: [{ $ref: getSchemaPath(AuthenticatedUserDto) }, { $ref: getSchemaPath(PasswordChangeRequiredDto) }] },

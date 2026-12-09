@@ -16,6 +16,20 @@ describe('GEN-09/GEN-10 reports and moderation', { concurrency: false }, () => {
   let commentId: string;
 
   const collection = (name: string) => fixture.connection.collection(name);
+  const createReview = async () => (await collection('reviews').insertOne({
+    userId: new Types.ObjectId(author.userId),
+    hotelId: new Types.ObjectId(),
+    hotelBookingId: new Types.ObjectId(),
+    rating: 1,
+    comment: 'Rude words about the staff',
+    isHidden: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  })).insertedId;
+  const createItinerary = async (visibility: 'PUBLIC' | 'PRIVATE') => (await collection('itineraries').insertOne({
+    userId: new Types.ObjectId(author.userId), title: 'Nile in five days', countries: ['EG'], startDate: new Date('2026-12-01'),
+    currency: 'EGP', visibility, isHidden: false, days: [], transportCosts: [], createdAt: new Date(), updatedAt: new Date(),
+  })).insertedId;
   const report = (session: Session, body: Record<string, unknown>) =>
     fixture.http().post('/api/reports').set('Cookie', session.cookie).send(body);
   const reportPost = (session: Session, reason = 'Offensive language here') => report(session, { targetType: 'POST', targetId: postId, reason });
@@ -98,6 +112,27 @@ describe('GEN-09/GEN-10 reports and moderation', { concurrency: false }, () => {
     assert.equal(comments.body.total, 1);
   });
 
+  it('GEN-10: comment reports carry the post id while the comment exists, hidden included', async () => {
+    await reportPost(reporter).expect(201);
+    const commentReport = (await report(secondReporter, { targetType: 'COMMENT', targetId: commentId, reason: 'Insulting reply' }).expect(201)).body.reportId;
+    const list = async (query = '') => (await fixture.http().get(`/api/admin/reports${query}`).set('Cookie', admin.cookie).expect(200)).body.items as Record<string, unknown>[];
+
+    const open = await list();
+    assert.equal(open.find((row) => row.targetType === 'COMMENT')?.postId, postId);
+    assert.equal('postId' in open.find((row) => row.targetType === 'POST')!, false);
+
+    // Hidden: the report closes and still links to the post, where admins see the hidden comment.
+    await resolve(commentReport, 'HIDE').expect(200);
+    const hidden = await list('?status=CONTENT_HIDDEN&targetType=COMMENT');
+    assert.equal(hidden[0].postId, postId);
+
+    // Deleted: the comment is gone, so there is nothing to link to.
+    await moderate('delete', `comment/${commentId}`).expect(200);
+    const afterDelete = await list('?status=CONTENT_HIDDEN&targetType=COMMENT');
+    assert.equal(afterDelete.length, 1);
+    assert.equal('postId' in afterDelete[0], false);
+  });
+
   it('GEN-10: dismissing closes only that report and leaves the content visible', async () => {
     const first = (await reportPost(reporter).expect(201)).body.reportId;
     await reportPost(secondReporter).expect(201);
@@ -149,16 +184,7 @@ describe('GEN-09/GEN-10 reports and moderation', { concurrency: false }, () => {
   });
 
   it("GEN-09/GEN-10: reports and moderates hotel reviews through Person 6's operations", async () => {
-    const reviewId = (await collection('reviews').insertOne({
-      userId: new Types.ObjectId(author.userId),
-      hotelId: new Types.ObjectId(),
-      hotelBookingId: new Types.ObjectId(),
-      rating: 1,
-      comment: 'Rude words about the staff',
-      isHidden: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })).insertedId;
+    const reviewId = await createReview();
     const review = () => collection('reviews').findOne({ _id: reviewId });
 
     const first = (await report(reporter, { targetType: 'REVIEW', targetId: reviewId.toString(), reason: 'Insulting the staff' }).expect(201)).body.reportId;
@@ -182,12 +208,8 @@ describe('GEN-09/GEN-10 reports and moderation', { concurrency: false }, () => {
   });
 
   it("GEN-09/GEN-10: reports and moderates PUBLIC itineraries through Person 7's operations", async () => {
-    const itinerary = (visibility: 'PUBLIC' | 'PRIVATE') => collection('itineraries').insertOne({
-      userId: new Types.ObjectId(author.userId), title: 'Nile in five days', countries: ['EG'], startDate: new Date('2026-12-01'),
-      currency: 'EGP', visibility, isHidden: false, days: [], transportCosts: [], createdAt: new Date(), updatedAt: new Date(),
-    });
-    const publicId = (await itinerary('PUBLIC')).insertedId;
-    const privateId = (await itinerary('PRIVATE')).insertedId;
+    const publicId = await createItinerary('PUBLIC');
+    const privateId = await createItinerary('PRIVATE');
     const stored = (id: Types.ObjectId) => collection('itineraries').findOne({ _id: id });
 
     // A private itinerary is visible to its owner only (ACC-11): it cannot be reported or moderated directly.
@@ -278,6 +300,89 @@ describe('GEN-09/GEN-10 reports and moderation', { concurrency: false }, () => {
     assert.equal(deleted.body.state, 'DELETED');
     assert.deepEqual(await auditActions(), ['CONTENT_DELETED', 'CONTENT_HIDDEN', 'CONTENT_HIDDEN', 'CONTENT_UNHIDDEN', 'CONTENT_UNHIDDEN']);
   });
+
+  for (const { type, targetType, collectionName, getId } of [
+    { type: 'post', targetType: 'POST', collectionName: 'blogposts', getId: () => postId },
+    { type: 'comment', targetType: 'COMMENT', collectionName: 'comments', getId: () => commentId },
+    { type: 'review', targetType: 'REVIEW', collectionName: 'reviews', getId: createReview },
+    { type: 'itinerary', targetType: 'ITINERARY', collectionName: 'itineraries', getId: () => createItinerary('PUBLIC') },
+  ] as const) {
+    it(`GEN-07/GEN-10: direct ${type} deletion rolls back after a real audit insert and retries once`, async (context) => {
+      const id = (await getId()).toString();
+      const objectId = new Types.ObjectId(id);
+      const path = `${type}/${id}`;
+      const png = Buffer.from('89504e470d0a1a0a00', 'hex');
+      if (type === 'post') {
+        await fixture.http().post(`/api/posts/${id}/like`).set('Cookie', reporter.cookie).expect(201);
+        await fixture.http().post(`/api/posts/${id}/images`).set('Cookie', author.cookie)
+          .attach('image', png, 'trip.png').expect(201);
+      }
+      if (type === 'itinerary') {
+        await collection('activityimages').insertOne({
+          itineraryId: objectId, activityId: new Types.ObjectId(), userId: new Types.ObjectId(author.userId),
+          contentType: 'image/png', data: png, createdAt: new Date(),
+        });
+      }
+
+      for (const actor of [reporter, secondReporter]) {
+        await report(actor, { targetType, targetId: id, reason: 'Inappropriate travel content' }).expect(201);
+      }
+      const storedTarget = () => collection(collectionName).findOne({ _id: objectId });
+      const storedReports = () => collection('reports').find({ targetType, targetId: objectId }).sort({ _id: 1 }).toArray();
+      const parentCommentCount = async () =>
+        (await collection('blogposts').findOne({ _id: new Types.ObjectId(postId) }))?.commentsCount;
+      const cascades = type === 'post'
+        ? ['comments', 'likes', 'postimages'].map(name => ({ name, filter: { postId: objectId } }))
+        : type === 'itinerary' ? [{ name: 'activityimages', filter: { itineraryId: objectId } }] : [];
+      const cascadeCounts = () => Promise.all(cascades.map(({ name, filter }) => collection(name).countDocuments(filter)));
+      const beforeTarget = await storedTarget();
+      const beforeReports = await storedReports();
+      assert.ok(beforeTarget);
+      assert.equal(beforeReports.length, 2);
+
+      const audit = fixture.app.get(AuditLogsService);
+      const realLog = audit.log.bind(audit);
+      let inserted = false;
+      const failure = context.mock.method(audit, 'log', async (...args: Parameters<AuditLogsService['log']>) => {
+        await realLog(...args);
+        inserted = true;
+        throw new Error('Injected audit failure after insert');
+      });
+      try {
+        await moderate('delete', path).expect(500);
+      } finally {
+        failure.mock.restore();
+      }
+
+      assert.equal(inserted, true);
+      assert.deepEqual(await storedTarget(), beforeTarget);
+      assert.deepEqual(await storedReports(), beforeReports);
+      assert.deepEqual(await cascadeCounts(), cascades.map(() => 1));
+      if (type === 'comment') assert.equal(await parentCommentCount(), 1);
+      assert.equal(await collection('auditlogs').countDocuments(), 0);
+
+      const retry = await moderate('delete', path).expect(200);
+      assert.deepEqual(retry.body, { type, id, state: 'DELETED', closedReports: 2 });
+      assert.equal(await storedTarget(), null);
+      assert.deepEqual(await cascadeCounts(), cascades.map(() => 0));
+      if (type === 'comment') assert.equal(await parentCommentCount(), 0);
+      const closed = await storedReports();
+      assert.equal(closed.length, 2);
+      for (const row of closed) {
+        assert.equal(row.status, 'CONTENT_DELETED');
+        assert.equal(row.resolvedBy.toString(), admin.userId);
+        assert.ok(row.resolvedAt instanceof Date);
+      }
+
+      await moderate('delete', path).expect(404);
+      const entries = await collection('auditlogs').find().toArray();
+      assert.equal(entries.length, 1);
+      assert.equal(entries[0].action, 'CONTENT_DELETED');
+      assert.equal(entries[0].targetType, targetType);
+      assert.equal(entries[0].targetId.toString(), id);
+      assert.equal(entries[0].adminId.toString(), admin.userId);
+    });
+  }
 
   it('GEN-10/GEN-13: rejects invalid moderation requests without side effects', async () => {
     const reportId = (await reportPost(reporter).expect(201)).body.reportId;

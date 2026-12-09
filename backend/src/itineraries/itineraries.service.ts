@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Error as MongooseError, QueryFilter, Model, Types } from 'mongoose';
+import { Error as MongooseError, QueryFilter, Model, Types, type ClientSession } from 'mongoose';
 import { UserRole } from '../common/enums/user-role.enum';
 import { User } from '../users/schemas/user.schema';
 import { AirportsService } from '../airports/airports.service';
@@ -644,9 +644,11 @@ export class ItinerariesService {
    * nobody but the owner can see a private one. Hidden ones still count, so duplicate reports
    * and later reviews keep working. Invalid or unknown ids return false.
    */
-  async itineraryExists(itineraryId: string): Promise<boolean> {
+  async itineraryExists(itineraryId: string, session?: ClientSession): Promise<boolean> {
     if (!isObjectIdString(itineraryId)) return false;
-    return (await this.itineraries.exists({ _id: new Types.ObjectId(itineraryId), visibility: ItineraryVisibility.PUBLIC }).exec()) !== null;
+    const query = this.itineraries.exists({ _id: new Types.ObjectId(itineraryId), visibility: ItineraryVisibility.PUBLIC });
+    if (session) query.session(session);
+    return (await query.exec()) !== null;
   }
 
   /**
@@ -677,11 +679,11 @@ export class ItinerariesService {
   }
 
   /** GEN-10: deletes an itinerary and its activity images. 404 if unknown. */
-  async adminDeleteItinerary(itineraryId: string): Promise<void> {
+  async adminDeleteItinerary(itineraryId: string, session?: ClientSession): Promise<void> {
     const id = toObjectId(itineraryId, NOT_FOUND);
-    const deleted = await this.itineraries.findOneAndDelete({ _id: id }).exec();
+    const deleted = await this.itineraries.findOneAndDelete({ _id: id }, { session }).exec();
     if (!deleted) throw new NotFoundException(NOT_FOUND);
-    await this.images.deleteMany({ itineraryId: id }).exec();
+    await this.images.deleteMany({ itineraryId: id }, { session }).exec();
   }
 
   /** ITN-21: an independent private copy. Author status is rechecked at clone time. */

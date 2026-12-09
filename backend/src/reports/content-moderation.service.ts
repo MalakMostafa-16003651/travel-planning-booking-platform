@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { type ClientSession } from 'mongoose';
 import { BlogService } from '../blog/blog.service';
 import { CommentsService } from '../blog/comments.service';
 import { ItinerariesService } from '../itineraries/itineraries.service';
@@ -33,11 +34,19 @@ export class ContentModerationService {
   }
 
   /**
+   * GEN-10 admin preview links: the post of each comment that still exists (hidden ones included),
+   * through Person 8's read-only lookup (#192). Deleted or unknown comments are left out.
+   */
+  postIdsForComments(commentIds: string[]): Promise<Map<string, string>> {
+    return this.comments.postIdsForComments(commentIds);
+  }
+
+  /**
    * GEN-10 direct moderation (without a report). Admins have no general access to private
    * itineraries (ACC-11), so a private or unknown itinerary is reported as not found.
    */
-  async assertDirectlyModeratable(type: ReportTargetType, id: string): Promise<void> {
-    if (type === ReportTargetType.ITINERARY && !(await this.itineraries.itineraryExists(id))) {
+  async assertDirectlyModeratable(type: ReportTargetType, id: string, session?: ClientSession): Promise<void> {
+    if (type === ReportTargetType.ITINERARY && !(await this.itineraries.itineraryExists(id, session))) {
       throw new NotFoundException('Itinerary not found');
     }
   }
@@ -53,12 +62,12 @@ export class ContentModerationService {
   }
 
   /** Deletes through the owner, so its own clean-up runs (comments, likes, images). 404 if it does not exist. */
-  async delete(type: ReportTargetType, id: string): Promise<void> {
+  async delete(type: ReportTargetType, id: string, session?: ClientSession): Promise<void> {
     switch (type) {
-      case ReportTargetType.POST: return this.posts.adminDeletePost(id).then(() => undefined);
-      case ReportTargetType.COMMENT: return this.comments.adminDeleteComment(id).then(() => undefined);
-      case ReportTargetType.REVIEW: return this.reviews.adminDeleteReview(id).then(() => undefined);
-      case ReportTargetType.ITINERARY: return this.itineraries.adminDeleteItinerary(id);
+      case ReportTargetType.POST: return this.posts.adminDeletePost(id, session).then(() => undefined);
+      case ReportTargetType.COMMENT: return this.comments.adminDeleteComment(id, session).then(() => undefined);
+      case ReportTargetType.REVIEW: return this.reviews.adminDeleteReview(id, session).then(() => undefined);
+      case ReportTargetType.ITINERARY: return this.itineraries.adminDeleteItinerary(id, session);
     }
   }
 }

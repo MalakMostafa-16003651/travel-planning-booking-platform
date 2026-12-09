@@ -147,3 +147,5 @@ FlightBookingSchema.index({ userId: 1, status: 1, lastDepartureAt: 1 });
 FlightBookingSchema.index({ status: 1, holdExpiresAt: 1 });
 FlightBookingSchema.index({ 'segments.flightId': 1, status: 1 });
 FlightBookingSchema.index({ bookingReference: 1 }, { unique: true, sparse: true, name: 'flight_bookings_reference_unique' });
+// #208: the refund-retry sweep reads { refundDue: true }. Partial, so it only holds the few bookings still owed a refund.
+FlightBookingSchema.index({ refundDue: 1 }, { partialFilterExpression: { refundDue: true }, name: 'flight_bookings_refund_due' });
