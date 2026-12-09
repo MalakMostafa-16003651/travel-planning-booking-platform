@@ -119,6 +119,7 @@ describe('PAY-01/02/03 hotel reservation payments', { concurrency: false }, () =
         cancellation: { tiers: [{ daysBeforeCheckIn: 7, refundPercentage: 100 }, { daysBeforeCheckIn: 1, refundPercentage: 50 }] },
         checkInOut: { checkInTime: '14:00', checkOutTime: '12:00' },
       },
+      acceptedAt: null,
     });
     await fixture.http().get(`/api/bookings/hotel/${bookingId}/policies`).set('Cookie', stranger.cookie).expect(404);
     await accept(stranger).expect(404);

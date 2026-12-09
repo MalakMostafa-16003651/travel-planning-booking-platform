@@ -4,6 +4,7 @@ import { BookingStepper } from '@/components/booking/booking-stepper';
 import { LoadFailed, TravelersOnly } from '@/features/payments/checkout-states';
 import { ResultWatch } from '@/features/payments/result-watch';
 import { checkoutLinks, checkoutPath, checkoutSteps, resultPath } from '@/features/payments/routes';
+import { paymentOutcome } from '@/features/payments/outcome';
 import { loadBookingState, loadPayment, settle } from '@/features/payments/server';
 import { isCheckoutType, isObjectId, type Payment } from '@/features/payments/types';
 
@@ -46,7 +47,7 @@ export default async function CheckoutResultPage({ searchParams }: { searchParam
 
   return (
     <section className="stack max-w-3xl">
-      <BookingStepper steps={checkoutSteps} current="confirmation" label="Checkout progress" />
+      <BookingStepper steps={checkoutSteps} current="confirmation" label="Checkout progress" complete={paymentOutcome(payment, state, new Date().toISOString()) === 'confirmed'} />
       <ResultWatch
         type={type} bookingId={bookingId} initialPayment={payment} initialBooking={state} serverNow={new Date().toISOString()}
         links={links} retryHref={checkoutPath(type, bookingId)} here={here} doneLabel={doneLabel}

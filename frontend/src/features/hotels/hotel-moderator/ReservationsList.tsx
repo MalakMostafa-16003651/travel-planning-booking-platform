@@ -16,6 +16,14 @@ export interface ReservationsListProps {
 }
 
 const statusTone: Record<string, BadgeTone> = { CONFIRMED: "success", PENDING: "warning", CANCELLED: "danger", COMPLETED: "info" };
+const statusLabel: Record<string, string> = { CONFIRMED: "Confirmed", PENDING: "Pending", CANCELLED: "Cancelled", COMPLETED: "Completed", EXPIRED: "Expired" };
+
+// Stay dates are calendar days (YYYY-MM-DD); format them in UTC so the day never shifts.
+function stayDay(value: string): string {
+  const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? value
+    : new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(date);
+}
 
 export function ReservationsList({ hotelId, initialPage }: ReservationsListProps) {
   const [data, setData] = useState(initialPage);
@@ -44,9 +52,9 @@ export function ReservationsList({ hotelId, initialPage }: ReservationsListProps
         <Card key={reservation.hotelBookingId} className="grid gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="m-0 font-semibold text-ink">{reservation.bookingReference ?? reservation.hotelBookingId}</p>
-            <Badge tone={statusTone[reservation.status] ?? "neutral"}>{reservation.status}</Badge>
+            <Badge tone={statusTone[reservation.status] ?? "neutral"}>{statusLabel[reservation.status] ?? reservation.status}</Badge>
           </div>
-          <p className="m-0 text-sm text-muted">{reservation.guestName ?? "Guest"} · {reservation.checkIn} → {reservation.checkOut} · {reservation.guestCount} guest(s)</p>
+          <p className="m-0 text-sm text-muted">{reservation.guestName ?? "Guest"} · {stayDay(reservation.checkIn)} → {stayDay(reservation.checkOut)} · {reservation.guestCount} {reservation.guestCount === 1 ? "guest" : "guests"}</p>
           <p className="m-0 text-sm text-muted">{reservation.rooms.map(room => room.roomName).join(", ")}</p>
           <p className="m-0 font-semibold text-ink">{formatHotelPrice(reservation.totalAmount, reservation.currency)}</p>
         </Card>

@@ -88,6 +88,8 @@ export interface BookingPolicies {
   policies: Policies;
   amount: number;
   currency: string;
+  /** When this traveler already accepted exactly these policies; null (or absent) means accept first. */
+  acceptedAt?: string | null;
 }
 
 /** POST /api/bookings/:type/:id/accept-policies: the stored PolicyAcceptance. */

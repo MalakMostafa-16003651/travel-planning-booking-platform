@@ -24,7 +24,7 @@ export class PoliciesController {
   @Get(':type/:id/policies')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'PAY-02: view the booking policies and amount before paying' })
-  @ApiOkResponse({ description: 'Policies, amount (major units) and currency of the booking.' })
+  @ApiOkResponse({ description: 'Policies, amount (major units) and currency of the booking, and acceptedAt when this user already accepted exactly these policies (otherwise null).' })
   getPolicies(@Param() params: BookingParamsDto, @Req() request: AuthenticatedRequest) {
     return this.policies.getPolicies(params.type, params.id, request.user!.userId);
   }

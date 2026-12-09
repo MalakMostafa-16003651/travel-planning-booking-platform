@@ -167,7 +167,8 @@ function CheckoutBody({ type, bookingId, policies, summary, serverNow, links }: 
   const router = useRouter();
   const here = checkoutPath(type, bookingId);
   const [checked, setChecked] = useState(false);
-  const [acceptedAt, setAcceptedAt] = useState<string | null>(null);
+  // A reload keeps an acceptance the server already stored for exactly these policies.
+  const [acceptedAt, setAcceptedAt] = useState<string | null>(policies.acceptedAt ?? null);
   const [accepting, setAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState<unknown>(null);
   const [policiesChanged, setPoliciesChanged] = useState(false);
@@ -204,7 +205,8 @@ function CheckoutBody({ type, bookingId, policies, summary, serverNow, links }: 
   }
 
   // Keyboard and screen reader users land on the confirmation instead of a control that disappeared.
-  useEffect(() => { if (acceptedAt) acceptedNote.current?.focus(); }, [acceptedAt]);
+  // An acceptance already stored when the page loaded is shown without moving focus.
+  useEffect(() => { if (acceptedAt && acceptedAt !== policies.acceptedAt) acceptedNote.current?.focus(); }, [acceptedAt, policies.acceptedAt]);
 
   /** A 409 while paying: if it is about the policies, they must be accepted again; always re-read the page. */
   const onConflict = useCallback((error: ApiError) => {

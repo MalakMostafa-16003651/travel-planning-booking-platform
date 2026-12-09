@@ -13,6 +13,18 @@ import { notificationTypeLabels } from '@/features/notifications/types';
 import { getServerSession } from '@/lib/api/server-session';
 
 // Rendering: dynamic SSR. Each person's private inbox, read fresh on every request and never cached.
+
+/** Messages name money as "339.45 USD"; show it the way every other page does ("$339.45"). */
+function readableAmounts(message: string): string {
+  return message.replace(/\b(\d{1,12}\.\d{2}) ([A-Z]{3})\b/g, (text, amount: string, currency: string) => {
+    try {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(Number(amount));
+    } catch {
+      return text;
+    }
+  });
+}
+
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Notifications', robots: { index: false } };
 
@@ -79,7 +91,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                     <span className="text-sm font-semibold text-ink">{notificationTypeLabels[item.type] ?? item.type}</span>
                     {!item.isRead && <Badge tone="info">Unread</Badge>}
                   </div>
-                  <p className="m-0 text-body [overflow-wrap:anywhere]">{item.message}</p>
+                  <p className="m-0 text-body [overflow-wrap:anywhere]">{readableAmounts(item.message)}</p>
                   <p className="m-0 text-sm text-muted"><LocalTime iso={item.createdAt} /></p>
                 </div>
                 {!item.isRead && <MarkReadButton notificationId={item.notificationId} />}

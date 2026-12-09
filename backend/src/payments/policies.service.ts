@@ -36,12 +36,18 @@ export class PoliciesService implements OnModuleInit {
   /** PAY-02: what the user must accept before paying. */
   async getPolicies(type: BookingType, bookingId: string, userId: string) {
     const booking = await this.getOwnedBooking(type, bookingId, userId);
+    // An earlier acceptance of exactly these policies, so a reloaded checkout does not ask again.
+    const acceptance = await this.acceptances
+      .findOne({ userId: new Types.ObjectId(userId), bookingType: type, ...bookingRef(type, bookingId) })
+      .exec();
+    const accepted = !!acceptance && isDeepStrictEqual(normalizePolicies(acceptance.policies), normalizePolicies(booking.policies));
     return {
       bookingType: type,
       bookingId: booking.bookingId,
       policies: booking.policies,
       amount: booking.totalPrice,
       currency: booking.currency,
+      acceptedAt: accepted ? acceptance.acceptedAt.toISOString() : null,
     };
   }
 

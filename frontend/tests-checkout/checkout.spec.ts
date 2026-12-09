@@ -549,13 +549,14 @@ test.describe('Edge cases from review', () => {
     await expect(page.getByRole('heading', { name: 'This booking is already paid' })).toBeVisible();
   });
 
-  test('reloading after accepting asks again and reuses the open payment', async ({ page }) => {
+  test('reloading after accepting keeps the stored acceptance and reuses the open payment', async ({ page }) => {
     const id = await heldCheckout(page);
     await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
     const first = await paymentFor({ booking: id });
     await page.reload();
-    await expect(page.getByRole('checkbox', { name: /accept these cancellation/ })).not.toBeChecked();
-    await acceptPolicies(page);
+    // The server already stored the acceptance of these exact policies, so it is not asked for again.
+    await expect(main(page).getByText('Policies accepted')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /accept these cancellation/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
     expect((await paymentFor({ booking: id })).intent).toBe(first.intent);
   });

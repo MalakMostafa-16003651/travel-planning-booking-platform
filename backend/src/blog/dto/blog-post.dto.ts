@@ -5,10 +5,10 @@ import { CONTENT_LENGTH, MAX_TAG_LENGTH, MAX_TAGS_PER_POST, PostStatus, TITLE_LE
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-/** Tags are trimmed, lowercased and de-duplicated before they are validated. */
+/** Tags are trimmed, lose a leading #, are lowercased and de-duplicated before they are validated. */
 function normalizeTags({ value }: { value: unknown }): unknown {
   if (!Array.isArray(value)) return value;
-  return [...new Set(value.map((tag: unknown) => (typeof tag === 'string' ? tag.trim().toLowerCase() : tag)))];
+  return [...new Set(value.map((tag: unknown) => (typeof tag === 'string' ? tag.trim().replace(/^#+/, '').trim().toLowerCase() : tag)))];
 }
 
 /** Like @IsOptional(), but only for a missing field: null is validated, and rejected. */

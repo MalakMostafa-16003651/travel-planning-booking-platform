@@ -300,7 +300,9 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights, travelerI
             ) : (
               <>
                 <p className="m-0 text-sm text-muted">
-                  We hold all {count(rooms.length, 'room')} together for 10 minutes while you pay. If any room is taken, nothing is held.
+                  {rooms.length > 1
+                    ? `We hold all ${count(rooms.length, 'room')} together for 10 minutes while you pay. If any room is taken, nothing is held.`
+                    : 'We hold the room for 10 minutes while you pay.'}
                   {' '}Prices are fixed when you hold, and the total at payment is the hotel&apos;s own. Nothing is charged until you pay.
                 </p>
                 <BookingEmailGate returnTo={here}>

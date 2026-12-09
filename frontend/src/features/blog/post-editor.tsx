@@ -19,7 +19,8 @@ type Errors = Partial<Record<'title' | 'content' | 'tags' | 'itineraryId' | 'for
 
 
 /** The same normalisation as the backend DTO: trimmed and lowercased. */
-const normalizeTag = (tag: string) => tag.trim().toLowerCase();
+// "#food" and "food" are the same tag; the # is only shown when the tag is displayed.
+const normalizeTag = (tag: string) => tag.trim().replace(/^#+/, '').trim().toLowerCase();
 
 function validate(title: string, content: string): Errors {
   const errors: Errors = {};
@@ -95,7 +96,11 @@ export function PostEditor({ ownerId, post, notice }: { ownerId: string; post?: 
 
   async function save(nextStatus: PostStatus) {
     const problems = validate(title, content);
-    if (tagInput.trim()) problems.tags = 'Add or clear the tag you are typing first.';
+    if (tagInput.trim()) {
+      problems.tags = tags.length >= BLOG_LIMITS.maxTags
+        ? `This post already has ${BLOG_LIMITS.maxTags} tags. Clear the text in the tag box to save.`
+        : 'Add or clear the tag you are typing first.';
+    }
     setErrors(problems);
     setMessage('');
     if (Object.keys(problems).length > 0) return;
