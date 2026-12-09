@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { fixture, main, signIn, type Account, type Flight } from './support';
+import { api, fixture, main, signIn, type Account, type Flight } from './support';
 
 // FLT-08 and FLT-09 (airline policies) and assigned-airline isolation, against the disposable backend.
 const baseURL = 'http://localhost:3111';
@@ -106,4 +106,48 @@ test('a moderator of another airline sees its own policies and cannot open this 
   await expect(main(other).getByRole('table')).toHaveCount(0);
   await expect(main(other).getByText('Download CSV')).toHaveCount(0);
   await context.close();
+});
+
+test('GEN-05 airline policy pages preserve unsaved tiers and persist the complete policy', async ({ page }) => {
+  await signIn(page, await ownAirlineModerator('ZS'));
+  const seeded = await api(page, 'PATCH', '/airlines/me/policies', {
+    baggagePolicy: { pricePerExtraBag: 5000, maxExtraBagsPerPassenger: 2 },
+    cancellationTiers: Array.from({ length: 11 }, (_, index) => ({
+      daysBeforeDeparture: 11 - index,
+      refundPercentage: 50,
+    })),
+  });
+  expect(seeded.status).toBe(200);
+
+  await page.goto('/moderator/airline/policies');
+  const content = main(page);
+  const days = content.getByLabel(DAYS, { exact: true });
+  const refunds = content.getByLabel(PERCENT, { exact: true });
+  const save = content.getByRole('button', { name: 'Save policies', exact: true });
+  const pages = content.getByRole('navigation', { name: 'Cancellation tier pages' });
+  const next = pages.getByRole('button', { name: 'Next', exact: true });
+  const previous = pages.getByRole('button', { name: 'Previous', exact: true });
+
+  await expect(days).toHaveCount(10);
+  await refunds.first().fill('80');
+  await next.click();
+  await expect(days).toHaveCount(1);
+  await expect(days).toHaveValue('1');
+  await refunds.fill('101');
+  await previous.click();
+  await expect(refunds.first()).toHaveValue('80');
+
+  await save.click();
+  await expect(pages.getByText('Page 2 of 2', { exact: true })).toBeVisible();
+  await expect(refunds).toHaveAttribute('aria-invalid', 'true');
+  await refunds.fill('25');
+  await save.click();
+  await expect(content.getByRole('status').filter({ hasText: 'Policies saved.' })).toBeVisible();
+
+  await page.reload();
+  await expect(days).toHaveCount(10);
+  await expect(refunds.first()).toHaveValue('80');
+  await next.click();
+  await expect(days).toHaveValue('1');
+  await expect(refunds).toHaveValue('25');
 });

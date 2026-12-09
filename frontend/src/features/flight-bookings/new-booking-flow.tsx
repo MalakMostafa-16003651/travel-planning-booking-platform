@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookingStepper } from '@/components/booking/booking-stepper';
+import { PagedNestedList } from '@/components/data-table/nested-list-pagination';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorAlert } from '@/components/ui/error-alert';
@@ -326,7 +327,9 @@ function TripPolicies({ offers }: { offers: SelectedOffer[] }) {
       <div className="grid gap-1 border-t border-border pt-4 text-sm">
         <p className="m-0 font-semibold text-ink">If you cancel{offers.length > 1 && ' (the whole trip follows the outbound airline)'}</p>
         {offers[0].flight.cancellationTiers?.length
-          ? <ul className="m-0 grid list-disc gap-1 pl-5 text-muted">{tierLines(offers[0].flight.cancellationTiers).map(line => <li key={line}>{line}</li>)}</ul>
+          ? <PagedNestedList className="m-0 grid list-disc gap-1 pl-5 text-muted" label="Cancellation policy pages">
+              {tierLines(offers[0].flight.cancellationTiers).map(line => <li key={line}>{line}</li>)}
+            </PagedNestedList>
           : <p className="m-0 text-muted">This airline gives no refund for cancellations.</p>}
       </div>
     </Card>

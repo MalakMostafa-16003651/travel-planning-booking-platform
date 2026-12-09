@@ -30,7 +30,7 @@ journey drivers and peer checks. Cloud deployment is optional.
    Ask the assigned airline moderator to create suitable test flights through
    the application in the agreed test dataset. If that dataset is unavailable,
    run the affected journey in a separate demo database with approved fixtures.
-   The proposed demo seeder is in [PR #204](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/pull/204).
+   Follow the [demo seeder instructions](../../backend/demo/README.md) to set it up.
    Keep any separate-database evidence labeled with the database used.
 
 ## Acceptance evidence

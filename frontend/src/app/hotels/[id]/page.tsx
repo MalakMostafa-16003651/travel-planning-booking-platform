@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Star } from "lucide-react";
 import { readPage } from "@/components/data-table";
+import { PagedNestedList } from "@/components/data-table/nested-list-pagination";
 import { Badge } from "@/components/ui/badge";
 import { FavoriteButton } from "@/features/favorites";
 import { PhotoGallery } from "@/features/hotels/hotel-detail/PhotoGallery";
@@ -72,11 +73,11 @@ export default async function HotelDetailPage({
           {hotel.cancellationTiers.length > 0 ? (
             <div>
               <p className="m-0 font-semibold text-ink">Cancellation policy</p>
-              <ul className="m-0 pl-4">
+              <PagedNestedList className="m-0 pl-4" label="Cancellation policy pages">
                 {hotel.cancellationTiers.map(tier => (
                   <li key={tier.daysBeforeCheckIn}>{tier.refundPercentage}% refund, {tier.daysBeforeCheckIn}+ days before check-in</li>
                 ))}
-              </ul>
+              </PagedNestedList>
             </div>
           ) : (
             <p className="m-0 text-muted">No refunds on cancellation.</p>

@@ -85,5 +85,6 @@ chats do not automatically exchange updates or see one another's private history
 Use the [release checklist](RELEASE_CHECKLIST.md) for the fresh-checkout demo
 and release prerequisites. Record each owner's result against the exact tested
 revision in [issue #222](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/222).
-Track the remaining airline policy and passenger manifest interfaces in
-[issue #221](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/221).
+The airline policy and passenger manifest interfaces previously tracked in
+[#221](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/issues/221) merged in
+[#224](https://github.com/MalakMostafa-16003651/travel-planning-booking-platform/pull/224).

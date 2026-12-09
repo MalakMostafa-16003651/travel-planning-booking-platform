@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CircleCheck } from 'lucide-react';
 import { BookingLifecycle, BookingStatusBadge, effectiveStatus } from '@/components/booking/booking-status';
+import { PagedNestedList } from '@/components/data-table/nested-list-pagination';
 import { Card } from '@/components/ui/card';
 import { PaymentRefundStatus } from '@/features/payments';
 import type { Review } from '@/features/reviews';
@@ -87,7 +88,9 @@ export function BookingDetails({ booking, serverNow, review = null }: { booking:
           <Card className="grid gap-2 text-sm">
             <h2 className="m-0 text-base">Cancellation policy for this reservation</h2>
             {booking.policy.cancellationTiers.length
-              ? <ul className="m-0 grid list-disc gap-1 pl-5 text-muted">{tierLines(booking.policy.cancellationTiers).map(line => <li key={line}>{line}</li>)}</ul>
+              ? <PagedNestedList className="m-0 grid list-disc gap-1 pl-5 text-muted" label="Cancellation policy pages">
+                  {tierLines(booking.policy.cancellationTiers).map(line => <li key={line}>{line}</li>)}
+                </PagedNestedList>
               : <p className="m-0 text-muted">No refund for cancellations.</p>}
             <p className="m-0 text-muted">This is the policy saved when you made the reservation.</p>
           </Card>
