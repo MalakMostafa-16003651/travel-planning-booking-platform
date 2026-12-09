@@ -114,6 +114,13 @@ checking checkout. Follow the
 keep ownership and review arrangements explicit. Team members branch from the
 latest `develop` and open focused PRs into it.
 
+## Live demo
+
+The integrated app is hosted on Railway:
+<https://travel-planning-booking-platform-production.up.railway.app>
+(Swagger UI at `/api/docs`). The [deployment guide](docs/m2/DEPLOYMENT.md) lists the service
+settings and the names of the variables it needs; the values stay private.
+
 ## M2 release and demo
 
 Follow the [release checklist](docs/m2/RELEASE_CHECKLIST.md) to rehearse the

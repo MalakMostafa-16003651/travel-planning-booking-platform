@@ -1706,3 +1706,18 @@ the review's three major findings (15-minute sign-out, empty Popular routes, mis
 and most medium and small ones, with tests. Each change was read and checked before committing.
 Details and the items left as they are: docs/work-logs/16001313.md.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirements: Cloud deployment bonus, M2 deliverables (final README and setup instructions)
+
+Prompt:
+tell me the steps to submit; (step 3) update the README and deployment guide so they describe the
+Railway deployment we actually use
+
+How the output was used:
+Read the rewritten docs/m2/DEPLOYMENT.md, the README "Live demo" section and the frontend README
+wording before committing. Only variable names are documented; values stay in Railway.
+================================================
