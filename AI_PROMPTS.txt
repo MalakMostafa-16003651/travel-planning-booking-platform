@@ -1708,6 +1708,34 @@ Details and the items left as they are: docs/work-logs/16001313.md.
 ================================================
 
 ================================================
+Date: 2026-12-10
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirements: M2 deliverables (work log, student understanding)
+
+Prompt:
+answer the 13 answers for me i will review your answers and change what i want to change
+
+How the output was used:
+The AI drafted the 13 "Student understanding" lines from the merged code and PR reviews. I reviewed
+them and accepted them without changes. Each line in docs/work-logs/16002979.md says it was AI-drafted.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: 16005523 (Osama, Person 6), prompt run by 16002979 (Ismail, Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirements: M2 deliverables (work log, student understanding)
+
+Prompt:
+osama has asked me to cover up for him on whats left, since his PC is facing major problems
+
+How the output was used:
+The AI drafted Osama's 18 pending "Student understanding" lines from docs/work-logs/16005523.md.
+Ismail sent them to Osama, who approved them. Each line in the log says it was AI-drafted.
+================================================
+
+================================================
 Date: 2026-12-09
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
