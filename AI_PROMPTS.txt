@@ -1708,21 +1708,6 @@ Details and the items left as they are: docs/work-logs/16001313.md.
 ================================================
 
 ================================================
-Date: 2026-12-09
-Student: 16001313 (Person 7)
-Tool: Claude Code (Anthropic)
-Related Requirements: Cloud deployment bonus, M2 deliverables (final README and setup instructions)
-
-Prompt:
-tell me the steps to submit; (step 3) update the README and deployment guide so they describe the
-Railway deployment we actually use
-
-How the output was used:
-Read the rewritten docs/m2/DEPLOYMENT.md, the README "Live demo" section and the frontend README
-wording before committing. Only variable names are documented; values stay in Railway.
-================================================
-
-================================================
 Date: 2026-12-10
 Student: 16002979 (Person 4)
 Tool: Claude Code (Anthropic)
@@ -1748,4 +1733,19 @@ osama has asked me to cover up for him on whats left, since his PC is facing maj
 How the output was used:
 The AI drafted Osama's 18 pending "Student understanding" lines from docs/work-logs/16005523.md.
 Ismail sent them to Osama, who approved them. Each line in the log says it was AI-drafted.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirements: Cloud deployment bonus, M2 deliverables (final README and setup instructions)
+
+Prompt:
+tell me the steps to submit; (step 3) update the README and deployment guide so they describe the
+Railway deployment we actually use
+
+How the output was used:
+Read the rewritten docs/m2/DEPLOYMENT.md, the README "Live demo" section and the frontend README
+wording before committing. Only variable names are documented; values stay in Railway.
 ================================================
