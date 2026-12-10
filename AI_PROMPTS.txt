@@ -1721,3 +1721,20 @@ How the output was used:
 Read the rewritten docs/m2/DEPLOYMENT.md, the README "Live demo" section and the frontend README
 wording before committing. Only variable names are documented; values stay in Railway.
 ================================================
+Date: 2026-12-10
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-07, GEN-09, GEN-10, GEN-02, ACC-06, final acceptance (#222), work-log format
+
+Prompt summary:
+4-10 Dec: guide my peer checks (#210 idle-session notice, #219 review report test, #228 audit
+transaction and date errors) and my final admin acceptance pass on the shared Atlas test data;
+answer the GEN-05 day-list question on #222; then draft the per-entry "Student understanding and
+review" lines for my work log from the explanations I asked for during the work.
+
+How the output was used:
+I ran every test myself (#210 5/5, #219 10/10, #228 23/23 and 5/5) and clicked through the
+acceptance journey on my laptop, then posted the results. The understanding table was checked
+against GitHub and the code; I read every line and kept only what I can explain. No secrets or
+passwords were shared with the tool.
+================================================
