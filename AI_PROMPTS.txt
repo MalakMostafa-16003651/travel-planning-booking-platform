@@ -1721,3 +1721,19 @@ How the output was used:
 Read the rewritten docs/m2/DEPLOYMENT.md, the README "Live demo" section and the frontend README
 wording before committing. Only variable names are documented; values stay in Railway.
 ================================================
+
+
+
+================================================
+
+Date: 2026-12-10
+Student: 16001391 (Gamila, Person 3)
+Tool: ChatGPT (OpenAI)
+Related Requirements: PDF sections 11.1 and 13.1; M2 work-log documentation
+
+Prompt summary:
+Review my continuous Person 3 work log to check that its structure, M2 entries, reviewer information and testing evidence are documented correctly. 
+
+How the output was used:
+Reviewed the existing continuous work-log structure and kept all dated entries in the same file. Checked that reviewer information was documented without inventing reviewer names and identified details that should match the actual GitHub records. 
+================================================
