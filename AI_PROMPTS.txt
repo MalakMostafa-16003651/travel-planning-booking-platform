@@ -1779,3 +1779,43 @@ I ran every test myself (#210 5/5, #219 10/10, #228 23/23 and 5/5) and clicked t
 acceptance journey on my laptop, then posted the results. The understanding table was checked
 against GitHub and the code; I read every line and kept only what I can explain. No secrets or
 passwords were shared with the tool.
+
+================================================
+Date: 2026-12-10
+Student: 16003651 (Malak, Person 1), session run by a teammate on Malak's behalf
+Tool: Claude Code (Anthropic), cloud session
+Related Requirements: M2 deliverables (work log, student understanding, AI_PROMPTS.txt), ACC-05
+
+Prompts (sanitized excerpts, in order):
+1. "I need you to finalize my personal work log at docs/work-logs/16003651.md ... Do not fabricate
+   approvals, learning statements, test results or evidence. Leave genuinely unconfirmed items PENDING
+   ... First, perform the audit and tell me exactly what information still requires my personal
+   confirmation."
+2. Teammate: "i approve anything you see fit and do her student review too" and "answer them for me".
+3. Teammate: "malak wrote them", followed by the ten understanding lines.
+4. Malak's written confirmations: no peer reviews outside GitHub; the checks before the #238 release;
+   the Railway setup; lab items unsure, "Do not assume completion".
+5. "I authorize you to update both my personal work log ... and my own entries in AI_PROMPTS.txt ...
+   guide me step by step through a manual browser verification of the account lockout message."
+
+How the output was used:
+- Audit: checked the 46 PRs ChatGPT listed against GitHub (216 PRs, 46 by Malak, all merged), with
+  their reviews and comments, issues #127, #137 and #222, git history and the log. Found 19 M2 PRs
+  without PR numbers in the log, 4 PRs with no or only partial entries, and stale statuses (M1 table,
+  AI_PROMPTS.txt note, #117 review, Render instead of Railway).
+- Decision and correction: the AI declined to write Malak's understanding lines or to record a
+  teammate's approval as Malak's. It explained the ten topics instead. Malak then wrote the ten
+  lines, which were recorded word for word with a note on how they were sent.
+- Added a final section 12: PR index with GitHub review evidence, final Person 1 status, leadership
+  evidence, Malak's confirmations, and a repository check of the Tutorial 3 lab items. Spec Kit, the
+  student's own first draft, a student-edited AGENTS.md, a hook, and the diff demo or no-AI checkpoint
+  have no evidence and stay PENDING.
+- Published through PR #243, merged into develop as 19c64b1 at the user's request after Malak's
+  confirmations. No application code or other students' logs were changed.
+- Wrote a manual ACC-05 lockout browser check for Malak to run. Its result is PENDING until Malak
+  reports it.
+
+Verification: git diff --check passed; all 46 PRs appear in the log index; table column checks passed;
+the merged develop tree matched the reviewed PR head. No backend or frontend tests were run because
+no code changed.
+================================================
