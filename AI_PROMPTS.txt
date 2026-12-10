@@ -1812,8 +1812,11 @@ How the output was used:
   have no evidence and stay PENDING.
 - Published through PR #243, merged into develop as 19c64b1 at the user's request after Malak's
   confirmations. No application code or other students' logs were changed.
-- Wrote a manual ACC-05 lockout browser check for Malak to run. Its result is PENDING until Malak
-  reports it.
+- Wrote a manual ACC-05 lockout browser check. Malak ran it on the live site: lock on the fifth
+  attempt, correct password refused while locked, sign-in after 15 minutes (recorded in the log).
+- Guided the live demo fix (#222): extra bags set to $25.00 and max 2 for the four demo airlines,
+  and the demo logins restored by copying a known password hash in Atlas. The AI received no
+  passwords, hashes or database credentials; it checked the bag policy through the public search.
 
 Verification: git diff --check passed; all 46 PRs appear in the log index; table column checks passed;
 the merged develop tree matched the reviewed PR head. No backend or frontend tests were run because
