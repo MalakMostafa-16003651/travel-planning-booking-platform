@@ -1708,6 +1708,34 @@ Details and the items left as they are: docs/work-logs/16001313.md.
 ================================================
 
 ================================================
+Date: 2026-12-10
+Student: 16002979 (Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirements: M2 deliverables (work log, student understanding)
+
+Prompt:
+answer the 13 answers for me i will review your answers and change what i want to change
+
+How the output was used:
+The AI drafted the 13 "Student understanding" lines from the merged code and PR reviews. I reviewed
+them and accepted them without changes. Each line in docs/work-logs/16002979.md says it was AI-drafted.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: 16005523 (Osama, Person 6), prompt run by 16002979 (Ismail, Person 4)
+Tool: Claude Code (Anthropic)
+Related Requirements: M2 deliverables (work log, student understanding)
+
+Prompt:
+osama has asked me to cover up for him on whats left, since his PC is facing major problems
+
+How the output was used:
+The AI drafted Osama's 18 pending "Student understanding" lines from docs/work-logs/16005523.md.
+Ismail sent them to Osama, who approved them. Each line in the log says it was AI-drafted.
+================================================
+
+================================================
 Date: 2026-12-09
 Student: 16001313 (Person 7)
 Tool: Claude Code (Anthropic)
@@ -1724,7 +1752,6 @@ wording before committing. Only variable names are documented; values stay in Ra
 
 
 
-================================================
 
 Date: 2026-12-10
 Student: 16001391 (Gamila, Person 3)
@@ -1736,4 +1763,19 @@ Review my continuous Person 3 work log to check that its structure, M2 entries, 
 
 How the output was used:
 Reviewed the existing continuous work-log structure and kept all dated entries in the same file. Checked that reviewer information was documented without inventing reviewer names and identified details that should match the actual GitHub records. 
-================================================
+Date: 2026-12-10
+Student: 16002483 (Arwa, Person 2)
+Tool: Claude Code (Anthropic)
+Related requirements: GEN-07, GEN-09, GEN-10, GEN-02, ACC-06, final acceptance (#222), work-log format
+
+Prompt summary:
+4-10 Dec: guide my peer checks (#210 idle-session notice, #219 review report test, #228 audit
+transaction and date errors) and my final admin acceptance pass on the shared Atlas test data;
+answer the GEN-05 day-list question on #222; then draft the per-entry "Student understanding and
+review" lines for my work log from the explanations I asked for during the work.
+
+How the output was used:
+I ran every test myself (#210 5/5, #219 10/10, #228 23/23 and 5/5) and clicked through the
+acceptance journey on my laptop, then posted the results. The understanding table was checked
+against GitHub and the code; I read every line and kept only what I can explain. No secrets or
+passwords were shared with the tool.
