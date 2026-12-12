@@ -1822,3 +1822,21 @@ Verification: git diff --check passed; all 46 PRs appear in the log index; table
 the merged develop tree matched the reviewed PR head. No backend or frontend tests were run because
 no code changed.
 ================================================
+Date: 2026-12-12
+Student: 16002290 (Hicham, Person 8)
+Tool: Claude Code (Anthropic), cloud session
+Related Requirements: Final evaluation Seed List rows STR, P1-P15, C1, L1; PAY-01, PAY-02, BLG-02/05/06/09/10
+
+Prompts (sanitized excerpts, in order):
+1. The TA's evaluation notices and the Seed List workbook, then "do everything and send me".
+
+How the output was used:
+- Added backend/demo/evaluation/seed-blog-rows.mjs (P1-P15, C1, L1) and seed-payment-rows.mjs
+  (real Stripe test payments for every Confirmed booking, paid-then-cancelled history bookings for
+  refund evidence), in the same building-block style as Arwa's seed-admin-rows.mjs, for the
+  team's combined seed. Everything goes through the public API; nothing is confirmed in the database.
+- Checked on a throwaway backend with FakeStripe and signed webhooks: blog rows twice (second run
+  changes nothing), Luxor search order 12..4, 3, 3 with 11 different authors; flight payments
+  Confirmed, history booking Cancelled with a 50% refund, second payment run skips everything.
+  Not run: the real Stripe call (no key in the cloud) and the hotel cancel path.
+================================================
