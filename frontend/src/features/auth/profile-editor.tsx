@@ -7,6 +7,7 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 import { ApiError, apiClient } from '@/lib/api/client';
 import type { AuthenticatedUser } from '@/types/auth';
 
@@ -161,7 +162,7 @@ export function ProfileEditor({ profile, onSaved, onSaving }: {
             <FormField
               id="profile-currency"
               label="Preferred currency"
-              hint="Optional. Travel bookings and payments remain in USD."
+              hint={`Optional. Travel bookings and payments remain in ${PLATFORM_CURRENCY}.`}
               error={fields.preferredCurrency?.[0]}
             >
               <Select

@@ -16,3 +16,4 @@ test-results/
 frontend/next-env.d.ts
 # Demo seed account passwords (backend/demo/seed-demo.mjs)
 backend/demo/*.local.json
+backend/evaluation/.local/

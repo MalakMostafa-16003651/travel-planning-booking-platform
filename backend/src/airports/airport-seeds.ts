@@ -8,4 +8,5 @@ export const AIRPORT_SEEDS = [
   { code: 'HND', name: 'Haneda Airport', city: 'Tokyo', country: 'Japan', timeZone: 'Asia/Tokyo' },
   { code: 'RUH', name: 'King Khalid International Airport', city: 'Riyadh', country: 'Saudi Arabia', timeZone: 'Asia/Riyadh' },
   { code: 'FRA', name: 'Frankfurt Airport', city: 'Frankfurt', country: 'Germany', timeZone: 'Europe/Berlin' },
+  { code: 'LXR', name: 'Luxor Airport', city: 'Luxor', country: 'Egypt', timeZone: 'Africa/Cairo' },
 ] as const;

@@ -1,4 +1,5 @@
 import { formatMoneyMinorUnits } from '@/lib/format/money';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 import type { CancellationTier, PassengerType } from './types';
 
 // GEN-06: every flight time is shown in the zone of the airport it happens at (Person 3's formatters).
@@ -10,7 +11,7 @@ export function passengerTypeName(type: PassengerType): string {
   return passengers[type] ?? type;
 }
 
-export function money(minorUnits: number, currency = 'USD'): string {
+export function money(minorUnits: number, currency = PLATFORM_CURRENCY): string {
   return formatMoneyMinorUnits(minorUnits, currency);
 }
 

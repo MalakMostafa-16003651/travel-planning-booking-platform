@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PLATFORM_CURRENCY } from "@/config/currency";
 import { formatHotelPrice } from "@/features/hotels/hotel-search/format";
 import { ApiError, apiClient } from "@/lib/api/client";
 import type { ModeratorRoom, RoomsPage } from "./types";
@@ -110,7 +111,7 @@ export function RoomsList({ hotelId, initialPage }: RoomsListProps) {
                 <FormField id={`rl-type-${room._id}`} label="Type"><Input value={draft.type} onChange={e => setDraft({ ...draft, type: e.target.value })} /></FormField>
                 <FormField id={`rl-beds-${room._id}`} label="Beds"><Input type="number" min={1} value={draft.beds} onChange={e => setDraft({ ...draft, beds: Math.max(1, Math.trunc(Number(e.target.value)) || 1) })} /></FormField>
                 <FormField id={`rl-capacity-${room._id}`} label="Capacity"><Input type="number" min={1} value={draft.capacity} onChange={e => setDraft({ ...draft, capacity: Math.max(1, Math.trunc(Number(e.target.value)) || 1) })} /></FormField>
-                <FormField id={`rl-price-${room._id}`} label="Price per night (USD)"><Input type="number" min={0.01} step={0.01} value={draft.pricePerNight} onChange={e => setDraft({ ...draft, pricePerNight: Math.max(0.01, Number(e.target.value) || 0.01) })} /></FormField>
+                <FormField id={`rl-price-${room._id}`} label={`Price per night (${PLATFORM_CURRENCY})`}><Input type="number" min={0.01} step={0.01} value={draft.pricePerNight} onChange={e => setDraft({ ...draft, pricePerNight: Math.max(0.01, Number(e.target.value) || 0.01) })} /></FormField>
                 <div className="flex items-end gap-2">
                   <Button onClick={() => saveEdit(room._id)} disabled={saving === room._id}>{saving === room._id ? "Saving…" : "Save"}</Button>
                   <Button variant="secondary" onClick={() => setEditingId(null)}>Cancel</Button>
@@ -120,7 +121,7 @@ export function RoomsList({ hotelId, initialPage }: RoomsListProps) {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="m-0 font-semibold text-ink">{room.name} {!room.isActive && <Badge tone="warning">Deactivated</Badge>}</p>
-                  <p className="m-0 text-sm text-muted">{room.type ?? "Room"} · {room.beds ?? "—"} bed(s) · up to {room.capacity} guests · {formatHotelPrice(room.pricePerNight, "USD")}/night</p>
+                  <p className="m-0 text-sm text-muted">{room.type ?? "Room"} · {room.beds ?? "—"} bed(s) · up to {room.capacity} guests · {formatHotelPrice(room.pricePerNight, PLATFORM_CURRENCY)}/night</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="secondary" onClick={() => startEdit(room)}>Edit</Button>

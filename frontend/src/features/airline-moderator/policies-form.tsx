@@ -8,6 +8,7 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 import { useSession } from '@/features/auth/session-provider';
 import { apiClient } from '@/lib/api/client';
 import { formatPrice } from '@/lib/flights/format';
@@ -90,7 +91,7 @@ export function PoliciesForm() {
       {notice && <p role="status" className="m-0 text-sm">{notice}</p>}
       <Card className="grid gap-4 sm:grid-cols-2">
         <h2 className="m-0 text-base sm:col-span-2">Extra baggage</h2>
-        <FormField id="pol-price" label="Price per extra bag (USD)" error={errors.price} hint={`Currently ${formatPrice(airline.baggagePolicy.pricePerExtraBag)}`}><Input type="number" min={0} step="0.01" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
+        <FormField id="pol-price" label={`Price per extra bag (${PLATFORM_CURRENCY})`} error={errors.price} hint={`Currently ${formatPrice(airline.baggagePolicy.pricePerExtraBag)}`}><Input type="number" min={0} step="0.01" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
         <FormField id="pol-max" label="Max extra bags per passenger" error={errors.maxBags}><Input type="number" min={0} value={maxBags} onChange={e => setMaxBags(e.target.value)} /></FormField>
       </Card>
       <Card className="grid gap-4">

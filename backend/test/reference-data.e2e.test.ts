@@ -60,7 +60,11 @@ describe('shared official attraction catalog', { concurrency: false }, () => {
   });
 
   it('seeds all exact official IDs and names with existing city links, timestamps and unique identifiers', async () => {
-    assert.deepEqual(await references.seedSupported(), { countries: 8, cities: 8, attractions: 8 });
+    assert.deepEqual(await references.seedSupported(), { countries: 8, cities: 9, attractions: 8 });
+    const luxor = await connection.collection('cities').findOne({ cityId: 'luxor' });
+    assert.ok(luxor);
+    assert.equal(luxor.name, 'Luxor');
+    assert.equal(luxor.countryCode, 'EG');
     for (const [attractionId, name, cityId] of OFFICIAL) {
       const row = await references.findAttraction(attractionId);
       assert.ok(row);
@@ -112,7 +116,7 @@ describe('shared official attraction catalog', { concurrency: false }, () => {
     });
     assert.ok(result.code === 0, 'Seed CLI must exit successfully');
     assert.ok(result.stderr === '', 'Seed CLI must not report errors');
-    assert.equal(result.stdout, 'Reference seed completed: 8 countries, 8 cities and 8 attractions available.\n');
+    assert.equal(result.stdout, 'Reference seed completed: 8 countries, 9 cities and 8 attractions available.\n');
     assert.equal(await connection.collection('attractions').countDocuments(), 8);
     assert.ok(await references.findAttraction('att-8'));
   });

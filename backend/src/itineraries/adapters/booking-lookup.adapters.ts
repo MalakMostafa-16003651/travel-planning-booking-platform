@@ -5,8 +5,8 @@ import { ItineraryBookingsPort, LinkableBooking } from '../ports/itinerary-booki
 
 /**
  * ITN-27: reads one of the user's hotel bookings through HotelBookingsService.getMine
- * (Person 6). Field names and meanings confirmed by Osama on 2026-11-10: totalPrice is USD
- * minor units, checkIn/checkOut are YYYY-MM-DD, check-out is the departure day, and getMine
+ * (Person 6). Field names and meanings confirmed by Osama on 2026-11-10: totalPrice is in integer
+ * minor units of the booking currency, checkIn/checkOut are YYYY-MM-DD, check-out is the departure day, and getMine
  * returns 404 for another user's booking.
  */
 @Injectable()
@@ -29,8 +29,8 @@ export class HotelBookingLookupAdapter implements ItineraryBookingsPort {
 
 /**
  * ITN-27: reads one of the user's flight bookings through FlightBookingsService.getMine
- * (Person 4). Read-only; getMine returns 404 for another user's booking. totalAmount is USD
- * minor units (PAY-04). The link day is the local departure date of the first segment, in
+ * (Person 4). Read-only; getMine returns 404 for another user's booking. totalAmount is in integer
+ * minor units of the booking currency (PAY-04). The link day is the local departure date of the first segment, in
  * that airport's IANA time zone.
  */
 @Injectable()

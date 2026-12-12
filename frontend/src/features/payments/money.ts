@@ -1,4 +1,5 @@
 import { formatMoneyMajorUnits, formatMoneyMinorUnits } from '@/lib/format/money';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 import type { BookingPolicies, Payment, Refund } from './types';
 
 // PAY-04: endpoint-specific money adapters. The backend uses two units, and a field called "amount"
@@ -29,7 +30,7 @@ export const MONEY_FIELDS = {
 } as const satisfies Record<string, Record<string, MoneyUnit>>;
 
 /** Formats a value whose unit is known from MONEY_FIELDS. */
-export function formatMoney(value: number, unit: MoneyUnit, currency = 'USD'): string {
+export function formatMoney(value: number, unit: MoneyUnit, currency = PLATFORM_CURRENCY): string {
   return unit === 'minor' ? formatMoneyMinorUnits(value, currency) : formatMoneyMajorUnits(value, currency);
 }
 
@@ -49,6 +50,6 @@ export function formatPolicyAmount(policies: Pick<BookingPolicies, 'amount' | 'c
 }
 
 /** Any booking or change amount (totalAmount, totalPrice, refundAmount, refund.amount...), in cents. */
-export function formatBookingCents(value: number, currency = 'USD'): string {
+export function formatBookingCents(value: number, currency = PLATFORM_CURRENCY): string {
   return formatMoneyMinorUnits(value, currency);
 }

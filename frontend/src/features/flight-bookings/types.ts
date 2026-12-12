@@ -8,7 +8,7 @@ export type OfferedCabin = FlightCabin;
 export type OfferedFlightPage = Page<Flight>;
 
 // Wire types for Person 4's endpoints, copied from backend/src/flight-bookings/dto.
-// Every amount here is an integer in USD minor units; dates are ISO strings.
+// Every amount here is an integer in platform-currency minor units; dates are ISO strings.
 
 /** The public face of an airline (GET /airlines/:id): what a ticket shows. */
 export interface AirlineBrand {

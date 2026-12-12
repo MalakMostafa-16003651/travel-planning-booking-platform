@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Select } from "@/components/ui/select";
+import { PLATFORM_CURRENCY } from "@/config/currency";
 import { ApiError, apiClient } from "@/lib/api/client";
 import { criteriaToParams } from "./format";
 import { HotelCard } from "./HotelCard";
@@ -82,8 +83,8 @@ export function HotelResults({ criteria, page }: HotelResultsProps) {
             {[1, 2, 3, 4, 5].map(stars => <option key={stars} value={stars}>{stars}+ stars</option>)}
           </Select>
         </FormField>
-        <FormField id="hr-min-price" label="Min price (USD)"><Input type="number" min={0} inputMode="decimal" value={minPrice} onChange={event => setMinPrice(event.target.value)} /></FormField>
-        <FormField id="hr-max-price" label="Max price (USD)"><Input type="number" min={0} inputMode="decimal" value={maxPrice} onChange={event => setMaxPrice(event.target.value)} /></FormField>
+        <FormField id="hr-min-price" label={`Min price (${PLATFORM_CURRENCY})`}><Input type="number" min={0} inputMode="decimal" value={minPrice} onChange={event => setMinPrice(event.target.value)} /></FormField>
+        <FormField id="hr-max-price" label={`Max price (${PLATFORM_CURRENCY})`}><Input type="number" min={0} inputMode="decimal" value={maxPrice} onChange={event => setMaxPrice(event.target.value)} /></FormField>
         <div className="sm:col-span-2 lg:col-span-4">
           <Button variant="secondary" onClick={() => filtersChanged({ minPrice: toMinorOrUndefined(minPrice), maxPrice: toMinorOrUndefined(maxPrice) })}>Apply price filter</Button>
         </div>

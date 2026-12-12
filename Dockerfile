@@ -10,6 +10,7 @@ COPY frontend/ frontend/
 COPY scripts/start-render.mjs scripts/
 
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_PLATFORM_CURRENCY=USD
 RUN npm --prefix backend run build && npm --prefix frontend run build
 
 USER node

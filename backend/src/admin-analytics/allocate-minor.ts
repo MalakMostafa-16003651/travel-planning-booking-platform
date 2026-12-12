@@ -1,4 +1,4 @@
-/** Split a receipt exactly into cents without float drift or leaking fractional cents. */
+/** Split a receipt into integer minor units without float drift or fractional-unit leakage. */
 export function allocateMinor(amount: number, providers: { id: string; weight: number }[]): Map<string, number> {
   if (!Number.isSafeInteger(amount) || amount < 0 || !providers.length) throw new Error('Invalid analytics amount');
   const weights = new Map<string, bigint>();

@@ -17,7 +17,7 @@ export class AdminAnalyticsController {
   constructor(private readonly analytics: AdminAnalyticsService) {}
   @Get()
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'BON-01: bookings and revenue per provider', description: 'ADMIN only. Select inclusive UTC confirmation dates, maximum 366 days. Includes successfully paid bookings and their completed refunds through generatedAt; excludes unpaid holds, failed payments and late-payment compensation. Amounts are USD cents. Hotel receipts belong to that hotel; mixed-airline gross receipts use stored segment fare weights; refunds use allocated gross weights, with deterministic cent rounding. Counts across airlines are not additive. Ten providers per page, sorted by net revenue. Read-only API for the M2 dashboard; does not calculate provider payouts or contact Stripe.' })
+  @ApiOperation({ summary: 'BON-01: bookings and revenue per provider', description: 'ADMIN only. Select inclusive UTC confirmation dates, maximum 366 days. Includes successfully paid bookings and their completed refunds through generatedAt; excludes unpaid holds, failed payments and late-payment compensation. Amounts are integer minor units of the configured platform currency. Hotel receipts belong to that hotel; mixed-airline gross receipts use stored segment fare weights; refunds use allocated gross weights, with deterministic rounding to integer minor units. Counts across airlines are not additive. Ten providers per page, sorted by net revenue. Read-only API for the M2 dashboard; does not calculate provider payouts or contact Stripe.' })
   @ApiOkResponse({ type: AnalyticsPageDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })

@@ -9,6 +9,7 @@ import { ErrorAlert } from '@/components/ui/error-alert';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 import { ApiError, apiClient } from '@/lib/api/client';
 import { cabinLabel, formatAirportTime, formatPrice } from '@/lib/flights/format';
 import type { Flight, FlightCabin } from '@/lib/flights/types';
@@ -166,7 +167,7 @@ function CabinEditor({ flightId, cabin, editable, onSaved }: { flightId: string;
         <h2 className="m-0 text-base sm:col-span-2">{cabinLabel(cabin.cabinClass)} <span className="font-normal text-muted">· now {formatPrice(cabin.price)}, {cabin.bookedSeats} booked, {cabin.heldSeats} held</span></h2>
         {err && <div className="sm:col-span-2"><ErrorAlert message={err} /></div>}
         <FormField id={`s-${cabin.cabinId}`} label="Total seats"><Input type="number" min={1} value={seats} disabled={!editable} onChange={e => setSeats(e.target.value)} /></FormField>
-        <FormField id={`p-${cabin.cabinId}`} label="Price (USD)"><Input type="number" min={0} step="0.01" value={price} disabled={!editable} onChange={e => setPrice(e.target.value)} /></FormField>
+        <FormField id={`p-${cabin.cabinId}`} label={`Price (${PLATFORM_CURRENCY})`}><Input type="number" min={0} step="0.01" value={price} disabled={!editable} onChange={e => setPrice(e.target.value)} /></FormField>
         <FormField id={`b-${cabin.cabinId}`} label="Free bags"><Input type="number" min={0} value={bags} disabled={!editable} onChange={e => setBags(e.target.value)} /></FormField>
         <FormField id={`w-${cabin.cabinId}`} label="Max kg per bag"><Input type="number" min={0.1} step="0.1" value={weight} disabled={!editable} onChange={e => setWeight(e.target.value)} /></FormField>
         <div className="flex items-center gap-3 sm:col-span-2"><Button type="submit" disabled={!editable || busy}>Save cabin</Button>{msg && <span role="status" className="text-sm">{msg}</span>}</div>

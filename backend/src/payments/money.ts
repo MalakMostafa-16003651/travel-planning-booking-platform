@@ -5,7 +5,7 @@ export function roundMoney(amount: number): number {
   return Math.round((amount + Number.EPSILON) * 100) / 100;
 }
 
-/** Stripe and the booking modules work in minor units (cents, piasters). */
+/** Stripe and the booking modules work in integer minor units of the configured platform currency. */
 export function toMinorUnits(amount: number): number {
   return Math.round(roundMoney(amount) * 100);
 }

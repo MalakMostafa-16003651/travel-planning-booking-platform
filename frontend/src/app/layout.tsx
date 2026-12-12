@@ -8,6 +8,7 @@ import '@fontsource/inter/600.css';
 import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
 import './globals.css';
+import { PublicContentNavigation } from '@/features/public-content/boundary';
 import { AppHeader } from '@/components/layout/app-header';
 import { Footer } from '@/components/layout/footer';
 import { ToastProvider } from '@/components/ui/toast';
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <ToastProvider>
             <AppHeader notificationSlot={<NotificationBell />} accountSlot={<HeaderAccount />} />
             <SessionActions />
+            <PublicContentNavigation />
             <main id="main-content" className="page-container page-content">
               <Suspense fallback={<p role="status">Loading...</p>}>{children}</Suspense>
             </main>

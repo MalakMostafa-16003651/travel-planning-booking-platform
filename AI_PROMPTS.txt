@@ -1822,3 +1822,77 @@ Verification: git diff --check passed; all 46 PRs appear in the log index; table
 the merged develop tree matched the reviewed PR head. No backend or frontend tests were run because
 no code changed.
 ================================================
+
+Date: 2026-12-12
+Student: 16003651 (Malak, Person 1 / team integration)
+Tool: OpenAI Codex, with delegated code-review and implementation agents
+Related Requirements: final evaluation student pack; CFG/REF; account, booking,
+payment, itinerary, blog, moderation, media and rendering preparation
+
+Prompts (sanitized summary):
+- Reanalyze the latest project and work since the previous session before the evaluation.
+- Read the supplied final evaluation workbook and prepare the required dataset/scripts.
+- Evaluation is Sunday at 09:00 Cairo; use a separate evaluation database.
+- Preserve the existing demo login set; make routine decisions and inspect the laptop/apps.
+
+How the output was used:
+- Compared current GitHub history, release/develop state and owner acceptance evidence.
+- Read both workbook sheets, extracted all 81 seed rows and checked the current official
+  reference workbook, including the newly supplied Luxor/LXR records.
+- Generated a guarded combined seed/reset/refresh/verifier, private account/media outputs,
+  EGP configuration, startup-order fix, reversible FX failure procedure and runbook.
+- Seed payments use real Stripe sandbox transactions and application reconciliation.
+  Existing browser test fixtures still use their documented doubles; these are separate.
+- Added cookie-free public ISR snapshots with fresh visibility checks and separate dynamic
+  owner views; independently reviewed internal-route and moderation/privacy boundaries.
+- Prepared an Ethereal test inbox and real Stripe CLI forwarding without printing keys or
+  committing credentials. Kept generated passwords and service settings in ignored files.
+
+Verification recorded so far: backend builds and frontend typecheck/build passed; default
+Turbopack EGP build passed; 27/27 blog/rendering cases (including four targeted ISR cases),
+11/11 emitted config/FX/reference tests and 57/57 disposable reference/itinerary cases passed.
+The first real seed verified 22 Stripe payments. Reset exposed an Atlas permission limit
+and a transient connection interruption; the code now uses marked document clearing and
+a resumable journal. Final run-bound reports record completion or remaining blockers.
+No human approval, student understanding statement, unrun full suite or unobserved live
+browser check is represented as completed. Private keys/passwords were not included here.
+================================================
+
+Date: 2026-12-12 UTC / 2026-12-13 Africa/Cairo (final evaluation continuation)
+Student: 16003651 (Malak, Person 1 / team integration)
+Tool: OpenAI Codex, with delegated implementation and independent review agents
+Related Requirements: final evaluation dataset/configuration/rendering/evidence
+
+Prompts (sanitized summary):
+- Finish the guarded evaluation reset and independently verify genuine payments,
+  including actual Charge/refund state rather than PaymentIntent status alone.
+- Prepare the laptop's real mail, Stripe listener/dashboard and read-only database
+  viewer; preserve the existing demo and keep private credentials out of output.
+- Isolate simultaneous role sessions, rerun the final EGP build/rendering checks,
+  rehearse FX failures and record accurate remaining gaps without claiming deployment.
+- Review overlapping PRs 251/252 without merging or commenting.
+
+How the output was used and observed status:
+- Reset/reseed completed: snapshot 74 ready / 7 pending / 0 failed; all 22 genuine
+  sandbox payments checked. Latest private readiness.json remains authoritative.
+- Real verification/recovery mail passed. A genuine additional F11 payment/refund
+  received signed HTTP 200 callbacks and restored inventory. The Stripe helper
+  forwards to IPv4 and saves signing secrets privately, with sanitized logs.
+- FX outage/stale-cache/no-cache 503, exact BSON cache restoration and genuine
+  provider recovery passed. CFG remains pending because no valid FX key was found
+  in the approved same-repository configuration check; Railway held a placeholder.
+- Ethereal Messages and the bounded, redacted read-only database viewer were opened
+  in the browser. Evaluation safety tests passed 30/30.
+- Final EGP build yn7r2fE4DK1HHTtsfdHdb and four rendering retests passed. The full
+  blog/rendering retest passed 27/27 in 6.2 minutes on that same build, including
+  those four cases, on 2026-12-12 UTC / 2026-12-13 Africa/Cairo. Four exact-loopback-
+  origin regressions also passed.
+- Documented exact role origins/cookie isolation and remaining role-session setup,
+  timed-fixture refresh and source/build evidence binding. The unchanged Railway
+  demo was not replaced. Parallel evaluation PRs overlap, so their runner and reset
+  contracts require comparison before integration; no merges/comments were made.
+
+No human approval, personal student-understanding statement, missing FX key or
+unobserved role-session readiness is recorded as completed. Secrets remain in
+ignored files.
+================================================

@@ -1,4 +1,5 @@
 import { formatMoneyMinorUnits } from '@/lib/format/money';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 import type { CabinClass, Flight, FlightCabin, SearchCriteria } from './types';
 
 const CABIN_LABELS: Record<CabinClass, string> = {
@@ -44,10 +45,10 @@ export function cheapestCabin(flight: Flight): FlightCabin | undefined {
 }
 
 export function formatPrice(minor: number): string {
-  return formatMoneyMinorUnits(minor, 'USD');
+  return formatMoneyMinorUnits(minor, PLATFORM_CURRENCY);
 }
 
-/** Whole dollars typed by the user -> cents for the API. Returns undefined when empty or invalid. */
+/** Major units typed by the user -> minor units for the API. Returns undefined when empty or invalid. */
 export function dollarsToMinor(value: string): number | undefined {
   if (!value.trim()) return undefined;
   const n = Number(value);

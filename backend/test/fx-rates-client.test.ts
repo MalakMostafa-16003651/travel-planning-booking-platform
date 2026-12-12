@@ -35,4 +35,33 @@ describe('FxRatesClient (ITN-18 currency validation)', () => {
     globalThis.fetch = (async () => { throw new TypeError('network down'); }) as typeof fetch;
     await assert.rejects(client.latest('USD', ['EUR']), FxRatesUnavailableError);
   });
+
+  it('uses an unavailable configured endpoint and keeps the API key only in its Authorization header', async () => {
+    const apiKey = 'synthetic-fx-key-with-private-marker';
+    const requests: Array<{ url: URL; headers: Headers }> = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      requests.push({ url: new URL(String(input)), headers: new Headers(init?.headers) });
+      // Even a lower-level failure containing the credential must be replaced by the sanitized error.
+      throw new TypeError(`Synthetic connection failure ${apiKey}`);
+    }) as typeof fetch;
+    const configured = new FxRatesClient(new ConfigService({
+      FXRATES_API_URL: ' http://127.0.0.1:9/evaluation-unavailable ', FXRATES_API_KEY: apiKey,
+    }));
+    await assert.rejects(configured.latest('EGP', ['EGP', 'USD']), error => {
+      assert.ok(error instanceof FxRatesUnavailableError);
+      assert.equal(error.message, 'Exchange-rate provider unreachable');
+      assert.ok(!error.message.includes(apiKey));
+      return true;
+    });
+    assert.equal(requests.length, 1);
+    const { url, headers } = requests[0];
+    assert.equal(url.origin, 'http://127.0.0.1:9');
+    assert.equal(url.pathname, '/evaluation-unavailable');
+    assert.equal(url.searchParams.get('base'), 'EGP');
+    assert.equal(url.searchParams.get('currencies'), 'EGP,USD');
+    assert.equal(url.searchParams.get('format'), 'json');
+    assert.ok(!url.href.includes(apiKey));
+    assert.deepEqual([...url.searchParams.keys()].sort(), ['base', 'currencies', 'format']);
+    assert.equal(headers.get('Authorization'), `Bearer ${apiKey}`);
+  });
 });

@@ -23,7 +23,7 @@ export class RefundsController {
     summary: 'PAY-03: view a refund and its status (PENDING, REFUNDED or FAILED)',
     description: 'The owner or an ADMIN. The id is the refundId on the booking details. A PENDING refund is checked with Stripe first; if Stripe cannot be reached, the stored status is returned.',
   })
-  @ApiOkResponse({ type: RefundResponseDto, description: 'The Refund. amount is in major units (dollars).' })
+  @ApiOkResponse({ type: RefundResponseDto, description: 'The Refund. amount is in major units of the configured platform currency.' })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: 'Invalid id.' })
   @ApiUnauthorizedResponse({ type: ApiErrorDto, description: 'Missing, invalid or expired session.' })
   @ApiForbiddenResponse({ type: ApiErrorDto, description: 'Role not allowed.' })

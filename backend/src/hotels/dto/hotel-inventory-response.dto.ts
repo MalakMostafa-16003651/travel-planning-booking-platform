@@ -1,3 +1,4 @@
+import { PLATFORM_CURRENCY } from '../../flight-bookings/flight-booking.rules';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { BookingStatus } from '../../common/enums/booking-status.enum';
 import { RoomBookableDatesDto } from './set-room-bookable-ranges.dto';
@@ -8,9 +9,9 @@ export class AvailableRoomDto {
   @ApiPropertyOptional({description:'Missing on legacy records until completed.'}) type?:string;
   @ApiPropertyOptional({minimum:1}) beds?:number;
   @ApiProperty({minimum:1}) capacity!:number;
-  @ApiProperty({description:'USD minor units.'}) pricePerNight!:number;
-  @ApiProperty({description:'Nights multiplied by nightly price, USD minor units.'}) totalStayPrice!:number;
-  @ApiProperty({example:'USD'}) currency!:string;
+  @ApiProperty({description:'Integer minor units of the configured platform currency.'}) pricePerNight!:number;
+  @ApiProperty({description:'Nights multiplied by nightly price, in configured platform currency minor units.'}) totalStayPrice!:number;
+  @ApiProperty({example:PLATFORM_CURRENCY}) currency!:string;
 }
 export class AvailableRoomsPageDto {
   @ApiProperty({type:[AvailableRoomDto]}) items!:AvailableRoomDto[];
