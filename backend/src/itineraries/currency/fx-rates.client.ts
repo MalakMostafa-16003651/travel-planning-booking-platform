@@ -11,6 +11,8 @@ export interface FxRatesResult {
 export class FxRatesUnavailableError extends Error {}
 
 const FXRATES_URL = 'https://api.fxratesapi.com/latest';
+/** FXRATES_API_URL overrides the endpoint, e.g. an unreachable URL to demonstrate the cached-rates fallback (ITN-18). */
+const fxRatesUrl = () => process.env.FXRATES_API_URL?.trim() || FXRATES_URL;
 const TIMEOUT_MS = 5000;
 
 /**
@@ -24,7 +26,7 @@ export class FxRatesClient {
 
   async latest(base: string, symbols: string[]): Promise<FxRatesResult> {
     const apiKey = this.config.get<string>('FXRATES_API_KEY');
-    const url = `${FXRATES_URL}?base=${encodeURIComponent(base)}&currencies=${symbols.map(encodeURIComponent).join(',')}&format=json`;
+    const url = `${fxRatesUrl()}?base=${encodeURIComponent(base)}&currencies=${symbols.map(encodeURIComponent).join(',')}&format=json`;
     let response: Response;
     try {
       response = await fetch(url, {

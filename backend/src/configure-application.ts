@@ -3,6 +3,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationError } from 'class-validator';
 import { STATUS_CODES } from 'node:http';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter';
+import { PublicContentRevalidationInterceptor } from './common/revalidation/public-content-revalidation.interceptor';
 import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_TOKEN_COOKIE } from './auth/auth.constants';
 
 function validationException(errors: ValidationError[]): BadRequestException {
@@ -43,6 +44,7 @@ export function configureApplication(app: INestApplication): void {
     exceptionFactory: validationException,
   }));
   app.useGlobalFilters(new ApiExceptionFilter());
+  app.useGlobalInterceptors(new PublicContentRevalidationInterceptor());
 
   const config = new DocumentBuilder()
     .setTitle('Travel Planning and Booking Platform API')

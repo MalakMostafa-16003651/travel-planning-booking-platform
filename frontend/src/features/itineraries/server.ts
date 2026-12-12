@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
+import { PUBLIC_CONTENT_TAG, PUBLIC_REVALIDATE_SECONDS } from '@/lib/api/public-content';
 import type { Itinerary, ItineraryPage } from './types';
 
 const TIMEOUT_MS = 15_000;
@@ -62,10 +63,14 @@ export async function loadCountryNames(): Promise<Record<string, string>> {
  * Anonymous public reads (ITN-21): no cookies are forwarded, so the response is the same for
  * everyone and can never contain owner-only data such as linked bookings.
  */
-async function loadAnonymous<T>(path: string): Promise<Loaded<T>> {
+async function loadAnonymous<T>(path: string, cached = false): Promise<Loaded<T>> {
   let response: Response;
   try {
-    response = await fetch(new URL(`/api${path}`, backendUrl()), { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    response = await fetch(new URL(`/api${path}`, backendUrl()), {
+      // ISR pages cache the anonymous answer under PUBLIC_CONTENT_TAG; the /api proxy expires it on content writes.
+      ...(cached ? { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CONTENT_TAG] } } : { cache: 'no-store' as const }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
   } catch {
     return { kind: 'error', message: 'The itinerary service is not responding. Please try again.' };
   }
@@ -95,8 +100,9 @@ export function searchPublicItineraries(search: PublicSearch): Promise<Loaded<It
   return loadAnonymous(`/itineraries/public/search${query.size ? `?${query}` : ''}`);
 }
 
+/** ITN-21 public itinerary detail (ISR): anonymous and cached, so it never holds owner-only data. */
 export function loadPublicItinerary(id: string): Promise<Loaded<Itinerary>> {
-  return loadAnonymous(`/itineraries/public/${encodeURIComponent(id)}`);
+  return loadAnonymous(`/itineraries/public/${encodeURIComponent(id)}`, true);
 }
 
 /** GEN-12 city catalog for the public filters. */

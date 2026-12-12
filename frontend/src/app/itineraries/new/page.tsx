@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { RequireSession } from '@/features/auth/require-session';
 import { NewItinerary } from '@/features/itineraries/new-itinerary';
 
-// Rendering: static shell + Client Component form. Only signed-in travelers (role USER) can
+// Rendering: dynamic SSR + Client Component form (Itinerary Editor). Only signed-in travelers (role USER) can
 // create; RequireSession is the UX gate and the backend enforces the role again.
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'New itinerary', robots: { index: false } };
 
 export default function NewItineraryPage() {

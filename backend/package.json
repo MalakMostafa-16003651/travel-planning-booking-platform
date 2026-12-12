@@ -18,7 +18,11 @@
     "seed:references": "npm run build && node dist/scripts/seed-references.js",
     "test": "npm run build:test && node --test --test-concurrency=1 .test-dist/test/*.test.js",
     "seed:demo": "node demo/seed-demo.mjs",
-    "test:demo": "node --test demo/demo-target.test.mjs"
+    "test:demo": "node --test demo/demo-target.test.mjs",
+    "seed:eval": "node evaluation/seed-evaluation.mjs seed",
+    "seed:eval:reset": "node evaluation/seed-evaluation.mjs reset",
+    "seed:eval:reapply": "node evaluation/seed-evaluation.mjs reapply",
+    "seed:eval:verify": "node evaluation/seed-evaluation.mjs verify"
   },
   "dependencies": {
     "@nestjs/common": "^12.3.2",

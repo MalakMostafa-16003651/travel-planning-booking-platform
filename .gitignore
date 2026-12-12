@@ -16,3 +16,7 @@ test-results/
 frontend/next-env.d.ts
 # Demo seed account passwords (backend/demo/seed-demo.mjs)
 backend/demo/*.local.json
+# Evaluation seed output: passwords, session cookies, IDs and generated test files (backend/evaluation)
+backend/evaluation/*.local.json
+backend/evaluation/*.local.txt
+backend/evaluation/test-files/

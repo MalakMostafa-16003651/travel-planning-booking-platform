@@ -128,7 +128,12 @@ async function main() {
       response.sendStatus(404);
       return;
     }
-    try { response.json(await control(request.query)); } catch (error) { response.status(500).json({ message: String(error && error.message) }); }
+    try {
+      const result = await control(request.query);
+      // Fixture writes skip the API, like a change made in a database tool: expire the ISR pages as the API would.
+      await backendRequire('./dist/common/revalidation/public-content-revalidation.interceptor.js').notifyFrontend();
+      response.json(result);
+    } catch (error) { response.status(500).json({ message: String(error && error.message) }); }
   });
 
   await app.init();

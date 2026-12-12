@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { loginHref } from '@/config/routes';
 import { DeletePostButton } from '@/features/blog/delete-post';
-import { postHref } from '@/features/blog/format';
+import { postHref, postPreviewHref } from '@/features/blog/format';
 import { LoadFailed, NotYourPost, TravelerOnly } from '@/features/blog/page-states';
 import { PostEditor } from '@/features/blog/post-editor';
 import { PostEditorSession } from '@/features/blog/post-editor-session';
@@ -49,7 +49,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
             <h1 className="m-0 mt-3">Edit post</h1>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href={postHref(post.postId)} className="inline-flex min-h-11 items-center">View post</Link>
+            <Link href={postPreviewHref(post.postId)} className="inline-flex min-h-11 items-center">View post</Link>
             <DeletePostButton postId={post.postId} title={post.title} />
           </div>
         </header>

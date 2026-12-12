@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Heart } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/button';
@@ -19,6 +19,16 @@ export function LikeButton({ postId, initialLiked, initialCount }: { postId: str
   const [state, setState] = useState<LikeState>({ liked: initialLiked, likesCount: initialCount });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const viewerId = user?.role === 'USER' ? user.userId : null;
+  // The post page is statically rendered (ISR) from anonymous data, so the viewer's own like is read here.
+  useEffect(() => {
+    if (!viewerId) return;
+    let active = true;
+    apiClient<PostDetail>(`/posts/${encodeURIComponent(postId)}`)
+      .then(post => { if (active) setState({ liked: post.likedByMe, likesCount: post.likesCount }); })
+      .catch(() => { /* keep the server-rendered count; the button still works and corrects itself on a conflict */ });
+    return () => { active = false; };
+  }, [postId, viewerId]);
   const count = <span className="text-sm text-muted" aria-live="polite">{plural(state.likesCount, 'like')}</span>;
 
   if (!loading && !user) {

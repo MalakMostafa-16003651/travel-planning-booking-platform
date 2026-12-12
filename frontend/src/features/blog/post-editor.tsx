@@ -12,7 +12,7 @@ import { ItineraryPicker } from '@/features/itineraries/itinerary-picker';
 import { MediaUploader, type MediaItem } from '@/features/media/media-uploader';
 import { ApiError, apiClient, uploadFile } from '@/lib/api/client';
 import { useDropQueryParam } from './flash-notice';
-import { postHref } from './format';
+import { postHref, postPreviewHref } from './format';
 import { BLOG_LIMITS, type ItinerarySummary, type Post, type PostStatus } from './types';
 
 type Errors = Partial<Record<'title' | 'content' | 'tags' | 'itineraryId' | 'form', string>>;
@@ -160,7 +160,7 @@ export function PostEditor({ ownerId, post, notice }: { ownerId: string; post?: 
   return (
     // Enter in a text field keeps the current status (a new post is saved as a draft, never published by accident).
     <form className="grid max-w-3xl gap-6" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); if (!busy) void save(status); }}>
-      {message && <p role="status" className="m-0 rounded-control border border-success/25 bg-success/10 p-4 text-sm text-ink">{message} {saved && <Link href={postHref(saved.postId)}>View post</Link>}</p>}
+      {message && <p role="status" className="m-0 rounded-control border border-success/25 bg-success/10 p-4 text-sm text-ink">{message} {saved && <Link href={postPreviewHref(saved.postId)}>View post</Link>}</p>}
       {errors.form && <ErrorAlert message={errors.form} />}
 
       <FormField id={`${id}-title`} label="Title" error={errors.title} hint={`${titleLength} / ${BLOG_LIMITS.titleMax} characters, at least ${BLOG_LIMITS.titleMin}.`}>

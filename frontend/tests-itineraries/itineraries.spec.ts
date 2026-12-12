@@ -68,7 +68,7 @@ test('create validates, then days are added, grouped, reordered and deleted with
 
   // ITN-05: the city list only offers the selected countries' catalog cities.
   const cityOptions = await page.getByRole('region', { name: 'Add a day' }).getByLabel('City').locator('option').allTextContents();
-  expect(cityOptions.slice(1).sort()).toEqual(['Cairo', 'Paris']);
+  expect(cityOptions.slice(1).sort()).toEqual(['Cairo', 'Luxor', 'Paris']);
 
   await addDay(page, 'Cairo');
   await addDay(page, 'Cairo');
@@ -945,7 +945,7 @@ test('GEN-05: itinerary days paginate, keep their saved order, and close an empt
   await expect(publicRows).toHaveCount(10);
   await expect(publicDays.getByText('Cairo plan 11', { exact: true })).toBeVisible();
   await publicPages.getByRole('link', { name: 'Next' }).click();
-  await expect(guest).toHaveURL(/\?dayPage=2$/);
+  await expect(guest).toHaveURL(/\/days\/2$/);
   await expect(publicRows).toHaveCount(1);
   await expect(publicDays.getByText('Cairo plan 10', { exact: true })).toBeVisible();
   await guest.close();
