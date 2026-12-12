@@ -45,6 +45,21 @@ export function assertBrowserTestEvidence(metadata, log, minimum, buildId) {
   return { total, passed, buildId, startedAt: metadata.startedAt, completedAt: metadata.completedAt };
 }
 
+/** A real live sample may follow the suites, but must identify the current build and follow its completion. */
+export function assertCacheHeaderEvidence(headers, { buildId, buildCompletedAt, now = new Date() }) {
+  check(typeof buildId === 'string' && buildId.length > 0 && headers?.BuildId === buildId,
+    'Actual cache header proof does not identify the current production build.');
+  const directives = textValue(headers.CacheControl).split(',').map(value => value.trim().toLowerCase());
+  check(headers.Status === 200 && textValue(headers.NextCache).trim() === 'HIT'
+    && directives.includes('no-store') && directives.includes('private'),
+  'Actual HTTP 200 cache HIT/no-store/private header proof is missing.');
+  const checkedAt = Date.parse(headers.CheckedAt), completedAt = Date.parse(buildCompletedAt), currentTime = now.getTime();
+  check(typeof headers.CheckedAt === 'string' && Number.isFinite(checkedAt) && Number.isFinite(completedAt)
+    && Number.isFinite(currentTime) && checkedAt >= completedAt && checkedAt <= currentTime + 60_000,
+  'Cache header observation must follow this build and cannot be in the future (60-second clock tolerance).');
+  return { buildId, checkedAt: headers.CheckedAt, status: headers.Status, nextCache: 'HIT', cacheControl: textValue(headers.CacheControl) };
+}
+
 const hasRoute = (log, path, flag) => log.split(/\r?\n/).some(line => line.trimEnd().endsWith(' ' + path) && flag.test(line));
 
 /** Service readiness never comes from a declaration or configuration value alone. */
@@ -134,10 +149,7 @@ export async function recordEvidence({ date, envFile, repo = resolve(dirname(fil
     && Date.parse(test.startedAt) >= Date.parse(buildMetadata.completedAt) && Date.parse(test.completedAt) >= Date.parse(test.startedAt)),
   'Browser tests do not follow the recorded production build.');
   const headers = parseJson(await readFile(join(artifacts, 'public-cache-headers.json'), 'utf8'));
-  check(headers.Status === 200 && /\bHIT\b/.test(textValue(headers.NextCache))
-    && /no-store/i.test(textValue(headers.CacheControl)) && /private/i.test(textValue(headers.CacheControl))
-    && headers.CheckedAt && Date.parse(headers.CheckedAt) >= Date.parse(blog.startedAt)
-    && Date.parse(headers.CheckedAt) <= Date.parse(blog.completedAt), 'Actual cache HIT/no-store header proof for this test run is missing.');
+  assertCacheHeaderEvidence(headers, { buildId, buildCompletedAt: buildMetadata.completedAt });
   const readSource = path => readFile(join(repo, 'frontend/src', path), 'utf8');
   const publicPages = ['app/blog/[id]/page.tsx', 'app/authors/[id]/page.tsx', 'app/explore/itineraries/[id]/page.tsx'];
   const publicSources = await Promise.all(publicPages.map(readSource));
