@@ -444,12 +444,18 @@ async function seed() {
   await createFlight(m5, 'F9', { number: 'OJ901', from: 'CAI', to: 'FRA', day: d(7), time: '06:45', minutes: 285, economy: 4500 });
   await createFlight(m2, 'F10', { number: 'SS100', from: 'DXB', to: 'CAI', day: d(5), time: '09:00', minutes: 210, economy: 3200 });
   await createFlight(m2, 'F11', { number: 'SS101', from: 'CAI', to: 'DXB', day: d(8), time: '16:00', minutes: 200, economy: 3200 });
+  // BON-CHG (FLT-27, only if claimed): alternatives on F4's route and cabins, one dearer (pay the difference through
+  // Stripe) and one cheaper (refund of the lower fare). Kept off the CAI-LXR route so the FLT search scenarios are unchanged.
+  await createFlight(m1, 'ALT1', { number: 'NW402', from: 'CAI', to: 'LHR', day: d(6), time: '10:00', minutes: 330, economy: 1200, business: 2400 });
+  await createFlight(m1, 'ALT2', { number: 'NW403', from: 'CAI', to: 'LHR', day: d(7), time: '10:00', minutes: 330, economy: 800, business: 1600 });
 
   step('FB1-FB7', 'flight bookings with Stripe test payments');
   await bookFlight('FB1', 'U1', 'F4', ACCOUNTS.U1.name);
   await bookFlight('FB3', 'U2', 'F4', ACCOUNTS.U2.name);
   await bookFlight('FB4', 'U6', 'F9', ACCOUNTS.U6.name);
   await bookFlight('FB5', 'U2', 'F5', ACCOUNTS.U2.name);
+  // CHG1: U1's booking for the change bonus, so FB1 (protected) and FB3 (fallback refund 500) stay untouched.
+  await bookFlight('CHG1', 'U1', 'F4', ACCOUNTS.U1.name);
   // FB2: U1's cancelled booking, with a real refund in the Stripe dashboard (STR).
   await bookFlight('FB2', 'U1', 'F5', ACCOUNTS.U1.name);
   await sessions.U1.post(`/flight-bookings/${bookings.FB2.bookingId}/cancel`);
@@ -704,30 +710,43 @@ async function reapply() {
     if (user) ids[key] ??= String(user._id);
   }
 
+  // --only U4,HOLD-F5,S1 re-creates just those rows, e.g. "--only HOLD-F5" right before FLT-S08.
+  const only = option('only')?.split(',').map(row => row.trim().toUpperCase());
+  const wanted = row => !only || only.includes(row);
+
+  if (wanted('U4')) {
   step('U4', '5 failed logins, locked for 15 minutes');
   await User.updateOne({ email: ACCOUNTS.U4.email }, { $set: { failedLoginAttempts: 0, lockedUntil: null } });
   for (let i = 0; i < 5; i += 1) await new Session('U4').post('/auth/login', { email: ACCOUNTS.U4.email, password: `wrong-${i}-${password}` }).catch(() => undefined);
   const locked = await User.findOne({ email: ACCOUNTS.U4.email }).select('+failedLoginAttempts +lockedUntil').lean();
   out.notes.U4 = `Locked until ${locked?.lockedUntil?.toISOString() ?? 'NOT LOCKED - check the login lock'} (${locked?.failedLoginAttempts} failed attempts).`;
+  }
 
+  // HOLD-F5 belongs to X10, an extra traveler no scenario touches. Not U7: ADM-S02 resets U7's password live, after
+  // which a re-apply could no longer sign U7 in.
+  if (wanted('HOLD-F5')) {
   step('HOLD-F5', 'Pending Payment hold on F5 (10 minutes)');
   const f5 = await model('Flight').findOne({ flightNumber: 'NW501' }).lean();
   const f5Economy = await model('CabinInventory').findOne({ flightId: f5._id, cabinClass: 'ECONOMY' }).lean();
-  const holder = sessions.U7 ?? await login('U7');
-  await model('FlightBooking').updateMany({ userId: ids.U7, 'segments.flightId': f5._id, status: 'PENDING' }, { $set: { holdExpiresAt: new Date(Date.now() - 60_000) } });
+  const holder = sessions.X10 ?? await login('X10');
+  await model('FlightBooking').updateMany({ userId: ids.X10, 'segments.flightId': f5._id, status: 'PENDING' }, { $set: { holdExpiresAt: new Date(Date.now() - 60_000) } });
   await service('flight-bookings/flight-bookings.service.js', 'FlightBookingsService').expireOverdueHolds();
   const hold = await holder.post('/flight-bookings/hold', {
     segments: [{ flightId: String(f5._id), cabinId: String(f5Economy._id) }],
-    passengers: [passenger(ACCOUNTS.U7.name, 'EGHOLD5')],
+    passengers: [passenger(ACCOUNTS.X10.name, 'EGHOLD5')],
   });
   const holdId = idOf(hold, 'flightBookingId');
   const holdExpiry = (await model('FlightBooking').findById(holdId).lean()).holdExpiresAt;
-  out.notes['HOLD-F5'] = `U7 holds booking ${holdId} on F5 (NW501) until ${holdExpiry?.toISOString()}.`;
+  out.notes['HOLD-F5'] = `X10 (${ACCOUNTS.X10.email}) holds booking ${holdId} on F5 (NW501) until ${holdExpiry?.toISOString()}.`;
   out.ids['HOLD-F5'] = holdId;
+  }
 
+  if (wanted('S1')) {
   step('S1', 'U2 session inactive for more than 30 minutes');
   const u2 = new Session('U2');
-  await u2.post('/auth/login', { email: ACCOUNTS.U2.email, password });
+  await u2.post('/auth/login', { email: ACCOUNTS.U2.email, password }).catch(error => {
+    throw new Error(`${error.message}. S1 signs U2 in with the seed password: if U2's password was changed during the evaluation, use the S1 cookies made before.`);
+  });
   const session = await model('AuthSession').findOne({ userId: ids.U2 }).sort({ createdAt: -1 });
   await model('AuthSession').updateOne({ _id: session._id }, { $set: { lastActivityAt: new Date(Date.now() - 45 * 60_000) } }, { timestamps: false });
   const cookieFile = join(here, 's1-session.local.txt');
@@ -737,6 +756,7 @@ async function reapply() {
     ...[...u2.cookies].map(([name, value]) => `${name}=${value}`), '',
   ].join('\n'), { mode: 0o600 });
   out.notes.S1 = `Session ${session._id} backdated to ${new Date(Date.now() - 45 * 60_000).toISOString()}; cookies in ${cookieFile} (git-ignored).`;
+  }
 }
 
 // ---------- verify ----------
@@ -779,6 +799,15 @@ async function verify() {
   await check('F5 / FB5', 'Confirmed booking on F5', async () => must(await model('FlightBooking').exists({ 'segments.flightId': (await flight('NW501'))._id, status: 'CONFIRMED', userId: (await user('U2'))._id }), 'missing'));
   await check('HOLD-F5', 'Pending hold on F5 still valid (re-apply right before FLT-S08)', async () => must(await model('FlightBooking').exists({ 'segments.flightId': (await flight('NW501'))._id, status: 'PENDING', holdExpiresAt: { $gt: now } }), 'no live hold'));
   await check('F6 / FB6', 'Departed flight, U1 past booking', async () => { const f = await flight('NW601'); return must(f.status === 'DEPARTED' && await model('FlightBooking').exists({ 'segments.flightId': f._id, userId: (await user('U1'))._id }), 'differs'); });
+  await check('BON-CHG', 'CHG1 (U1) Confirmed on F4; NW402 and NW403 on the same route with free Economy seats', async () => {
+    const f4 = await flight('NW401');
+    const confirmed = await model('FlightBooking').countDocuments({ 'segments.flightId': f4._id, status: 'CONFIRMED', userId: (await user('U1'))._id });
+    const alternatives = await Promise.all(['NW402', 'NW403'].map(async number => {
+      const f = await flight(number);
+      return f?.status === 'SCHEDULED' && String(f.departureAirportId) === String(f4.departureAirportId) && String(f.arrivalAirportId) === String(f4.arrivalAirportId) && free(await cabin(number)) > 0;
+    }));
+    return must(confirmed >= 2 && alternatives.every(Boolean), `U1 has ${confirmed} Confirmed on F4 (FB1 + CHG1 expected); alternatives ${alternatives}`);
+  });
   await check('F9 / FB4', 'AL4 flight with U6 Confirmed booking', async () => must(await model('FlightBooking').exists({ 'segments.flightId': (await flight('OJ901'))._id, status: 'CONFIRMED', userId: (await user('U6'))._id }), 'missing'));
   await check('FB2', 'U1 cancelled booking', async () => must((await bookingsOf('U1', 'FlightBooking', { status: 'CANCELLED' })).length >= 1, 'missing'));
   await check('FB7', 'U2 expired booking, PaymentIntent cancelled', async () => { const [b] = await bookingsOf('U2', 'FlightBooking', { status: 'EXPIRED' }); return must(b && await model('Payment').exists({ flightBookingId: b._id, status: { $ne: 'SUCCEEDED' } }), 'missing'); });
@@ -864,7 +893,9 @@ function report() {
   Object.assign(out.ids, ids, { flights, hotels, rooms, bookings });
   out.notes.F7 = `F7 ${flights.F7?.number} CAI -> HND: departs ${flights.F7?.departureLocal} = ${flights.F7?.departureUtc} UTC; arrives ${flights.F7?.arrivalLocal} = ${flights.F7?.arrivalUtc} UTC.`;
   out.notes.EMPTY = `No flights LHR -> JFK on ${d(5)} (or any date).`;
-  out.notes['NEW-MOD / AL3 / H3'] = 'Not seeded. Prepare an unused email, a temporary password, a provider name/code and a logo or photo from evaluation/test-files.';
+  const tag = D.replaceAll('-', '');
+  out.notes['NEW-MOD / AL3 / H3'] = `Not seeded (they are created live). Unused emails: new.moderator.${tag}@eval.example.com (ADM-S01) and new.traveler.${tag}@eval.example.com (ACC-S01 registration); temporary password of your choice. AL3: airline "Delta Wings", code DW, logo evaluation/test-files/airline-logo.png. H3: "Luxor Palm Lodge", 8 Television Street, Luxor (official city), photo evaluation/test-files/valid.jpg.`;
+  out.notes['BON-CHG'] = `Only if FLT-27 is claimed: sign in as U1, open booking CHG1 (${bookings.CHG1?.reference ?? 'see ids.bookings.CHG1'}) on F4 NW401 CAI -> LHR ${d(5)} and change it to NW402 on ${d(6)} (Economy 1,200: pay 200 through Stripe) or NW403 on ${d(7)} (Economy 800: refund 200). FB1 and FB3 stay untouched.`;
   out.notes.IMG = `Test files in ${testFilesDir}: valid.jpg, valid.png, doc.pdf, big.jpg (> 5 MB), image-1..6.png, airline-logo.png.`;
   out.notes.FXF = 'Set FXRATES_API_URL=http://127.0.0.1:9/latest in the backend .env, restart, then run "reapply --stale-fx" so the cached rates are from yesterday: the API call fails and the app falls back to the last cached rates.';
   writeFileSync(outputFile, `${JSON.stringify(out, null, 2)}\n`);
@@ -887,7 +918,8 @@ async function main() {
     }
     await reapply();
     writeFileSync(outputFile, `${JSON.stringify(out, null, 2)}\n`);
-    console.log(Object.entries(out.notes).filter(([k]) => ['U4', 'HOLD-F5', 'S1', 'FXF'].includes(k)).map(([k, v]) => `  ${k}: ${v}`).join('\n'));
+    const shown = option('only')?.split(',').map(row => row.trim().toUpperCase()) ?? ['U4', 'HOLD-F5', 'S1', 'FXF'];
+    console.log(Object.entries(out.notes).filter(([k]) => shown.includes(k)).map(([k, v]) => `  ${k}: ${v}`).join('\n'));
   }
 }
 

@@ -1,0 +1,114 @@
+# `next build` output (row BUILD of the evaluation Seed List, scenario REN-S05)
+#
+# Frontend revision: 4e3dee7 (PR #251 head; this commit changes no frontend code).
+# Built with `cd frontend && npx next build` on 2026-12-12, Node v22.23.5, with the backend running against a dry-run evaluation
+# seed, so the newest published posts were prerendered (their ids are from that throwaway database).
+# Legend: ○ static, ● SSG/ISR (generateStaticParams, Revalidate column), ƒ dynamic. Rendering choices: docs/m2/RENDERING.md.
+# To refresh it from the evaluated version, with the backend running on the evaluation database:
+#   cd frontend && npx next build 2>&1 | tee ../docs/m2/next-build-output.txt
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 24ms
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.8s
+  Running TypeScript ...
+  Finished TypeScript in 1400ms ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/24) ...
+  Generating static pages using 3 workers (6/24) 
+  Generating static pages using 3 workers (12/24) 
+  Generating static pages using 3 workers (18/24) 
+✓ Generating static pages using 3 workers (24/24) in 580ms
+  Finalizing page optimization ...
+
+Route (app)                                Revalidate  Expire
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /account/profile
+├ ○ /account/security
+├ ƒ /admin
+├ ƒ /admin/accounts
+├ ƒ /admin/analytics
+├ ƒ /admin/audit-logs
+├ ƒ /admin/bookings
+├ ƒ /admin/content
+├ ƒ /admin/moderators
+├ ƒ /admin/providers
+├ ƒ /admin/reports
+├ ƒ /api/[...path]
+├ ƒ /api/payments/webhook
+├ ƒ /api/revalidate
+├ ● /authors/[id]/[[...pages]]
+├ ƒ /blog
+├   /blog/[id]
+│ ├ ● /blog/6b1dcac1676346e60a2e7c2d               5m      1y
+│ ├ ● /blog/6b1dcac1676346e60a2e7c2c               5m      1y
+│ ├ ● /blog/6b1dcac0676346e60a2e7bd3               5m      1y
+│ └ ● [+7 more paths]
+├ ƒ /blog/[id]/edit
+├ ƒ /blog/[id]/preview
+├ ƒ /blog/mine
+├ ƒ /blog/new
+├ ƒ /bookings
+├ ƒ /bookings/flights
+├ ƒ /bookings/flights/[id]
+├ ƒ /bookings/flights/[id]/change
+├ ƒ /bookings/flights/[id]/ticket
+├ ƒ /bookings/flights/new
+├ ƒ /bookings/hotels
+├ ƒ /bookings/hotels/[id]
+├ ƒ /bookings/hotels/new
+├ ƒ /checkout/[type]/[bookingId]
+├ ƒ /checkout/result
+├ ƒ /dev/ui
+├ ƒ /dev/ui/booking
+├ ƒ /dev/ui/data-table
+├ ƒ /dev/ui/favorites
+├ ƒ /dev/ui/hotel-bookings
+├ ƒ /dev/ui/itineraries
+├ ƒ /dev/ui/payments
+├ ƒ /dev/ui/report-action
+├ ƒ /explore/itineraries
+├ ● /explore/itineraries/[id]/[[...days]]
+├ ƒ /favorites
+├ ƒ /flights
+├ ƒ /flights/[id]
+├ ○ /forgot-password
+├ ƒ /hotels
+├ ƒ /hotels/[id]
+├ ○ /icon.svg
+├ ƒ /itineraries
+├ ƒ /itineraries/[id]
+├ ƒ /itineraries/[id]/edit
+├ ƒ /itineraries/[id]/flights
+├ ƒ /itineraries/[id]/hotels
+├ ƒ /itineraries/new
+├ ○ /login
+├ ƒ /moderator/airline
+├ ƒ /moderator/airline/flights
+├ ƒ /moderator/airline/flights/[id]
+├ ƒ /moderator/airline/flights/new
+├ ƒ /moderator/airline/passengers
+├ ƒ /moderator/airline/policies
+├ ƒ /moderator/hotel
+├ ƒ /moderator/hotel/availability
+├ ƒ /moderator/hotel/policies
+├ ƒ /moderator/hotel/reservations
+├ ƒ /moderator/hotel/rooms
+├ ƒ /moderator/hotel/rooms/new
+├ ƒ /notifications
+├ ○ /opengraph-image
+├ ○ /register
+├ ○ /reset-password
+├ ○ /robots.txt
+├ ○ /sitemap.xml                                   1h      1y
+├ ○ /verify-email
+└ ƒ /workspace/[role]
+
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

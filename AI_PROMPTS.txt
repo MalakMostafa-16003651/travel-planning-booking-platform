@@ -1822,3 +1822,20 @@ Verification: git diff --check passed; all 46 PRs appear in the log index; table
 the merged develop tree matched the reviewed PR head. No backend or frontend tests were run because
 no code changed.
 ================================================
+
+================================================
+Date: 2026-12-12
+Student: 16001313 (Person 7)
+Tool: Claude Code (Anthropic)
+Related Requirements: Final evaluation Seed List (all rows), REN-S05 build output, FLT-27 bonus data
+
+Prompt:
+i have my eval tmrw and there some things needed i will give you the thing they posted for us so i
+want you to check everythng against it and my teams are doing seeds so see what i can do
+(attached: the evaluation preparation guide and two teammates' seed scripts)
+
+How the output was used:
+The AI compared each Seed List row with the #251 seed, ran it on a throwaway database without real
+Stripe keys, moved the F5 hold to an account no scenario changes, added flight-change bonus data and
+saved the next build output. Details and checks: docs/work-logs/16001313.md (2026-12-12).
+================================================

@@ -8,6 +8,7 @@ evaluation date **D**, and re-creates the rows that expire right before the slot
 | `npm run seed:eval -- --date 2026-12-14` | Seeds an empty database (refuses if the evaluation accounts already exist) |
 | `npm run seed:eval:reset -- --date 2026-12-14 --confirm <database>` | Deletes **every record** in that database except the reference data (countries, cities, attractions, airports, currencies), then seeds again. Use after the evaluation, or to start over |
 | `npm run seed:eval:reapply -- --date 2026-12-14` | **Right before the slot**: U4's 15-minute login lock, HOLD-F5 (10-minute hold), S1 (U2 session idle > 30 min) |
+| `npm run seed:eval:reapply -- --date 2026-12-14 --only HOLD-F5` | Just one row again (also `U4`, `S1`, comma-separated). Run `--only HOLD-F5` right before FLT-S08 if more than 10 minutes passed |
 | `npm run seed:eval:reapply -- --date 2026-12-14 --stale-fx` | Also makes the cached rates "yesterday's", for the FX failure test (FXF) |
 | `npm run seed:eval:verify -- --date 2026-12-14` | Read-only: checks every row and prints OK / FAIL |
 
@@ -28,7 +29,8 @@ On Windows use `npm.cmd`. `--fake-stripe` is for dry runs only (fake PaymentInte
 
 - `accounts.local.json`: the password and every account (A1, U1–U7, M1–M6, X1–X10) with its email and id.
 - `seed-output.local.json`: every id (flights, rooms, bookings with booking references, posts, reports …) and the
-  notes for the TA: F7 local and UTC times, the EMPTY route, the U4 lock time, the HOLD-F5 hold, S1.
+  notes for the TA: F7 local and UTC times, the EMPTY route, the U4 lock time, the HOLD-F5 hold, S1, BON-CHG, and
+  ready-to-use unused emails and provider details for the rows created live (NEW-MOD, ACC-S01 registration, AL3, H3).
 - `s1-session.local.txt`: the S1 cookies to paste into the browser for ACC-S06.
 - `test-files/`: valid.jpg, valid.png, doc.pdf, big.jpg (> 5 MB), image-1..6.png, airline-logo.png (row IMG).
 
@@ -44,6 +46,9 @@ X1–X10 are extra travelers for the eleven H1 reviews and the Luxor search set.
   once, which sends the schedule-change notification), F5 NW501 CAI→CDG D+14 (FB5 U2), F6 NW601 CAI→RUH departed
   (FB6 U1, past), F7 NW701 CAI→HND (Cairo → Tokyo time zones), F8 SS801 DXB→CAI, F9 OJ901 CAI→FRA (FB4 U6),
   F10 SS100 DXB→CAI D+5, F11 SS101 CAI→DXB D+8. FB2 is U1's cancelled and refunded booking; FB7 is U2's expired hold.
+  HOLD-F5 belongs to X10, an extra traveler no scenario touches (U7's password is reset live in ADM-S02).
+  **BON-CHG** (only if FLT-27 is claimed): U1's booking CHG1 on F4 can be changed to NW402 CAI→LHR D+6 (Economy 1,200:
+  pay 200 through Stripe) or NW403 CAI→LHR D+7 (Economy 800: refund 200). FB1 and FB3 are not used for it.
   EMPTY: there are no flights LHR→JFK.
 - **Hotels**: H1 Corniche Palace Cairo (M3; 3 photos; 14:00/12:00; tiers; rooms 101–108 as R1–R8, R5 blocked
   D+5–D+9), H2 Zamalek Garden Hotel (M4; two rooms at 800, no reviews), H4 Karnak View Luxor (M6).

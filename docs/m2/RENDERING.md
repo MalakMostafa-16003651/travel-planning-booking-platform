@@ -4,7 +4,8 @@ Different pages have different needs, so the app does not use one strategy every
 **content that is the same for every visitor and changes rarely is static or ISR; anything that depends on who
 is signed in, or on a search the visitor typed, is rendered per request (dynamic SSR); browser interactivity is a
 Client Component.** `next build` prints the result: `○` static, `●` SSG/ISR (uses `generateStaticParams`),
-`ƒ` dynamic. Save that output for the evaluation (seed list row BUILD).
+`ƒ` dynamic. Save that output for the evaluation (seed list row BUILD); the current one is in
+[next-build-output.txt](next-build-output.txt).
 
 | Page / feature | Route | Strategy | Why |
 | --- | --- | --- | --- |
