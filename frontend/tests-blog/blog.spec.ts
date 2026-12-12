@@ -195,11 +195,16 @@ test.describe('BLG-01, BLG-03, BLG-04, BLG-08: writing posts', () => {
     // Tag pages are cached for everyone: this read puts "no posts" in the cache.
     await page.goto(`/blog?tag=${tag}`);
     await expect(main(page).getByText('No results', { exact: true })).toBeVisible();
-    // The author sees their own draft; a guest gets Not found.
+    // The public post page is ISR and shows published posts only. The author previews their draft (dynamic);
+    // a guest gets Not found on both.
     await page.goto(`/blog/${postId}`);
+    await main(page).getByRole('link', { name: 'open your preview' }).click();
+    await expect(page).toHaveURL(new RegExp(`/blog/${postId}/preview$`));
     await expect(main(page).getByText('Draft: only you can see it')).toBeVisible();
     const guest = await otherPerson(browser);
     await guest.page.goto(`/blog/${postId}`);
+    await expect(guest.page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await guest.page.goto(`/blog/${postId}/preview`);
     await expect(guest.page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 
     await page.goto(`/blog/${postId}/edit`);
@@ -680,7 +685,7 @@ test.describe('BLG-12, GEN-10, ACC-12: author page and visibility', () => {
     await fixture('hide', { post: postId });
     await guest.page.goto(`/blog/${postId}`);
     await expect(guest.page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-    await page.goto(`/blog/${postId}`);
+    await page.goto(`/blog/${postId}/preview`);
     await expect(main(page).getByText('Hidden by a moderator: only the author and admins can see it')).toBeVisible();
     await expect(main(page).getByText('Comments open once the post is published and visible to everyone.')).toBeVisible();
 

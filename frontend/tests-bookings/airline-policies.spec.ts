@@ -3,7 +3,7 @@ import { api, fixture, main, signIn, type Account, type Flight } from './support
 
 // FLT-08 and FLT-09 (airline policies) and assigned-airline isolation, against the disposable backend.
 const baseURL = 'http://localhost:3111';
-const PRICE = 'Price per extra bag (USD)';
+const PRICE = 'Price per extra bag (EGP)';
 const MAX = 'Max extra bags per passenger';
 const DAYS = 'Days before departure (at least)';
 const PERCENT = 'Refund %';

@@ -118,7 +118,7 @@ const FAKE_STRIPE_JS = `(() => {
 const main = (page: Page) => page.locator('#main-content');
 
 async function acceptPolicies(page: Page) {
-  await expect(page.getByRole('button', { name: /^Pay \$/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Pay EGP/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Accept policies' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /accept these cancellation/ }).check();
   await page.getByRole('button', { name: 'Accept policies' }).click();
@@ -196,7 +196,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     const id = await hold(page, [flight]);
     await page.goto(`/checkout/flight/${id}`);
     await acceptPolicies(page);
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toBeEnabled();
     await expect(page.getByRole('timer')).toHaveText(/^(9|10):\d\d$/);
 
     // B signs in from another tab of the same browser; A's checkout tab regains focus.
@@ -207,8 +207,8 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await expect(main(page).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
     await expect(main(page).getByText(flight.flightNumber)).toHaveCount(0);
-    await expect(main(page).getByText('$150.00')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+    await expect(main(page).getByText('EGP 150.00')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay EGP/ })).toHaveCount(0);
     await expect(main(page).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', `/login?returnTo=${encodeURIComponent(`/checkout/flight/${id}`)}`);
 
     // Meanwhile the hold gets shorter on the server. When the owner signs in again, checkout is read again
@@ -218,7 +218,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await page.bringToFront();
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('$150.00');
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('EGP 150.00');
     await expect(page.getByRole('timer')).toHaveText(/^[0-2]:\d\d$/);
     expect(await page.evaluate(() => (window as unknown as { __fakeStripe: { confirmations: unknown[] } }).__fakeStripe.confirmations.length)).toBe(0);
 
@@ -232,7 +232,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await page.bringToFront();
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByRole('heading', { name: 'Your hold has expired' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay EGP/ })).toHaveCount(0);
   });
 
   test('checkout waits for the browser session to confirm the traveler the page was read for', async ({ page }) => {
@@ -252,7 +252,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await page.goto(`/checkout/flight/${id}`);
     await expect(main(page).getByText('Checking the signed-in account…')).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Pay EGP/ })).toHaveCount(0);
     release();
     await expect(main(page).getByRole('heading', { name: 'Your account changed' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Payment summary' })).toHaveCount(0);
@@ -261,7 +261,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await page.unroute('**/api/auth/me');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByRole('heading', { name: 'Pay for your flight' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('$150.00');
+    await expect(page.getByRole('complementary', { name: 'Payment summary' })).toContainText('EGP 150.00');
   });
 
   test('policies must be accepted first; a paid booking is confirmed only by the signed webhook', async ({ page }) => {
@@ -271,11 +271,11 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     await page.goto(`/checkout/flight/${id}`);
 
     const summary = page.getByRole('complementary', { name: 'Payment summary' });
-    await expect(summary).toContainText('$150.00');
+    await expect(summary).toContainText('EGP 150.00');
     await expect(summary).toContainText(`CAI to DXB · ${flight.flightNumber}`);
     await expect(page.getByRole('timer')).toBeVisible();
     await expect(main(page).getByText('21 days or more before departure: 100% back')).toBeVisible();
-    await expect(main(page).getByText(`Nile Air (${flight.flightNumber}): $30.00 per extra bag, up to 2 per traveler`)).toBeVisible();
+    await expect(main(page).getByText(`Nile Air (${flight.flightNumber}): EGP 30.00 per extra bag, up to 2 per traveler`)).toBeVisible();
     for (const width of [360, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `width ${width}`).toBeLessThanOrEqual(0);
@@ -287,7 +287,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     expect(early.body.message).toContain('accept the current booking policies');
     await acceptPolicies(page);
 
-    const pay = page.getByRole('button', { name: 'Pay $150.00' });
+    const pay = page.getByRole('button', { name: 'Pay EGP 150.00' });
     await expect(pay).toBeEnabled();
     await pay.dblclick(); // One payment confirmation, however eager the click.
     await expect(page).toHaveURL(new RegExp(`/checkout/result\\?type=flight&bookingId=${id}&paymentId=[0-9a-f]{24}$`));
@@ -301,7 +301,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     expect(payment.status).toBe('PENDING');
     expect((await fixture<{ status: number }>('paid', { intent: payment.intent })).status).toBe(200);
     await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toBeVisible();
-    await expect(main(page).getByText('We received $150.00 and your booking is confirmed.')).toBeVisible();
+    await expect(main(page).getByText('We received EGP 150.00 and your booking is confirmed.')).toBeVisible();
     await page.getByRole('link', { name: 'View your ticket' }).click();
     await expect(page).toHaveURL(`/bookings/flights/${id}/ticket`);
 
@@ -316,11 +316,11 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     const id = await hold(page, [flight]);
     await page.goto(`/checkout/flight/${id}`);
     await acceptPolicies(page);
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toBeEnabled();
     const first = await paymentFor({ booking: id });
 
     await page.evaluate(() => { (window as unknown as { __fakeStripe: { next: string } }).__fakeStripe.next = 'decline'; });
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(main(page).getByText('Your payment did not go through')).toBeVisible();
     await expect(main(page).getByText('Your card was declined.')).toBeVisible();
     // Stripe's side of the decline: the signed payment_intent.payment_failed webhook.
@@ -328,14 +328,14 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     expect((await paymentFor({ booking: id })).status).toBe('FAILED');
 
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toBeEnabled();
     const second = await paymentFor({ booking: id });
     expect(second.paymentId).toBe(first.paymentId); // Same Payment record, retried.
     expect(second.intent).not.toBe(first.intent); // New PaymentIntent.
     expect(second.status).toBe('PENDING');
 
     await page.evaluate(() => { (window as unknown as { __fakeStripe: { next: string } }).__fakeStripe.next = 'succeed'; });
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page).toHaveURL(/\/checkout\/result\?/);
     await fixture('paid', { intent: second.intent });
     await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toBeVisible();
@@ -347,7 +347,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     const id = await hold(page, [flight]);
     await page.goto(`/checkout/flight/${id}`);
     await acceptPolicies(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     const payment = await paymentFor({ booking: id });
     await fixture('declined', { intent: payment.intent, message: 'Your card has insufficient funds.' });
@@ -359,7 +359,7 @@ test.describe('PAY-01 and PAY-02: flight checkout', () => {
     // The policies did not change, so the stored acceptance still counts and is not asked for again.
     await expect(main(page).getByText(/Policies accepted on \d/)).toBeVisible();
     // POST /payments answers "The last payment failed. Use POST /api/payments/<id>/retry"; checkout follows it.
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toBeEnabled();
     const retried = await paymentFor({ booking: id });
     expect(retried.intent).not.toBe(payment.intent);
     expect(retried.status).toBe('PENDING');
@@ -413,7 +413,7 @@ test.describe('ACC-10/ACC-11 and the email gate', () => {
     await acceptPolicies(page);
     await expect(main(page).getByText('Verify your email before booking.')).toBeVisible();
     await expect(main(page).getByRole('link', { name: 'Verify your email' })).toHaveAttribute('href', `/verify-email?returnTo=${encodeURIComponent(`/checkout/flight/${id}`)}`);
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toHaveCount(0);
   });
 });
 
@@ -434,11 +434,11 @@ test.describe('FLT-27: higher-fare flight change', () => {
     await page.goto(`/checkout/flight-change/${changeId}`);
     await expect(page.getByRole('heading', { name: 'Pay the fare difference' })).toBeVisible();
     const summary = page.getByRole('complementary', { name: 'Payment summary' });
-    await expect(summary).toContainText('$60.00');
+    await expect(summary).toContainText('EGP 60.00');
     await expect(summary).toContainText(`New flight: CAI to DXB · ${next.flightNumber}`);
     await expect(main(page).getByRole('heading', { name: 'Your change' })).toBeVisible();
     await acceptPolicies(page);
-    await page.getByRole('button', { name: 'Pay $60.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 60.00' }).click();
     await expect(page).toHaveURL(new RegExp(`/checkout/result\\?type=flight-change&bookingId=${changeId}&`));
     const payment = await paymentFor({ change: changeId });
     await fixture('paid', { intent: payment.intent });
@@ -469,14 +469,14 @@ test.describe('PAY-01 and PAY-02: hotel checkout', () => {
     const summary = page.getByRole('complementary', { name: 'Payment summary' });
     await expect(summary).toContainText(hotel.hotelName);
     await expect(summary).toContainText('3 nights');
-    await expect(summary).toContainText('$375.00');
+    await expect(summary).toContainText('EGP 375.00');
     await expect(main(page).getByText('14 days or more before check-in: 100% back')).toBeVisible();
     await expect(main(page).getByText('3 days or more before check-in: 50% back')).toBeVisible();
     await expect(main(page).getByText('Check-in from 15:00 · Check-out by 11:00 (hotel local time)')).toBeVisible();
     await expect(main(page).getByRole('heading', { name: 'Extra baggage' })).toHaveCount(0);
 
     await acceptPolicies(page);
-    await page.getByRole('button', { name: 'Pay $375.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 375.00' }).click();
     await expect(page).toHaveURL(new RegExp(`/checkout/result\\?type=hotel&bookingId=${id}&`));
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     const payment = await paymentFor({ hotel: id });
@@ -498,7 +498,7 @@ test.describe('Edge cases from review', () => {
 
   test('a payment that succeeds after the hold ended is not "confirmed": it is refunded', async ({ page }) => {
     const id = await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     const payment = await paymentFor({ booking: id });
     await fixture('hold-ends', { booking: id });
@@ -506,7 +506,7 @@ test.describe('Edge cases from review', () => {
     expect((await paymentFor({ booking: id })).status).toBe('SUCCEEDED'); // The money arrived...
     await expect(page.getByRole('heading', { name: 'Your hold ended before the payment completed' })).toBeVisible();
     await expect(main(page).getByText('If you were charged, the full amount is refunded')).toBeVisible();
-    await expect(main(page).getByRole('region', { name: 'Payment' })).toContainText('$150.00');
+    await expect(main(page).getByRole('region', { name: 'Payment' })).toContainText('EGP 150.00');
     await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'View your ticket' })).toHaveCount(0);
     // ...and a fresh server render says the same.
@@ -516,7 +516,7 @@ test.describe('Edge cases from review', () => {
 
   test('an amount mismatch is sent to an admin, with no retry', async ({ page }) => {
     const id = await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     const payment = await paymentFor({ booking: id });
     await fixture('paid', { intent: payment.intent, amount: 100 });
@@ -526,7 +526,7 @@ test.describe('Edge cases from review', () => {
 
   test('Back from a submitted payment does not offer to pay the same intent again', async ({ page }) => {
     const id = await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(`/checkout/flight/${id}`);
@@ -552,19 +552,19 @@ test.describe('Edge cases from review', () => {
 
   test('reloading after accepting keeps the stored acceptance and reuses the open payment', async ({ page }) => {
     const id = await heldCheckout(page);
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toBeEnabled();
     const first = await paymentFor({ booking: id });
     await page.reload();
     // The server already stored the acceptance of these exact policies, so it is not asked for again.
     await expect(main(page).getByText('Policies accepted')).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /accept these cancellation/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Pay $150.00' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Pay EGP 150.00' })).toBeEnabled();
     expect((await paymentFor({ booking: id })).intent).toBe(first.intent);
   });
 
   test('the result page trusts neither the query string nor a mismatched type', async ({ page }) => {
     const id = await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page).toHaveURL(/\/checkout\/result\?/);
     const paymentId = new URL(page.url()).searchParams.get('paymentId')!;
     await page.goto(`/checkout/result?type=hotel&bookingId=${id}&paymentId=${paymentId}`);
@@ -575,7 +575,7 @@ test.describe('Edge cases from review', () => {
 
   test('the result page stops and offers sign-in when the session ends', async ({ page, context }) => {
     await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     await context.clearCookies();
     await expect(main(page).getByText('Your session has ended', { exact: true })).toBeVisible();
@@ -584,7 +584,7 @@ test.describe('Edge cases from review', () => {
 
   test('an old result link for a paid, then cancelled booking says so (not "hold ended")', async ({ page }) => {
     const id = await heldCheckout(page);
-    await page.getByRole('button', { name: 'Pay $150.00' }).click();
+    await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
     await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
     const resultUrl = new URL(page.url()).pathname + new URL(page.url()).search;
     await fixture('paid', { intent: (await paymentFor({ booking: id })).intent });
@@ -595,7 +595,7 @@ test.describe('Edge cases from review', () => {
     await page.goto(resultUrl);
     await expect(page.getByRole('heading', { name: 'This booking was paid and later cancelled' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your hold ended before the payment completed' })).toHaveCount(0);
-    await expect(main(page).getByRole('region', { name: 'Payment' })).toContainText('$150.00');
+    await expect(main(page).getByRole('region', { name: 'Payment' })).toContainText('EGP 150.00');
     await expect(main(page).getByRole('region', { name: 'Refund' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/flights/${id}`);
   });
@@ -613,7 +613,7 @@ test.describe('Edge cases from review', () => {
 
     try {
       const firstPoll = page.waitForRequest(statusUrl);
-      await page.getByRole('button', { name: 'Pay $150.00' }).click();
+      await page.getByRole('button', { name: 'Pay EGP 150.00' }).click();
       await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
       const request = await firstPoll;
       const { paymentId, intent } = await paymentFor({ booking: id });

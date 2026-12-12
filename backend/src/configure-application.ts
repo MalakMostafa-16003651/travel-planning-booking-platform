@@ -3,6 +3,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationError } from 'class-validator';
 import { STATUS_CODES } from 'node:http';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter';
+import { PublicContentRevalidationInterceptor } from './common/revalidation/public-content-revalidation.interceptor';
 import { ACCESS_TOKEN_COOKIE, PASSWORD_CHANGE_TOKEN_COOKIE } from './auth/auth.constants';
 
 function validationException(errors: ValidationError[]): BadRequestException {
@@ -43,10 +44,11 @@ export function configureApplication(app: INestApplication): void {
     exceptionFactory: validationException,
   }));
   app.useGlobalFilters(new ApiExceptionFilter());
+  app.useGlobalInterceptors(new PublicContentRevalidationInterceptor());
 
   const config = new DocumentBuilder()
     .setTitle('Travel Planning and Booking Platform API')
-    .setDescription('Milestone 1 backend for the Travel Planning and Booking Platform (GIU Software Project I, Winter 2026). Accounts and administration, airlines/flights and flight bookings, hotels/rooms and hotel bookings with reviews, Stripe test-mode payments and refunds, itineraries with budgets and exchange rates, the blog, reports/moderation, notifications and audit logs. Each operation names the requirement IDs it implements. Authentication uses httpOnly cookies set by POST /api/auth/login; Swagger UI sends them automatically. Booking and provider prices are integer minor units of USD (cents); Payment, Refund and booking-policy amounts are major units (dollars) (PAY-04). Lists are paginated with 10 items per page (GEN-05).')
+    .setDescription('Milestone 1 backend for the Travel Planning and Booking Platform (GIU Software Project I, Winter 2026). Accounts and administration, airlines/flights and flight bookings, hotels/rooms and hotel bookings with reviews, Stripe test-mode payments and refunds, itineraries with budgets and exchange rates, the blog, reports/moderation, notifications and audit logs. Each operation names the requirement IDs it implements. Authentication uses httpOnly cookies set by POST /api/auth/login; Swagger UI sends them automatically. The single platform currency is EGP (PAY-04). Booking and provider prices are integer minor units (piastres, 100 = 1 EGP); Payment, Refund and booking-policy amounts are major units (EGP). Lists are paginated with 10 items per page (GEN-05).')
     .addCookieAuth(ACCESS_TOKEN_COOKIE, { type: 'apiKey', in: 'cookie' }, 'accessToken')
     .addCookieAuth(PASSWORD_CHANGE_TOKEN_COOKIE, { type: 'apiKey', in: 'cookie' }, 'passwordChangeToken')
     .setVersion('0.1.0')

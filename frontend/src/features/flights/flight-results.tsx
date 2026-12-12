@@ -151,8 +151,8 @@ export function FlightResults({ criteria, page, sortBy, minPrice = '', maxPrice 
           {CABIN_CLASSES.map(c => <option key={c} value={c}>{cabinLabel(c)}</option>)}
         </Select>
       </FormField>
-      <FormField id="fr-min" label="Min price (USD)"><Input type="number" min={0} inputMode="decimal" value={min} onChange={e => setMin(e.target.value)} /></FormField>
-      <FormField id="fr-max" label="Max price (USD)"><Input type="number" min={0} inputMode="decimal" value={max} onChange={e => setMax(e.target.value)} /></FormField>
+      <FormField id="fr-min" label="Min price (EGP)"><Input type="number" min={0} inputMode="decimal" value={min} onChange={e => setMin(e.target.value)} /></FormField>
+      <FormField id="fr-max" label="Max price (EGP)"><Input type="number" min={0} inputMode="decimal" value={max} onChange={e => setMax(e.target.value)} /></FormField>
       <div className="grid gap-2 sm:col-span-2 lg:col-span-4">
         <div><Button variant="secondary" onClick={applyPrices}>Apply price filter</Button></div>
         {priceError && <p role="alert" className="m-0 text-sm text-danger">{priceError}</p>}

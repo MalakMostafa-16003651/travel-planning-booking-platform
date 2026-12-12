@@ -23,6 +23,8 @@ export function plural(count: number, word: string): string {
 }
 
 export const postHref = (postId: string) => `/blog/${encodeURIComponent(postId)}`;
+/** The author's own view (dynamic): drafts and hidden posts included. */
+export const postPreviewHref = (postId: string) => `/blog/${encodeURIComponent(postId)}/preview`;
 export const authorHref = (userId: string) => `/authors/${encodeURIComponent(userId)}`;
 
 /** The /blog URL keeps the keyword, tag and page, so a search can be shared and survives reload. */

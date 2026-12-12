@@ -4,7 +4,7 @@ import { PassengerType } from './schemas/flight-booking.schema';
 
 export const BOOKING_HOLD_MS = 10 * 60 * 1000; // FLT-22
 export const INFANT_FARE_PERCENTAGE = 10; // FLT-12
-export const PLATFORM_CURRENCY = 'USD'; // PAY-04
+export const PLATFORM_CURRENCY = 'EGP'; // PAY-04: one platform currency, EGP as the final evaluation guide requires
 export const BOOKINGS_PAGE_SIZE = 10; // GEN-05
 
 const DAY_MS = 24 * 60 * 60 * 1000;

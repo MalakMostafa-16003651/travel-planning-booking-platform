@@ -74,7 +74,7 @@ describe('HTL-17 real hotel payment confirmation', { concurrency: false }, () =>
     assert.equal(await fixture.connection.collection('notifications').countDocuments({ type: 'BOOKING_CONFIRMED' }), 1);
     const notification = await fixture.connection.collection('notifications').findOne({ type: 'BOOKING_CONFIRMED' });
     assert.ok(notification?.message.includes(confirmed?.bookingReference));
-    assert.match(notification?.message, /Confirmation hotel.*2035-01-10.*2035-01-12.*2 rooms.*400.00 USD/);
+    assert.match(notification?.message, /Confirmation hotel.*2035-01-10.*2035-01-12.*2 rooms.*400.00 EGP/);
     assert.equal(stripe.calls.createRefund, 0);
     await assert.rejects(service.confirmPaidBooking(bookingId, new Types.ObjectId().toString()), { status: 409 });
     await fixture.http().get(`/api/hotel-bookings/${bookingId}`).set('Cookie', owner.cookie).expect(200);
@@ -85,7 +85,7 @@ describe('HTL-17 real hotel payment confirmation', { concurrency: false }, () =>
     const id = new Types.ObjectId(paymentId);
     const original = (await payments().findOne({ _id: id }))!;
     await assert.rejects(service.confirmPaidBooking(bookingId, new Types.ObjectId().toString()), { status: 409 });
-    for (const patch of [{ userId: new Types.ObjectId() }, { hotelBookingId: new Types.ObjectId() }, { amount: 1 }, { currency: 'EGP' }]) {
+    for (const patch of [{ userId: new Types.ObjectId() }, { hotelBookingId: new Types.ObjectId() }, { amount: 1 }, { currency: 'USD' }]) {
       await payments().replaceOne({ _id: id }, { ...original, ...patch });
       await assert.rejects(service.confirmPaidBooking(bookingId, paymentId), { status: 409 });
     }

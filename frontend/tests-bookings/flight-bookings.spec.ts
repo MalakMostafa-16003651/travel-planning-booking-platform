@@ -54,7 +54,7 @@ test.describe('FLT-19, FLT-21 and FLT-22: booking and holding', () => {
 
     // 150.00 adult + 15.00 infant (10%) + 2 bags at 30.00.
     const summary = page.getByRole('complementary', { name: 'Trip summary' });
-    await expect(summary).toContainText('$225.00');
+    await expect(summary).toContainText('EGP 225.00');
     await expect(summary).toContainText('We hold 1 seat for 10 minutes');
 
     await page.getByRole('button', { name: 'Edit' }).click();
@@ -273,12 +273,12 @@ test.describe('FLT-26: cancellation', () => {
     // PAY-01: Hicham's PaymentRefundStatus reads the payment itself (dollars from Payments).
     const payment = main(page).getByRole('region', { name: 'Payment', exact: true });
     await expect(payment).toContainText('Paid');
-    await expect(payment).toContainText('$300.00');
+    await expect(payment).toContainText('EGP 300.00');
     await page.getByRole('button', { name: 'Check my refund' }).click();
-    await expect(main(page).getByText('50% of $300.00')).toBeVisible();
+    await expect(main(page).getByText('50% of EGP 300.00')).toBeVisible();
     await page.getByRole('button', { name: 'Cancel booking' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('You get $150.00 back');
+    await expect(dialog).toContainText('You get EGP 150.00 back');
     await dialog.getByRole('button', { name: 'Keep booking' }).click();
     await expect(dialog).toBeHidden();
     expect(await fixture('cabin', { id: outbound.cabinId })).toEqual({ held: 0, booked: 1 });
@@ -355,7 +355,7 @@ test.describe('FLT-27: changing a flight', () => {
 
   test('higher fare: goes to checkout, and the old flight is kept until the payment is verified', async ({ page }) => {
     const { id, current, next, changeId } = await openChange(page, 21000);
-    await expect(page.getByRole('complementary', { name: 'Fare difference' })).toContainText('$60.00');
+    await expect(page.getByRole('complementary', { name: 'Fare difference' })).toContainText('EGP 60.00');
     await expect(page.getByRole('link', { name: 'Pay the difference' })).toHaveAttribute('href', `/checkout/flight-change/${changeId}`);
     expect(await fixture('cabin', { id: current.cabinId })).toEqual({ held: 0, booked: 1 });
     await pay(page, 'flight-change', changeId);
@@ -370,13 +370,13 @@ test.describe('FLT-27: changing a flight', () => {
     await openChange(page, 9000);
     const difference = page.getByRole('complementary', { name: 'Fare difference' });
     await expect(difference).toContainText('To be refunded');
-    await expect(difference).toContainText('$60.00');
+    await expect(difference).toContainText('EGP 60.00');
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Confirm change' }).click();
     await expect(main(page).getByText('Refund pending')).toBeVisible();
     // The change's own Refund record, through Hicham's PaymentRefundStatus.
     const refund = main(page).getByRole('region', { name: 'Refund', exact: true });
-    await expect(refund).toContainText('$60.00');
+    await expect(refund).toContainText('EGP 60.00');
     await expect(main(page).getByRole('button', { name: 'Check again' })).toBeVisible();
   });
 
@@ -431,7 +431,7 @@ test.describe('Layout, GEN-16', () => {
       await shot('4-ticket');
       await page.goto(`/bookings/flights/${id}`);
       await page.getByRole('button', { name: 'Check my refund' }).click();
-      await expect(main(page).getByText(/% of \$/)).toBeVisible();
+      await expect(main(page).getByText(/% of EGP/)).toBeVisible();
       await shot('5-booking');
       await page.goto('/bookings/flights');
       await shot('6-list');

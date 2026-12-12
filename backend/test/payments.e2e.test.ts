@@ -85,13 +85,13 @@ describe('PAY-01 payments and Stripe webhook', { concurrency: false }, () => {
     const response = await pay().expect(201);
     const { payment: created, clientSecret } = response.body;
     assert.equal(created.amount, 150);
-    assert.equal(created.currency, 'USD');
+    assert.equal(created.currency, 'EGP');
     assert.equal(created.status, 'PENDING');
     assert.equal(created.userId, owner.userId);
     assert.equal(created.flightBookingId, bookingId);
     const intent = stripe.intent(created.stripePaymentIntentId);
     assert.equal(intent.amount, 15000);
-    assert.equal(intent.currency, 'usd');
+    assert.equal(intent.currency, 'egp');
     assert.deepEqual(intent.metadata, { paymentId: created._id, bookingType: 'flight', bookingId, userId: owner.userId });
     assert.equal(clientSecret, intent.client_secret);
     const stored = await payment(created._id);

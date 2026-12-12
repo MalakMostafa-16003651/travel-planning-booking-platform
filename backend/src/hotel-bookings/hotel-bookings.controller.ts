@@ -26,7 +26,7 @@ export class HotelBookingsController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'HTL-16/HTL-18: hold one or more rooms for 10 minutes',
-    description: 'Books one or more rooms of the same hotel for the same dates as one PENDING (Pending Payment) reservation. Every room is held together for 10 minutes in one transaction; if any room overlaps a blocked range, a booked range or an unexpired hold, nothing is held (409). Prices are copied from the rooms now; the total is nights x price per room, in minor units (USD). Unpaid holds become EXPIRED and release their rooms.',
+    description: 'Books one or more rooms of the same hotel for the same dates as one PENDING (Pending Payment) reservation. Every room is held together for 10 minutes in one transaction; if any room overlaps a blocked range, a booked range or an unexpired hold, nothing is held (409). Prices are copied from the rooms now; the total is nights x price per room, in minor units (EGP piastres). Unpaid holds become EXPIRED and release their rooms.',
   })
   @ApiCreatedResponse({ type: HotelBookingDto })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: 'Invalid input: dates (check-out not after check-in, check-in in the past), invalid ids, repeated room, no adult in the reservation, a room without guests, child age outside 0-17, or a room over its capacity.' })
@@ -40,7 +40,7 @@ export class HotelBookingsController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'HTL-20: list your hotel reservations',
-    description: 'Without a group, all your reservations, newest first. group=CANCELLED lists cancelled and expired ones. Page size is 10. Amounts are in minor units (USD).',
+    description: 'Without a group, all your reservations, newest first. group=CANCELLED lists cancelled and expired ones. Page size is 10. Amounts are in minor units (EGP piastres).',
   })
   @ApiOkResponse({ type: HotelBookingPageDto })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: 'Invalid group or page.' })

@@ -25,6 +25,7 @@ import { LinkButton } from './link-button';
 import { RequestError } from './request-error';
 import { MAX_GUESTS_PER_FIELD, hotelHref, sameStay, selectionHref } from './selection';
 import type { CreateHotelBookingRequest, HotelBooking, HotelBookingPage } from './types';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 
 export interface BookingHotel {
   hotelId: string;
@@ -91,7 +92,7 @@ export function NewHotelBookingFlow({ selection, hotel, rooms, nights, travelerI
 
   const here = selectionHref(selection);
   const roomsHref = hotelHref(selection);
-  const currency = rooms[0]?.currency ?? 'USD';
+  const currency = rooms[0]?.currency ?? PLATFORM_CURRENCY;
   const lines = rooms.map(room => ({ room, subtotal: nights * room.pricePerNight }));
   const estimate = lines.reduce((sum, line) => sum + line.subtotal, 0);
   const totals = drafts.reduce((sum, draft) => ({ adults: sum.adults + draft.adults, children: sum.children + draft.childrenAges.length }), { adults: 0, children: 0 });

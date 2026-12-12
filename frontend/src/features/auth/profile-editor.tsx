@@ -161,7 +161,7 @@ export function ProfileEditor({ profile, onSaved, onSaving }: {
             <FormField
               id="profile-currency"
               label="Preferred currency"
-              hint="Optional. Travel bookings and payments remain in USD."
+              hint="Optional. Travel bookings and payments remain in EGP."
               error={fields.preferredCurrency?.[0]}
             >
               <Select

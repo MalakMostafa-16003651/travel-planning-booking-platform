@@ -60,7 +60,7 @@ test('after the signed payment webhook the page confirms and shows the reference
   // One visible "Payment" heading (Hicham's h3); the section's h2 is for screen readers only.
   await expect(main(page).getByRole('heading', { level: 2, name: 'Payment and refund' })).toHaveClass(/sr-only/);
   await expect(main(page).getByRole('heading', { level: 3, name: 'Payment', exact: true })).toBeVisible();
-  await expect(main(page).getByText('1 adult · 3 nights × $125.00')).toBeVisible();
+  await expect(main(page).getByText('1 adult · 3 nights × EGP 125.00')).toBeVisible();
   await expect(main(page).getByRole('timer')).toHaveCount(0);
   await page.screenshot({ path: `${SCREENS}/details-confirmed.png`, fullPage: true });
 });

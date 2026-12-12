@@ -21,14 +21,14 @@ test('the airline moderator can retry cabins for an already-created flight', asy
   await content.getByLabel('Departure (local time at departure airport)').fill(date + 'T08:00');
   await content.getByLabel('Arrival (local time at arrival airport)').fill(date + 'T14:00');
   await content.getByLabel('Total seats').fill('24');
-  await content.getByLabel('Price per passenger (USD)').fill('123.45');
+  await content.getByLabel('Price per passenger (EGP)').fill('123.45');
   await content.getByRole('button', { name: 'Create flight' }).click();
   await expect(page).toHaveURL(/\/moderator\/airline\/flights\/[^?]+\?cabinsFailed=1$/);
   await expect(content.getByRole('alert').filter({ hasText: 'Cabins were not saved' })).toBeVisible();
 
   const save = content.getByRole('button', { name: 'Save cabins', exact: true });
   await content.getByLabel('Total seats').fill('24');
-  await content.getByLabel('Price per passenger (USD)').fill('123.45');
+  await content.getByLabel('Price per passenger (EGP)').fill('123.45');
   await save.click();
   await expect(content.getByText('Cabin service unavailable.')).toBeVisible();
   await expect(content.getByLabel('Total seats')).toHaveValue('24');
@@ -67,7 +67,7 @@ async function createFlightAndOpenManage(page: import('@playwright/test').Page, 
   await content.getByLabel('Departure (local time at departure airport)').fill(date + 'T08:00');
   await content.getByLabel('Arrival (local time at arrival airport)').fill(date + 'T14:00');
   await content.getByLabel('Total seats').fill('24');
-  await content.getByLabel('Price per passenger (USD)').fill('123.45');
+  await content.getByLabel('Price per passenger (EGP)').fill('123.45');
   await content.getByRole('button', { name: 'Create flight' }).click();
   await expect(page).toHaveURL(/\/moderator\/airline\/flights\/[^?]+$/);
   await expect(content.getByRole('heading', { name: new RegExp(number) })).toBeVisible();

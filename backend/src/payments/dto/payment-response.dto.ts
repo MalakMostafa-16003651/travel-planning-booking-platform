@@ -3,7 +3,7 @@ import { BOOKING_TYPES } from '../booking-ref';
 import { PaymentStatus, RefundStatus } from '../payment-status.enum';
 
 // Swagger documentation only: the routes return the stored Payment and Refund documents.
-// Unlike booking prices (integer cents), these amounts are major units (dollars), as PAY-04 notes.
+// Unlike booking prices (integer cents), these amounts are major units (EGP), as PAY-04 notes.
 
 export class PaymentResponseDto {
   @ApiProperty({ example: '665f1c2b9d3e4a0012345678' })
@@ -24,10 +24,10 @@ export class PaymentResponseDto {
   @ApiPropertyOptional({ description: 'Set when bookingType is flight-change.' })
   flightBookingChangeId?: string;
 
-  @ApiProperty({ example: 150.5, description: 'Major units (dollars), not cents. Stripe is charged amount x 100.' })
+  @ApiProperty({ example: 150.5, description: 'Major units (EGP), not piastres. Stripe is charged amount x 100.' })
   amount!: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency!: string;
 
   @ApiProperty({ enum: PaymentStatus, example: PaymentStatus.SUCCEEDED })
@@ -68,10 +68,10 @@ export class RefundResponseDto {
   @ApiPropertyOptional()
   flightBookingChangeId?: string;
 
-  @ApiProperty({ example: 120, description: 'Major units (dollars), not cents.' })
+  @ApiProperty({ example: 120, description: 'Major units (EGP), not piastres.' })
   amount!: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency!: string;
 
   @ApiProperty({ enum: RefundStatus, example: RefundStatus.REFUNDED })

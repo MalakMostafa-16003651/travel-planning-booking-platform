@@ -19,27 +19,28 @@ summary uses cached rates with a warning or shows "rates unavailable" if no rate
 | Route | Purpose | Rendering and why |
 | --- | --- | --- |
 | `/itineraries?page=` | Own itineraries, most recently updated first, pages of 10 (ITN-03) | Dynamic SSR with the viewer's cookies, `no-store`: private to the signed-in traveler. Guests go to sign in and come back |
-| `/itineraries/new` | Create: title, catalog countries, start date, private by default (ITN-01) | Static shell + client form behind `RequireSession role="USER"`; the backend enforces the role again |
+| `/itineraries/new` | Create: title, catalog countries, start date, private by default (ITN-01) | Dynamic SSR shell + client form behind `RequireSession role="USER"` (itinerary editor); the backend enforces the role again |
 | `/itineraries/[id]` | Read view: days by city stop, activities, photos, budget entries, transport, budget panel, PDF. Owner sees Edit; others see Clone/Report on public trips; admins preview public trips, hidden ones included | Dynamic SSR with the viewer's cookies, `no-store`: the same URL serves a private trip to its owner and a public one to anyone, so it can never be shared-cached |
 | `/itineraries/[id]/edit` | Owner editor: details, visibility, days (add/insert/edit/delete/reorder), activities, photos, budget entries, transport, linked bookings, budget side panel | Dynamic SSR shell with the owner's itinerary, then a Client Component. Every mutation returns the full recomputed itinerary, which replaces client state: day numbers, dates, city groups and totals are always the server's. Each save also calls `router.refresh()`, which replaces this page in Next's client cache, so Back from a linked booking never restores the trip as first rendered |
 | `/itineraries/[id]/hotels?dayId=&guests=&rooms=&page=` | ITN-25 hotels for one city stop | Dynamic SSR shell + client search; criteria in the URL for refresh/back |
 | `/itineraries/[id]/flights?departureAirportCode=&roundTrip=&…` | ITN-26 flights to the first day's city | Dynamic SSR shell + client search; criteria in the URL |
 | `/explore/itineraries?q=&country=&city=&minDays=&maxDays=&sort=&page=` | ITN-21 public search | Dynamic SSR from the anonymous public endpoint, `no-store`; a plain GET form, so it works before JavaScript loads |
-| `/explore/itineraries/[id]` | ITN-21 public read view with author, Clone and Report | Dynamic SSR from the anonymous public endpoint, `no-store` |
+| `/explore/itineraries/[id]`, `/explore/itineraries/[id]/days/2` | ITN-21 public read view with author, Clone and Report | ISR (`revalidate = 300`, on-demand revalidation) from the anonymous public endpoint; owner/guest actions are a Client Component; day pages are path segments |
 | `/dev/ui/itineraries` | Picker/preview examples | Development only |
 
 **Day pagination (GEN-05).** The editor uses the shared Pagination controls
 to display ten days per page. Move controls save the complete itinerary order
 and follow the moved day across a page boundary after a successful save. The
-owner and public read views use `dayPage` links. City-stop summaries, hotel
+owner view uses `dayPage` links; the public ISR view uses `/days/N` path segments. City-stop summaries, hotel
 search dates, budget totals and PDF exports still use the full itinerary.
 
-**Why no ISR for public itineraries.** Description section 9 suggests static/ISR for suitable public pages, and it
-was considered here. It was rejected because an itinerary can stop being public through actions this domain cannot
-observe or invalidate: an administrator hiding it (GEN-10) or its author deactivating (ACC-12). A cached copy could
-keep exposing content that ITN-20 says must disappear immediately. Public reads therefore send no cookies (so they
-can never contain owner-only data such as linked bookings) and are never cached. Only the country, city and
-currency catalogs are cached, for 5 minutes. Hicham's blog makes the same choice for the same reasons.
+**Why ISR for public itineraries (December 2026).** The evaluation table asks for ISR/static rendering here. The page
+reads only the anonymous public endpoint, so it can never cache owner-only data such as linked bookings, and who is
+looking (owner, traveler, guest) is decided by a Client Component. The earlier concern was freshness: an itinerary
+can stop being public through an admin hide (GEN-10), the owner making it private, or the owner's deactivation
+(ACC-12). Those writes now expire the `public-content` cache tag after they succeed, through the Next `/api` proxy
+and, for writes outside the app, the backend's revalidation call, so the next request renders it again (404).
+`revalidate = 300` bounds anything else. See `docs/m2/RENDERING.md`.
 
 ## Data and contracts
 

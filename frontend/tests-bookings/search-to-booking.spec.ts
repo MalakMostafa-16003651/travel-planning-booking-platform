@@ -43,7 +43,7 @@ test.describe('Search to booking', () => {
     await page.goto('/flights');
     await fillSearch(page, { from: 'CAI', to: 'RUH', date: flight.date });
     await main(page).getByRole('button', { name: 'Search flights' }).click();
-    await expect(card(page, flight)).toContainText('$180.00');
+    await expect(card(page, flight)).toContainText('EGP 180.00');
     await expect(continueButton(page)).toHaveCount(0);
     await selectButton(page, flight).click();
     await continueButton(page).click();
@@ -145,13 +145,13 @@ test.describe('Search to booking', () => {
     const dear = await fixture<Flight>('flight', { from: 'CAI', to: 'RUH', days: 35, hour: 12, price: 30000 });
     await page.goto(searchUrl({ from: 'CAI', to: 'RUH', date: cheap.date }));
     await expect(card(page, dear)).toBeVisible();
-    await main(page).getByLabel('Min price (USD)').fill('100');
-    await main(page).getByLabel('Max price (USD)').fill('200');
+    await main(page).getByLabel('Min price (EGP)').fill('100');
+    await main(page).getByLabel('Max price (EGP)').fill('200');
     await main(page).getByRole('button', { name: 'Apply price filter' }).click();
     await expect(card(page, dear)).toHaveCount(0);
     await expect(card(page, cheap)).toBeVisible();
     await page.reload();
-    await expect(main(page).getByLabel('Max price (USD)')).toHaveValue('200');
+    await expect(main(page).getByLabel('Max price (EGP)')).toHaveValue('200');
     await expect(card(page, cheap)).toBeVisible();
     await expect(card(page, dear)).toHaveCount(0);
   });
@@ -187,8 +187,8 @@ test.describe('GEN-11: transitions started elsewhere', () => {
     await page.goto(`/bookings/flights/${id}`);
     await expect(main(page).getByText('The airline cancelled this flight.')).toBeVisible();
     // Three days before departure the traveler's own refund would be 10%. The airline's is everything.
-    await expect(main(page).getByRole('complementary')).toContainText('$150.00');
-    await expect(main(page).getByRole('complementary')).not.toContainText('$15.00');
+    await expect(main(page).getByRole('complementary')).toContainText('EGP 150.00');
+    await expect(main(page).getByRole('complementary')).not.toContainText('EGP 15.00');
     await expect(main(page).getByRole('button', { name: 'Check my refund' })).toHaveCount(0);
     await expect(main(page).getByRole('link', { name: 'Find another flight' })).toHaveCount(0);
     await fixture('refunded', { booking: id });

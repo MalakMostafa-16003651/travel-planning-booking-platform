@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { loginHref } from '@/config/routes';
 import { DeletePostButton } from '@/features/blog/delete-post';
 import { FlashNotice } from '@/features/blog/flash-notice';
-import { formatDate, linkButtonClass, pageParam, postHref } from '@/features/blog/format';
+import { formatDate, linkButtonClass, pageParam, postHref, postPreviewHref } from '@/features/blog/format';
 import { LoadFailed, TravelerOnly } from '@/features/blog/page-states';
 import { Counts } from '@/features/blog/post-card';
 import { loadMyPosts } from '@/features/blog/server';
@@ -59,7 +59,7 @@ export default async function MyPostsPage({ searchParams }: Props) {
               <li key={post.postId} className="grid min-w-0 gap-3 rounded-card border border-border bg-card p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                 <div className="grid min-w-0 gap-2">
                   <StatusBadges post={post} />
-                  <h2 className="m-0 text-lg wrap-anywhere"><Link href={postHref(post.postId)} className="text-ink! no-underline hover:underline">{post.title}</Link></h2>
+                  <h2 className="m-0 text-lg wrap-anywhere"><Link href={post.status === 'PUBLISHED' && !post.isHidden ? postHref(post.postId) : postPreviewHref(post.postId)} className="text-ink! no-underline hover:underline">{post.title}</Link></h2>
                   <p className="m-0 text-sm text-muted">
                     {post.status === 'PUBLISHED' && post.publishedAt
                       ? <>Published <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time></>

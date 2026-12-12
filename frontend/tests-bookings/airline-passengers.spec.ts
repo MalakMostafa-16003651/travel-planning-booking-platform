@@ -16,7 +16,7 @@ async function createFlight(page: Page, number: string): Promise<Flight> {
   await content.getByLabel('Departure (local time at departure airport)').fill(date + 'T08:00');
   await content.getByLabel('Arrival (local time at arrival airport)').fill(date + 'T14:00');
   await content.getByLabel('Total seats').fill('24');
-  await content.getByLabel('Price per passenger (USD)').fill('123.45');
+  await content.getByLabel('Price per passenger (EGP)').fill('123.45');
   await content.getByRole('button', { name: 'Create flight' }).click();
   // Wait for the Manage page itself: the address also matches /flights/new until the redirect happens.
   await expect(page).toHaveURL(/\/moderator\/airline\/flights\/(?!new)[^/?]+$/);

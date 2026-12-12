@@ -1,4 +1,6 @@
+import { revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
+import { PUBLIC_CONTENT_TAG, writeChangesPublicContent } from '@/lib/api/public-content';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
 import type { AuthenticatedUser } from '@/types/auth';
 
@@ -69,6 +71,9 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
       body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer(),
       cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(30000),
     });
+    // On-demand ISR: a successful content write (publish, edit, like, comment, hide, delete, deactivate, suspend)
+    // expires every cached public page at once, so the next visitor gets a fresh render.
+    if (upstream.ok && writeChangesPublicContent(request.method, path)) revalidateTag(PUBLIC_CONTENT_TAG, { expire: 0 });
     const responseHeaders = new Headers({ 'Cache-Control': 'no-store' });
     for (const name of ['content-type', 'content-disposition', 'retry-after', 'content-range', 'accept-ranges']) {
       const value = upstream.headers.get(name);

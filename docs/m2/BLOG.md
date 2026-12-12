@@ -8,11 +8,12 @@ Feature folder: `frontend/src/features/blog`. Backend contract: `backend/src/blo
 | Route | Purpose | Rendering and why |
 | --- | --- | --- |
 | `/blog?q=&tag=&page=` | Published posts, keyword search (BLG-09), tag filter (BLG-02, BLG-08), pages of ten | Dynamic SSR (the URL decides the content). The API read is public, cookie-free and never cached (`no-store`), see below |
-| `/blog/[id]` | Post: title, author, date, tags, images, story, attached itinerary, likes, comments | Dynamic SSR, read with the viewer's cookies and `no-store` (see below) |
+| `/blog/[id]` | Published post: title, author, date, tags, images, story, attached itinerary, likes, comments | ISR (`revalidate = 300`, on-demand revalidation), anonymous read; likes and comment actions are Client Components (see below) |
+| `/blog/[id]/preview` | The author's own view of a draft or hidden post (admins: hidden posts) | Dynamic SSR with the viewer's cookies, `no-store`, `noindex` |
 | `/blog/new` | Write a post, save as draft or publish | Dynamic, private, `noindex`. Server session check: guests go to sign in and come back (ACC-10) |
 | `/blog/[id]/edit` | Edit title, story, tags, status, images, itinerary; delete | Dynamic, private, `noindex`, fresh with the author's cookies |
 | `/blog/mine?page=` | My posts with drafts: title, status, date, likes, comments | Dynamic, private, `noindex`, `no-store` |
-| `/authors/[id]?page=&itinerariesPage=` | Name, join date, published posts, public itineraries (BLG-12) | Dynamic SSR from a public, cookie-free read, never cached |
+| `/authors/[id]`, `/authors/[id]/posts/2/itineraries/3` | Name, join date, published posts, public itineraries (BLG-12) | ISR (`revalidate = 300`, on-demand revalidation) from a public, cookie-free read; pages are path segments, not query strings, so the route stays static |
 
 **Why the public lists are not cached (GEN-10, ACC-12).** The list, tag pages, searches and the home story
 previews read `GET /api/posts` without cookies, so a response could never hold a draft or a personal like.
@@ -22,14 +23,17 @@ cannot cover deactivation reliably either: called before the request it can refi
 is still public, and after the request the author's session is already gone. So every public list read is
 `cache: 'no-store'`, and the next request after hiding or deactivation no longer shows the post.
 
-**Why the post page is not ISR.** The same URL shows an author their own draft or hidden post, and carries
-the viewer's own `likedByMe`. A cached copy could show those to someone else, and a post that a moderator
-hides (GEN-10) or whose author deactivates (ACC-12) must disappear on the very next request. So the page is
-read on every request with the viewer's cookies and `cache: 'no-store'`. `generateMetadata` gives public
-posts a title, description and Open Graph article data; drafts and hidden posts are `noindex`.
-
-**Why the author page is not cached.** It is about one person: if they deactivate their account the backend
-answers 404, and that has to apply immediately rather than after a cache period. It still sends no cookies.
+**Why the post page and the author page are ISR (December 2026).** A published post and an author page are the
+same for every reader and are read far more often than they change, so they are rendered once and served from
+the cache (fast, crawlable, with Open Graph metadata). Only anonymous data is cached: the page reads
+`GET /api/posts/:id` without cookies, so a draft, a hidden post or a personal like can never enter the cache.
+The viewer-specific parts are Client Components that read the session in the browser: the like button reads the
+viewer's own like after loading, and Edit/Delete/Report and comment actions check the session. Drafts and hidden
+posts live at `/blog/[id]/preview` (dynamic). Freshness for GEN-10 and ACC-12: every cached public read carries the
+`public-content` tag, and it is expired *after* a successful write (so no session is needed and the cache cannot be
+refilled with the old state): by the Next `/api` proxy for every write made in the app (publish, edit, like, comment,
+moderator hide, delete, deactivation, suspension), and by the backend (`FRONTEND_REVALIDATE_URL`) for writes made
+outside the app (Swagger, scripts). `revalidate = 300` bounds anything else. See `docs/m2/RENDERING.md`.
 
 ## Endpoints used
 

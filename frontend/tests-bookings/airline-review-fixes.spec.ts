@@ -29,7 +29,7 @@ test('clearing Max extra bags shows a field error and sends no PATCH', async ({ 
   page.on('request', r => { if (r.method() === 'PATCH' && r.url().includes('/airlines/me/policies')) saves++; });
   await page.goto('/moderator/airline/policies');
   const content = main(page);
-  await content.getByLabel('Price per extra bag (USD)').fill('10');
+  await content.getByLabel('Price per extra bag (EGP)').fill('10');
   await content.getByLabel('Max extra bags per passenger').fill('');
   await content.getByRole('button', { name: 'Save policies' }).click();
   await expect(content.getByText('Whole number, 0 or more.', { exact: true })).toBeVisible();
@@ -41,10 +41,10 @@ test('a policy save names the account that loaded the form', async ({ page }) =>
   await signIn(page, account);
   await page.goto('/moderator/airline/policies');
   const content = main(page);
-  await expect(content.getByLabel('Price per extra bag (USD)')).toBeVisible();
+  await expect(content.getByLabel('Price per extra bag (EGP)')).toBeVisible();
   const me = await (await page.request.get('/api/auth/me')).json();
   const saved = page.waitForRequest(r => r.method() === 'PATCH' && r.url().includes('/api/airlines/me/policies'));
-  await content.getByLabel('Price per extra bag (USD)').fill('12.5');
+  await content.getByLabel('Price per extra bag (EGP)').fill('12.5');
   await content.getByLabel('Max extra bags per passenger').fill('1');
   await content.getByRole('button', { name: 'Save policies' }).click();
   expect((await saved).headers()['x-expected-user-id']).toBe(me.userId);
@@ -54,7 +54,7 @@ test('a save from a form whose account has changed is refused', async ({ page })
   await signIn(page, await ownAirlineModerator('ZE'));
   await page.goto('/moderator/airline/policies');
   const content = main(page);
-  await expect(content.getByLabel('Price per extra bag (USD)')).toBeVisible();
+  await expect(content.getByLabel('Price per extra bag (EGP)')).toBeVisible();
   // Another account signs in on the same browser profile; the open form must not save for it.
   const airline = await fixture<{ airlineId: string }>('airline', { name: 'Switch Air', code: 'ZW' });
   const other = await fixture<Account>('user', { role: 'AIRLINE_MODERATOR', assignedAirlineId: airline.airlineId });
@@ -63,7 +63,7 @@ test('a save from a form whose account has changed is refused', async ({ page })
   await signIn(second, other);
   await second.close();
   const saved = page.waitForResponse(r => r.url().includes('/api/airlines/me/policies') && r.request().method() === 'PATCH');
-  await content.getByLabel('Price per extra bag (USD)').fill('99');
+  await content.getByLabel('Price per extra bag (EGP)').fill('99');
   await content.getByLabel('Max extra bags per passenger').fill('3');
   await content.getByRole('button', { name: 'Save policies' }).click();
   expect((await saved).status()).toBe(409);
@@ -80,7 +80,7 @@ async function createFlight(page: Page, number: string) {
   await content.getByLabel('Departure (local time at departure airport)').fill(date + 'T08:00');
   await content.getByLabel('Arrival (local time at arrival airport)').fill(date + 'T14:00');
   await content.getByLabel('Total seats').fill('24');
-  await content.getByLabel('Price per passenger (USD)').fill('123.45');
+  await content.getByLabel('Price per passenger (EGP)').fill('123.45');
   await content.getByRole('button', { name: 'Create flight' }).click();
   await expect(page).toHaveURL(/\/moderator\/airline\/flights\/(?!new)[^/?]+$/);
   await expect(content.getByRole('heading', { name: new RegExp(number) })).toBeVisible();

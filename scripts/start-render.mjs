@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const port = process.env.PORT ?? '10000';
@@ -54,9 +55,15 @@ const emailLinks = publicOrigin ? {
   PASSWORD_RESET_URL: process.env.PASSWORD_RESET_URL ?? new URL('/reset-password', publicOrigin).href,
 } : {};
 
+// On-demand ISR: the API asks Next.js (on this same machine) to expire cached public pages after content writes
+// that did not go through the Next.js proxy. A fresh shared secret per start, unless one is configured.
+const revalidateSecret = process.env.REVALIDATE_SECRET || randomBytes(32).toString('hex');
+
 start('NestJS', 'backend', ['dist/main.js'], {
   PORT: apiPort,
   BACKEND_HOST: '127.0.0.1',
+  FRONTEND_REVALIDATE_URL: `http://127.0.0.1:${port}/api/revalidate`,
+  REVALIDATE_SECRET: revalidateSecret,
   ...emailLinks,
 });
 
@@ -72,6 +79,7 @@ while (!stopping && Date.now() < deadline) {
       'node_modules/next/dist/bin/next', 'start', '--hostname', '0.0.0.0', '--port', port,
     ], {
       BACKEND_URL: apiOrigin,
+      REVALIDATE_SECRET: revalidateSecret,
       ...(publicOrigin ? { FRONTEND_ORIGIN: publicOrigin } : {}),
     });
     break;

@@ -68,7 +68,7 @@ test('create validates, then days are added, grouped, reordered and deleted with
 
   // ITN-05: the city list only offers the selected countries' catalog cities.
   const cityOptions = await page.getByRole('region', { name: 'Add a day' }).getByLabel('City').locator('option').allTextContents();
-  expect(cityOptions.slice(1).sort()).toEqual(['Cairo', 'Paris']);
+  expect(cityOptions.slice(1).sort()).toEqual(['Cairo', 'Luxor', 'Paris']);
 
   await addDay(page, 'Cairo');
   await addDay(page, 'Cairo');
@@ -530,6 +530,8 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   });
   await fixture('confirm', { type: 'FLIGHT', id: trip.flightBookingId });
 
+  // Bookings are priced in the platform currency (EGP); this USD itinerary converts them at 50 EGP per USD.
+  await fixture('rates', { base: 'USD', rates: JSON.stringify({ EGP: 50, EUR: 0.9, GBP: 0.8 }) });
   await page.goto(`/itineraries/${id}/edit`);
   const linked = page.getByRole('region', { name: 'Your booked flights and hotels' });
   await expect(grandTotal(page)).toHaveText('$0.00');
@@ -544,8 +546,8 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   await form.getByRole('button', { name: 'Link booking' }).click();
   await expect(linked.getByText('Linked Nile Hotel', { exact: true })).toBeVisible();
   await expect(linked.getByText('Counts in budget')).toBeVisible();
-  // 2 nights x $90.00, read live from the booking.
-  await expect(grandTotal(page)).toHaveText('$180.00');
+  // 2 nights x EGP 90.00 = EGP 180.00 = $3.60, read live from the booking.
+  await expect(grandTotal(page)).toHaveText('$3.60');
   // View booking opens Osama's reservation detail for exactly this booking.
   const hotelRow = linked.getByRole('listitem').filter({ hasText: 'Linked Nile Hotel' });
   await expect(hotelRow.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/hotels/${stay.hotelBookingId}`);
@@ -561,9 +563,9 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   await form.getByRole('radio', { name: /MS777 LHR→CAI/ }).check();
   await expect(form.getByLabel('Itinerary day').locator('option')).toHaveText([/^Day 1 ·/]);
   await form.getByRole('button', { name: 'Link booking' }).click();
-  await expect(grandTotal(page)).toHaveText('$330.00');
+  await expect(grandTotal(page)).toHaveText('$6.60');
   // View booking opens Ismail's detail for this booking; Back shows the saved links, not the page as first
-  // rendered (Next's client cache would otherwise restore "No bookings linked yet" next to a $330 budget).
+  // rendered (Next's client cache would otherwise restore "No bookings linked yet" next to a $6.60 budget).
   const flightRow = linked.getByRole('listitem').filter({ hasText: 'MS777' });
   await expect(flightRow.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', `/bookings/flights/${trip.flightBookingId}`);
   await flightRow.getByRole('link', { name: 'View booking' }).click();
@@ -573,7 +575,7 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   await expect(page).toHaveURL(new RegExp(`/itineraries/${id}/edit$`));
   await expect(linked.getByRole('listitem')).toHaveCount(2);
   await expect(linked.getByText('No bookings linked yet', { exact: false })).toHaveCount(0);
-  await expect(grandTotal(page)).toHaveText('$330.00');
+  await expect(grandTotal(page)).toHaveText('$6.60');
   // Already-linked bookings are not offered twice.
   await linked.getByRole('button', { name: 'Link a booking' }).click();
   await expect(form.getByText(/Already linked/).first()).toBeVisible();
@@ -595,7 +597,7 @@ test('ITN-27: link real confirmed bookings to matching days; they feed the budge
   // Unlinking removes it from the budget; the booking itself is untouched.
   await linked.getByRole('button', { name: 'Unlink Linked Nile Hotel' }).click();
   await page.getByRole('dialog', { name: 'Unlink this booking?' }).getByRole('button', { name: 'Unlink' }).click();
-  await expect(grandTotal(page)).toHaveText('$150.00');
+  await expect(grandTotal(page)).toHaveText('$3.00');
   expect((await call<{ status: string }>(page, 'GET', `/hotel-bookings/${stay.hotelBookingId}`)).status).toBe('CONFIRMED');
 });
 
@@ -945,7 +947,7 @@ test('GEN-05: itinerary days paginate, keep their saved order, and close an empt
   await expect(publicRows).toHaveCount(10);
   await expect(publicDays.getByText('Cairo plan 11', { exact: true })).toBeVisible();
   await publicPages.getByRole('link', { name: 'Next' }).click();
-  await expect(guest).toHaveURL(/\?dayPage=2$/);
+  await expect(guest).toHaveURL(/\/days\/2$/);
   await expect(publicRows).toHaveCount(1);
   await expect(publicDays.getByText('Cairo plan 10', { exact: true })).toBeVisible();
   await guest.close();

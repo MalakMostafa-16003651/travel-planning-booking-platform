@@ -1,104 +1,46 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Map as MapIcon } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Comments } from '@/features/blog/comments';
-import { formatDate, paragraphs, plural } from '@/features/blog/format';
-import { LikeButton } from '@/features/blog/like-button';
-import { OwnerActions, ReportPost } from '@/features/blog/owner-actions';
 import { LoadFailed } from '@/features/blog/page-states';
-import { AuthorName } from '@/features/blog/post-card';
-import { loadPost } from '@/features/blog/server';
-import { TagList } from '@/features/blog/tag-list';
-import type { PostDetail } from '@/features/blog/types';
-import { ItineraryPreview } from '@/features/itineraries/itinerary-preview';
+import { PostArticle } from '@/features/blog/post-article';
+import { latestPostIds, loadPublicPost } from '@/features/blog/server';
 
-// Rendering: dynamic, read with the viewer's cookies and never cached (no ISR). The same URL serves an author
-// their own draft or hidden post and carries the viewer's own like; a cached copy could leak those to others,
-// and a post hidden by a moderator must disappear on the next request. See docs/m2/BLOG.md.
-export const dynamic = 'force-dynamic';
+// Rendering: ISR (Incremental Static Regeneration). A published post is the same for every reader and is read
+// far more often than it changes, so it is rendered once and served from the cache, which is fast and fully
+// crawlable. The newest posts are prerendered at build time; any other post is rendered on its first visit and
+// then cached. Freshness: the /api proxy expires the cache on every content write (publish, edit, like, comment,
+// moderator hide, delete, author deactivation), and the page also regenerates at most every 5 minutes.
+// Only anonymous data is cached: likes, owner actions and comment actions are Client Components that read the
+// viewer's session in the browser. Drafts and hidden posts are never cached here; their author opens them at
+// /blog/[id]/preview (dynamic SSR). See docs/m2/RENDERING.md.
+export const revalidate = 300; // = PUBLIC_REVALIDATE_SECONDS (route segment config must be a literal)
+export const dynamicParams = true;
 
 type Props = { params: Promise<{ id: string }> };
 
-const isPublic = (post: PostDetail) => post.status === 'PUBLISHED' && !post.isHidden;
+export async function generateStaticParams() {
+  return (await latestPostIds()).map(id => ({ id }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const result = await loadPost(id);
+  const result = await loadPublicPost(id);
   if (result.kind !== 'ok') return { title: 'Post not found', robots: { index: false } };
   const post = result.data;
+  const description = post.content.slice(0, 160).replace(/\s+/gu, ' ').trim();
   return {
     title: post.title,
-    description: post.content.slice(0, 160).replace(/\s+/gu, ' ').trim(),
-    // Drafts and hidden posts are only ever seen by their author or an admin: never index them.
-    robots: isPublic(post) ? undefined : { index: false, follow: false },
-    openGraph: isPublic(post) ? { title: post.title, type: 'article', publishedTime: post.publishedAt, authors: [post.author.name] } : undefined,
+    description,
+    keywords: post.tags,
+    alternates: { canonical: `/blog/${encodeURIComponent(post.postId)}` },
+    authors: [{ name: post.author.name }],
+    openGraph: { title: post.title, description, type: 'article', publishedTime: post.publishedAt, authors: [post.author.name], tags: post.tags },
   };
 }
 
 export default async function PostPage({ params }: Props) {
   const { id } = await params;
-  const result = await loadPost(id);
-  if (result.kind === 'not-found' || result.kind === 'unauthenticated' || result.kind === 'forbidden') notFound();
+  const result = await loadPublicPost(id);
+  if (result.kind === 'ok') return <PostArticle post={result.data} />;
   if (result.kind === 'error') return <LoadFailed message={result.message} retryHref={`/blog/${encodeURIComponent(id)}`} />;
-  const post = result.data;
-  const open = isPublic(post);
-  // A post moved back to drafts keeps its first publishedAt; it is only "Published" while it is.
-  const published = post.status === 'PUBLISHED' && !!post.publishedAt;
-  const date = published ? post.publishedAt! : post.createdAt;
-
-  return (
-    <article className="mx-auto grid w-full min-w-0 max-w-3xl gap-8">
-      <div><Link href="/blog" className="text-sm">All stories</Link></div>
-
-      <header className="grid min-w-0 gap-4">
-        {(post.status === 'DRAFT' || post.isHidden) && (
-          <div className="flex flex-wrap gap-2">
-            {post.status === 'DRAFT' && <Badge tone="warning">Draft: only you can see it</Badge>}
-            {post.isHidden && <Badge tone="danger">Hidden by a moderator: only the author and admins can see it</Badge>}
-          </div>
-        )}
-        <h1 className="m-0 wrap-anywhere">{post.title}</h1>
-        <p className="m-0 text-muted wrap-anywhere">
-          By <AuthorName author={post.author} /> · {published ? 'Published' : 'Created'} <time dateTime={date}>{formatDate(date)}</time>
-        </p>
-        <TagList tags={post.tags} />
-        <OwnerActions postId={post.postId} authorId={post.author.userId} title={post.title} />
-      </header>
-
-      {post.images.length > 0 && (
-        <ul aria-label="Photos" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
-          {post.images.map((image, index) => (
-            <li key={image.imageId} className={`overflow-hidden rounded-card border border-border bg-canvas ${index === 0 && post.images.length % 2 === 1 ? 'sm:col-span-2' : ''}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API with the post's visibility, not optimizable */}
-              <img src={image.url} alt={`Photo ${index + 1} of ${post.images.length} from “${post.title}”`} className="aspect-[4/3] size-full object-cover" loading={index === 0 ? 'eager' : 'lazy'} />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* A narrow reading measure (about 65 characters) for the story text. */}
-      <div className="grid min-w-0 max-w-[65ch] gap-4 text-lg leading-relaxed">
-        {paragraphs(post.content).map((paragraph, index) => <p key={index} className="m-0 whitespace-pre-line wrap-anywhere">{paragraph}</p>)}
-      </div>
-
-      {/* BLG-13: Kiki's shared preview. The API sends null when there is none or it is no longer public. */}
-      {post.itinerary && (
-        <aside aria-labelledby="attached-itinerary" className="grid min-w-0 gap-2">
-          <h2 id="attached-itinerary" className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-muted"><MapIcon size={16} aria-hidden="true" />Attached itinerary</h2>
-          <ItineraryPreview itinerary={post.itinerary} />
-        </aside>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-4 border-y border-border py-4">
-        {open
-          ? <LikeButton postId={post.postId} initialLiked={post.likedByMe} initialCount={post.likesCount} />
-          : <span className="text-sm text-muted">{plural(post.likesCount, 'like')}. Likes open once the post is published.</span>}
-        {open && <ReportPost postId={post.postId} authorId={post.author.userId} />}
-      </div>
-
-      <Comments postId={post.postId} initialPage={post.comments} open={open} />
-    </article>
-  );
+  notFound();
 }

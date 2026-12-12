@@ -51,7 +51,7 @@ export class FlightBookingSummaryDto {
   @ApiProperty({ description: 'Adults and children; infants occupy no seat.' }) seatCount!: number;
   @ApiProperty({ description: 'Minor units.' }) baggageFee!: number;
   @ApiProperty({ description: 'Minor units, including baggage.' }) totalAmount!: number;
-  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty({ example: 'EGP' }) currency!: string;
 }
 
 export class PassengerDetailsDto extends PassengerSummaryDto {
@@ -77,7 +77,7 @@ export class FlightRefundStatusDto {
   @ApiProperty() refundId!: string;
   @ApiProperty({ enum: ['PENDING', 'REFUNDED', 'FAILED'] }) status!: RefundState;
   @ApiProperty({ description: 'Minor units.' }) amount!: number;
-  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty({ example: 'EGP' }) currency!: string;
 }
 
 export class FlightBookingDto {

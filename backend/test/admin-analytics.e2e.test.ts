@@ -39,9 +39,9 @@ describe('BON-01 real admin analytics API', { concurrency: false }, () => {
     await col(type === 'hotel' ? 'hotelbookings' : 'flightbookings').insertOne({ _id: bookingId, userId: new Types.ObjectId(user.userId), paymentId, status: 'CONFIRMED',
       ...(type === 'hotel' ? { hotelId: providers[0] } : { segments: providers.map((airlineId, index) => ({ airlineId, fare: index === 0 ? 100 : 200 })) }) });
     await col('payments').insertOne({ _id: paymentId, userId: new Types.ObjectId(user.userId), bookingType: type, [type === 'hotel' ? 'hotelBookingId' : 'flightBookingId']: bookingId, amount: options.amount ?? 100,
-      currency: 'USD', status: options.status ?? 'SUCCEEDED', stripePaymentIntentId: intent, ...(confirmedAt ? { bookingConfirmedAt: confirmedAt } : {}), createdAt: new Date('2025-12-01') });
+      currency: 'EGP', status: options.status ?? 'SUCCEEDED', stripePaymentIntentId: intent, ...(confirmedAt ? { bookingConfirmedAt: confirmedAt } : {}), createdAt: new Date('2025-12-01') });
     for (const refund of options.refunds ?? []) await col('refunds').insertOne({ paymentId, stripePaymentIntentId: refund.otherIntent ? 'pi_older_double_payment' : intent,
-      stripeRefundId: 're_' + new Types.ObjectId(), status: refund.status ?? 'REFUNDED', amount: refund.amount, currency: 'USD', createdAt: new Date('2026-02-01') });
+      stripeRefundId: 're_' + new Types.ObjectId(), status: refund.status ?? 'REFUNDED', amount: refund.amount, currency: 'EGP', createdAt: new Date('2026-02-01') });
     return { bookingId, paymentId, providers };
   }
   before(async () => { await fixture.start('admin-analytics', undefined, TEST_STRIPE_CONFIG, [AdminAnalyticsModule]); }, { timeout: 120000 });
@@ -87,7 +87,7 @@ describe('BON-01 real admin analytics API', { concurrency: false }, () => {
     for (const confirmedAt of [new Date('2025-12-31T23:59:59.999Z'), new Date('2026-02-01T00:00:00Z'), null]) await receipt({ providers: [hotelId], confirmedAt });
     for (const status of ['PENDING', 'FAILED']) await receipt({ providers: [hotelId], status });
     const result = await report({ type: 'hotel' }).expect(200);
-    assert.equal(result.body.total, 1); assert.deepEqual(result.body.items[0], { type: 'hotel', hotelId: hotelId.toString(), name: 'Historical Hotel', bookings: 2, grossRevenueMinor: 12001, refundedMinor: 3000, netRevenueMinor: 9001, currency: 'USD' });
+    assert.equal(result.body.total, 1); assert.deepEqual(result.body.items[0], { type: 'hotel', hotelId: hotelId.toString(), name: 'Historical Hotel', bookings: 2, grossRevenueMinor: 12001, refundedMinor: 3000, netRevenueMinor: 9001, currency: 'EGP' });
     assert.equal((await report({ type: 'airline' }).expect(200)).body.total, 0);
     assert.ok(!JSON.stringify(result.body).includes(user.userId));
   });
@@ -97,7 +97,7 @@ describe('BON-01 real admin analytics API', { concurrency: false }, () => {
     const paid = await receipt({ type: 'flight', providers: [a, b], amount: 1.01 });
     const first = (await report().expect(200)).body.items;
     assert.equal(first.reduce((sum: number, row: { grossRevenueMinor: number }) => sum + row.grossRevenueMinor, 0), 101);
-    await col('refunds').insertOne({ paymentId: paid.paymentId, stripePaymentIntentId: 'pi_' + paid.paymentId, stripeRefundId: 're_cent', status: 'REFUNDED', amount: 0.01, currency: 'USD', createdAt: new Date() });
+    await col('refunds').insertOne({ paymentId: paid.paymentId, stripePaymentIntentId: 'pi_' + paid.paymentId, stripeRefundId: 're_cent', status: 'REFUNDED', amount: 0.01, currency: 'EGP', createdAt: new Date() });
     const after = (await report().expect(200)).body.items;
     for (const row of after) assert.equal(row.grossRevenueMinor, first.find((x: { airlineId: string }) => x.airlineId === row.airlineId).grossRevenueMinor);
     assert.equal(after.reduce((sum: number, row: { netRevenueMinor: number }) => sum + row.netRevenueMinor, 0), 100);
@@ -126,7 +126,7 @@ describe('BON-01 real admin analytics API', { concurrency: false }, () => {
     const record = await receipt();
     await col('payments').updateOne({ _id: record.paymentId }, { $set: { amount: 0.001 } }); await report().expect(503);
     await col('payments').updateOne({ _id: record.paymentId }, { $set: { amount: 100 } });
-    await col('refunds').insertOne({ paymentId: record.paymentId, stripePaymentIntentId: 'pi_' + record.paymentId, stripeRefundId: 're_excess', status: 'REFUNDED', amount: 101, currency: 'USD', createdAt: new Date() }); await report().expect(503);
+    await col('refunds').insertOne({ paymentId: record.paymentId, stripePaymentIntentId: 'pi_' + record.paymentId, stripeRefundId: 're_excess', status: 'REFUNDED', amount: 101, currency: 'EGP', createdAt: new Date() }); await report().expect(503);
     await col('refunds').deleteMany({ paymentId: record.paymentId });
     await col('hotelbookings').deleteOne({ _id: record.bookingId }); await report().expect(503);
   });
