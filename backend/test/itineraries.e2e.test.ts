@@ -1168,15 +1168,16 @@ describe('Itineraries, activities and budgeting', { concurrency: false }, () => 
   it('seeds one shared reference catalog idempotently and validates official country/city membership', async () => {
     const references = app.get(ReferenceDataService);
     const before = await connection.collection('cities').findOne({ cityId: 'cairo' });
-    assert.deepEqual(await references.seedSupported(), { countries: 8, cities: 8, attractions: 8 });
+    assert.deepEqual(await references.seedSupported(), { countries: 8, cities: 9, attractions: 8 });
     const after = await connection.collection('cities').findOne({ cityId: 'cairo' });
     assert.equal(after!._id.toString(), before!._id.toString());
     assert.equal(after!.updatedAt.getTime(), before!.updatedAt.getTime());
     const countries = await http().get('/api/countries').expect(200);
     const cities = await http().get('/api/cities').expect(200);
     assert.equal(countries.body.length, 8);
-    assert.equal(cities.body.length, 8);
+    assert.equal(cities.body.length, 9);
     assert.ok(cities.body.some((row: { cityId: string }) => row.cityId === 'new_york'));
+    assert.ok(cities.body.some((row: { cityId: string; countryCode: string }) => row.cityId === 'luxor' && row.countryCode === 'EG'));
     assert.deepEqual(Object.keys(countries.body[0]).sort(), ['code', 'currency', 'name']);
     assert.deepEqual(Object.keys(cities.body[0]).sort(), ['cityId', 'countryCode', 'name']);
     const swagger = (await http().get('/api/docs-json').expect(200)).body;
