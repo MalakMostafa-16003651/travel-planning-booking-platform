@@ -71,7 +71,7 @@ describe('HTL-21 whole hotel cancellation and refunds', { concurrency: false }, 
       const response = await quote().expect(200);
       assert.equal(response.headers['cache-control'], 'no-store');
       assert.deepEqual([response.body.totalPrice, response.body.currency, response.body.daysBeforeCheckIn,
-        response.body.refundPercentage, response.body.refundAmount], [40000, 'USD', days, percent, 40000 * percent / 100]);
+        response.body.refundPercentage, response.body.refundAmount], [40000, 'EGP', days, percent, 40000 * percent / 100]);
       assert.match(response.body.quoteToken, /^\d{13}\.[a-f\d]{64}$/);
     }
     assert.deepEqual(await stored(), before);

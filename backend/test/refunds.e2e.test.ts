@@ -43,7 +43,7 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
 
   after(() => fixture.stop());
 
-  /** Each test starts with a CONFIRMED, paid booking of 150.00 USD departing in 30 days. */
+  /** Each test starts with a CONFIRMED, paid booking of 150.00 EGP departing in 30 days. */
   beforeEach(async () => {
     await fixture.reset();
     stripe = new FakeStripe();
@@ -70,7 +70,7 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
 
     const stored = await refunds().findOne({ _id: new Types.ObjectId(refundId) });
     assert.equal(stored!.amount, 75);
-    assert.equal(stored!.currency, 'USD');
+    assert.equal(stored!.currency, 'EGP');
     assert.equal(stored!.status, 'PENDING');
     assert.equal(stored!.userId.toString(), owner.userId);
     assert.equal(stored!.paymentId.toString(), paymentId);
@@ -149,7 +149,7 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
     await assert.rejects(refund(Number.NaN), { status: 400, message: 'Refund amount must be a number' });
     await assert.rejects(refund(0), { status: 400 });
     await assert.rejects(refund(-1), { status: 400 });
-    await assert.rejects(refund(150.01), { status: 400, message: 'Refund amount is more than the refundable 150 USD' });
+    await assert.rejects(refund(150.01), { status: 400, message: 'Refund amount is more than the refundable 150 EGP' });
     // 0.1 + 0.2 style amounts add up exactly.
     await refund(0.1);
     await refund(0.2);
@@ -216,7 +216,7 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
   for (const failure of ['lost response', 'local insert'] as const) {
     it(`recovers a double-payment refund after a ${failure} failure`, async () => {
       const service = fixture.app.get(StripeService);
-      const extra = await service.createPaymentIntent({ amount: 15000, currency: 'USD', metadata: { paymentId } });
+      const extra = await service.createPaymentIntent({ amount: 15000, currency: 'EGP', metadata: { paymentId } });
       const intent = stripe.succeed(extra.id);
       const paid = await fixture.connection.models.Payment.findById(paymentId).orFail().exec();
       const insert = failure === 'local insert'
@@ -253,7 +253,7 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
         if (kind === 'cancellation') {
           run = () => refundsService.refundCancelledBooking({ bookingType: 'flight', bookingId, amount: 75, reason: 'Booking cancelled by the user' });
         } else {
-          const extra = await fixture.app.get(StripeService).createPaymentIntent({ amount: 15000, currency: 'USD', metadata: { paymentId } });
+          const extra = await fixture.app.get(StripeService).createPaymentIntent({ amount: 15000, currency: 'EGP', metadata: { paymentId } });
           const intent = stripe.succeed(extra.id);
           const paid = await fixture.connection.models.Payment.findById(paymentId).orFail().exec();
           run = () => refundsService.refundExtraIntent(paid, intent);
@@ -283,22 +283,22 @@ describe('PAY-03 refunds', { concurrency: false }, () => {
       const notices = await refundNotices();
       assert.equal(notices.length, 1);
       assert.equal(notices[0].userId.toString(), owner.userId);
-      assert.equal(notices[0].message, 'Your refund of 75.00 USD has been completed.');
+      assert.equal(notices[0].message, 'Your refund of 75.00 EGP has been completed.');
       // The owner sees it through Person 2's notifications API.
       const listed = await fixture.http().get('/api/notifications').set('Cookie', owner.cookie).expect(200);
-      assert.ok(JSON.stringify(listed.body).includes('Your refund of 75.00 USD has been completed.'));
+      assert.ok(JSON.stringify(listed.body).includes('Your refund of 75.00 EGP has been completed.'));
     });
 
     it('notifies at once when Stripe completes the refund immediately, and tells the user about a failed refund', async () => {
       stripe.refundStatus = 'succeeded';
       await fixture.http().post(`/api/flight-bookings/${bookingId}/cancel`).set('Cookie', owner.cookie).expect(200);
-      assert.deepEqual((await refundNotices()).map((notice) => notice.message), ['Your refund of 75.00 USD has been completed.']);
+      assert.deepEqual((await refundNotices()).map((notice) => notice.message), ['Your refund of 75.00 EGP has been completed.']);
 
       stripe.refundStatus = 'pending';
       const failed = await refundsService.createRefund({ bookingType: 'flight', bookingId, amount: 10, reason: 'test' });
       await webhook('refund.updated', stripe.setRefundStatus(failed.stripeRefundId, 'failed')).expect(200);
       const messages = (await refundNotices()).map((notice) => notice.message);
-      assert.deepEqual(messages, ['Your refund of 75.00 USD has been completed.', 'Your refund of 10.00 USD could not be completed. Our team will follow up.']);
+      assert.deepEqual(messages, ['Your refund of 75.00 EGP has been completed.', 'Your refund of 10.00 EGP could not be completed. Our team will follow up.']);
     });
 
     it('keeps the refund when the notification cannot be created', async () => {

@@ -56,7 +56,7 @@ export async function pay(page: Page, hotelBookingId: string) {
 }
 
 export function dollars(cents: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EGP' }).format(cents / 100);
 }
 
 /** Next briefly streams a hidden copy of the page outside <main>, so look only at what travelers see. */

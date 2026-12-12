@@ -103,10 +103,10 @@ describe('HTL-16/HTL-18 hotel booking holds', { concurrency: false }, () => {
     assert.equal(body.hotelName, 'Nile View Hotel');
     assert.equal(body.bookingReference, undefined);
     assert.deepEqual([body.checkIn, body.checkOut, body.nights, body.guestCount], ['2026-12-20', '2026-12-23', 3, 4]);
-    // Total = nights x price at booking time, per room, in minor units (USD).
+    // Total = nights x price at booking time, per room, in minor units (EGP).
     assert.deepEqual(body.rooms.map((room: { roomName: string; pricePerNight: number; subtotal: number }) => [room.roomName, room.pricePerNight, room.subtotal]),
       [['Deluxe King 204', 12500, 37500], ['Twin 105', 9000, 27000]]);
-    assert.deepEqual([body.totalPrice, body.currency], [64500, 'USD']);
+    assert.deepEqual([body.totalPrice, body.currency], [64500, 'EGP']);
     assert.deepEqual(body.policy, {
       cancellationTiers: [{ daysBeforeCheckIn: 7, refundPercentage: 100 }, { daysBeforeCheckIn: 2, refundPercentage: 50 }],
       checkInTime: '15:00',

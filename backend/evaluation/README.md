@@ -73,6 +73,9 @@ post dates for the P13/P14 tie.
 
 ## Checked
 
-Against a disposable MongoDB replica set with `--fake-stripe`: `seed` finished in about 17 s; `verify` passed every
-row except the two that need the real setup (Stripe test keys, no fake intents) and the platform currency
-check; `reapply` and `reset --confirm` ran again on the same database.
+Against a disposable MongoDB replica set with `--fake-stripe`: `seed` finished in about 16 s; `verify` passed 44 of
+45 rows. The one left is the Stripe row, which needs the real setup (Stripe test keys, no fake intents);
+`reapply` and `reset --confirm` ran again on the same database.
+
+The platform currency is EGP, as the guide expects. Payments made in USD before the switch would make admin
+analytics answer 503 (mixed currencies), so run `reset --confirm <db>` on the evaluation database before seeding.

@@ -20,9 +20,9 @@ test('shows 7 dates around the chosen one with their lowest fares, and highlight
   await page.goto(search);
   const strip = main(page).getByRole('navigation', { name: 'Flexible dates' });
   await expect(strip.getByRole('link')).toHaveCount(7);
-  await expect(strip.getByRole('link').nth(1)).toContainText('$250.00');
-  await expect(strip.getByRole('link').nth(3)).toContainText('$310.00');
-  await expect(strip.getByRole('link').nth(6)).toContainText('$299.00');
+  await expect(strip.getByRole('link').nth(1)).toContainText('EGP 250.00');
+  await expect(strip.getByRole('link').nth(3)).toContainText('EGP 310.00');
+  await expect(strip.getByRole('link').nth(6)).toContainText('EGP 299.00');
   await expect(strip.getByRole('link').nth(0)).toContainText('—');      // a day without flights
   await expect(strip.locator('[aria-current="date"]')).toHaveCount(1);
   await expect(strip.getByRole('link').nth(3)).toHaveAttribute('aria-current', 'date');
@@ -36,7 +36,7 @@ test('clicking a date preserves applied filters and restarts the search on page 
   await page.route('**/api/flights/search/fares*', route => route.fulfill({ json: [{ date: '2027-01-12', lowestFare: 20000 }] }));
   await page.goto(search + '&sortBy=duration&minPrice=150&maxPrice=350&page=4');
   const strip = main(page).getByRole('navigation', { name: 'Flexible dates' });
-  await expect(strip.getByRole('link').nth(5)).toContainText('$200.00');
+  await expect(strip.getByRole('link').nth(5)).toContainText('EGP 200.00');
   const nextDateRequest = page.waitForRequest(request => {
     const url = new URL(request.url());
     return url.pathname === '/api/flights/search' && url.searchParams.get('departureDate') === '2027-01-12';

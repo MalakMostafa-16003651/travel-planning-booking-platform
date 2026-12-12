@@ -7,6 +7,7 @@ import { ApiError, apiClient } from '@/lib/api/client';
 import { formatPaymentAmount, formatRefundAmount } from './money';
 import { AMOUNT_MISMATCH_REASON } from './outcome';
 import type { Payment, PaymentStatus, Refund, RefundStatus } from './types';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 
 export interface PaymentRefundStatusProps {
   /** paymentId from the booking details (flight or hotel). */
@@ -93,7 +94,7 @@ export interface PaymentRefundStatusViewProps {
 /** Presentation only (also used by the /dev/ui/payments gallery). PaymentRefundStatus does the loading. */
 export function PaymentRefundStatusView({ payment, refund, currency, checking = false, onCheckAgain }: PaymentRefundStatusViewProps) {
   if (!payment && !refund) return <p className="m-0 text-sm text-muted">No payment yet.</p>;
-  const withCurrency = <D extends { amount: number; currency: string }>(data: D) => ({ amount: data.amount, currency: data.currency || currency || 'USD' });
+  const withCurrency = <D extends { amount: number; currency: string }>(data: D) => ({ amount: data.amount, currency: data.currency || currency || PLATFORM_CURRENCY });
   // A refunded part of a payment (for example a 50% cancellation tier) must not still read as "Paid".
   const refunded = refund?.kind === 'ok' && refund.data.status === 'REFUNDED' ? refund.data.amount : 0;
   const metaFor = (data: Payment) => data.status === 'SUCCEEDED' && refunded > 0 && refunded < data.amount

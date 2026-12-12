@@ -90,7 +90,7 @@ export function PoliciesForm() {
       {notice && <p role="status" className="m-0 text-sm">{notice}</p>}
       <Card className="grid gap-4 sm:grid-cols-2">
         <h2 className="m-0 text-base sm:col-span-2">Extra baggage</h2>
-        <FormField id="pol-price" label="Price per extra bag (USD)" error={errors.price} hint={`Currently ${formatPrice(airline.baggagePolicy.pricePerExtraBag)}`}><Input type="number" min={0} step="0.01" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
+        <FormField id="pol-price" label="Price per extra bag (EGP)" error={errors.price} hint={`Currently ${formatPrice(airline.baggagePolicy.pricePerExtraBag)}`}><Input type="number" min={0} step="0.01" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
         <FormField id="pol-max" label="Max extra bags per passenger" error={errors.maxBags}><Input type="number" min={0} value={maxBags} onChange={e => setMaxBags(e.target.value)} /></FormField>
       </Card>
       <Card className="grid gap-4">

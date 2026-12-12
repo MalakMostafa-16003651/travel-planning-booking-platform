@@ -49,7 +49,7 @@ export class HotelBookingDto {
   @ApiProperty({ example: 3 }) nights!: number;
   @ApiProperty({ description: 'Adults and children across all rooms.', example: 3 }) guestCount!: number;
   @ApiProperty({ description: 'Minor units.', example: 37500 }) totalPrice!: number;
-  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty({ example: 'EGP' }) currency!: string;
   @ApiProperty({ type: HotelPolicySnapshotDto, description: 'Policy shown before payment (PAY-02, HTL-09).' }) policy!: HotelPolicySnapshotDto;
   @ApiPropertyOptional({ description: 'Set while PENDING.' }) holdExpiresAt?: Date;
   @ApiPropertyOptional() paymentId?: string;

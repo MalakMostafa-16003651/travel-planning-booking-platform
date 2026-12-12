@@ -8,9 +8,9 @@ export class AvailableRoomDto {
   @ApiPropertyOptional({description:'Missing on legacy records until completed.'}) type?:string;
   @ApiPropertyOptional({minimum:1}) beds?:number;
   @ApiProperty({minimum:1}) capacity!:number;
-  @ApiProperty({description:'USD minor units.'}) pricePerNight!:number;
-  @ApiProperty({description:'Nights multiplied by nightly price, USD minor units.'}) totalStayPrice!:number;
-  @ApiProperty({example:'USD'}) currency!:string;
+  @ApiProperty({description:'EGP minor units (piastres).'}) pricePerNight!:number;
+  @ApiProperty({description:'Nights multiplied by nightly price, EGP minor units (piastres).'}) totalStayPrice!:number;
+  @ApiProperty({example:'EGP'}) currency!:string;
 }
 export class AvailableRoomsPageDto {
   @ApiProperty({type:[AvailableRoomDto]}) items!:AvailableRoomDto[];

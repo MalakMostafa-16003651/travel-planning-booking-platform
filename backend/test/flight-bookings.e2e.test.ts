@@ -44,7 +44,7 @@ class FakePayments {
     }
     this.refunds.push(refund);
     const refundId = new Types.ObjectId().toString();
-    this.statuses.set(refund.bookingId, { refundId, status: 'PENDING', amount: refund.amount, currency: 'USD' });
+    this.statuses.set(refund.bookingId, { refundId, status: 'PENDING', amount: refund.amount, currency: 'EGP' });
     return { refundId };
   }
 
@@ -439,7 +439,7 @@ describe('Flight booking and inventory holds', { concurrency: false }, () => {
       const { body } = await hold([flight]).expect(201);
       const payable = await service.getPayableBooking(body.flightBookingId, body.userId);
       assert.equal(payable.amount, ECONOMY_FARE);
-      assert.equal(payable.currency, 'USD');
+      assert.equal(payable.currency, 'EGP');
     });
 
     it('serves a PDF e-ticket only after confirmation', async () => {

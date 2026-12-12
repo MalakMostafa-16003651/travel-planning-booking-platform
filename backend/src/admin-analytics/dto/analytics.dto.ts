@@ -29,10 +29,10 @@ export class ProviderAnalyticsDto {
   @ApiPropertyOptional() hotelId?: string;
   @ApiProperty() name!: string;
   @ApiProperty({ description: 'Successfully paid bookings involving this provider. A mixed-airline booking counts once for each participating airline.' }) bookings!: number;
-  @ApiProperty({ description: 'Allocated receipts, USD cents; not a provider payout ledger.' }) grossRevenueMinor!: number;
-  @ApiProperty({ description: 'Completed refunds against those receipts, USD cents, as of generatedAt.' }) refundedMinor!: number;
+  @ApiProperty({ description: 'Allocated receipts, EGP piastres; not a provider payout ledger.' }) grossRevenueMinor!: number;
+  @ApiProperty({ description: 'Completed refunds against those receipts, EGP piastres, as of generatedAt.' }) refundedMinor!: number;
   @ApiProperty() netRevenueMinor!: number;
-  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty({ example: 'EGP' }) currency!: string;
 }
 export class AnalyticsPageDto {
   @ApiProperty() from!: string;

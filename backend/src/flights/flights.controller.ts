@@ -206,7 +206,7 @@ roundTrip(@Query() query: RoundTripSearchDto) {
 @Get('search/fares')
 @ApiOperation({
   summary: 'Lowest Economy fare per departure date for one route, for flexible dates',
-  description: 'Read-only. Returns [{ date, lowestFare }] (USD minor units) for each local departure date in from..to (at most 14 days) that has a scheduled flight with a free Economy seat. Days without flights are omitted.',
+  description: 'Read-only. Returns [{ date, lowestFare }] (EGP minor units (piastres)) for each local departure date in from..to (at most 14 days) that has a scheduled flight with a free Economy seat. Days without flights are omitted.',
 })
 @ApiOkResponse({ description: 'Array of { date: "YYYY-MM-DD", lowestFare: number }, in date order.' })
 fares(@Query() query: FlightFaresDto) {

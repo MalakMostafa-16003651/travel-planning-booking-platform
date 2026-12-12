@@ -34,7 +34,7 @@ describe('PAY-02 booking policy acceptance', { concurrency: false }, () => {
       bookingType: 'flight',
       bookingId,
       amount: 150,
-      currency: 'USD',
+      currency: 'EGP',
       policies: {
         cancellation: { tiers: [{ daysBeforeDeparture: 0, refundPercentage: 10 }, { daysBeforeDeparture: 7, refundPercentage: 50 }] },
         baggage: [{ airlineId: fixture.airlineId.toString(), pricePerExtraBag: 30, maxExtraBagsPerPassenger: 2 }],

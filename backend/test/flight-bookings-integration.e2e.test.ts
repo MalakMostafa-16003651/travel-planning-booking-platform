@@ -75,7 +75,7 @@ describe('Flight bookings with real Payments and Notifications', { concurrency: 
     const cancelled = await fixture.http().post(`/api/flight-bookings/${bookingId}/cancel`).set('Cookie', owner.cookie).expect(200);
     // 30 days before departure: the fixture airline's 7-day tier refunds 50% of 150.00.
     assert.equal(cancelled.body.refundAmount, 7500);
-    assert.deepEqual({ ...cancelled.body.refund, refundId: undefined }, { refundId: undefined, status: 'PENDING', amount: 7500, currency: 'USD' });
+    assert.deepEqual({ ...cancelled.body.refund, refundId: undefined }, { refundId: undefined, status: 'PENDING', amount: 7500, currency: 'EGP' });
     assert.ok((await notificationTypes(owner.userId)).includes('BOOKING_CANCELLED'));
 
     const stored = await fixture.connection.collection('refunds').findOne({ _id: new Types.ObjectId(cancelled.body.refund.refundId) });

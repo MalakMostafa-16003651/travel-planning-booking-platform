@@ -141,7 +141,7 @@ describe('Hotels mandatory metadata, positive availability and public selection'
     for(let i=0;i<12;i++){const r=await room({pricePerNight:10000+i});await open(r._id);}
     const query={checkIn:date(10),checkOut:date(13)};
     const first=(await f.http().get('/api/hotels/'+hotelId+'/rooms/available').query(query).expect(200)).body;
-    assert.equal(first.items.length,10);assert.equal(first.total,12);assert.equal(first.pageSize,10);assert.equal(first.items[0].totalStayPrice,30000);assert.equal(first.items[0].type,'Deluxe');assert.equal(first.items[0].beds,2);assert.equal(first.items[0].currency,'USD');
+    assert.equal(first.items.length,10);assert.equal(first.total,12);assert.equal(first.pageSize,10);assert.equal(first.items[0].totalStayPrice,30000);assert.equal(first.items[0].type,'Deluxe');assert.equal(first.items[0].beds,2);assert.equal(first.items[0].currency,'EGP');
     const second=(await f.http().get('/api/hotels/'+hotelId+'/rooms/available').query({...query,page:2}).expect(200)).body;assert.equal(second.items.length,2);
     const calendar=(await f.http().get('/api/hotels/'+hotelId+'/availability').set('Cookie',mod.cookie).query({from:date(10),to:date(13)}).expect(200)).body;assert.equal(calendar.items.length,10);assert.equal(calendar.total,12);
   });

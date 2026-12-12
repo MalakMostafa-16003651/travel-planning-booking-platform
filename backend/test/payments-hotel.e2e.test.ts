@@ -11,7 +11,7 @@ import { PaymentsFixture } from './payments-fixture';
 
 type Session = { cookie: string; userId: string };
 
-const TOTAL = 45050; // 450.50 USD in the hotel module's minor units.
+const TOTAL = 45050; // 450.50 EGP in the hotel module's minor units.
 
 /**
  * PAY-01/02/03 for hotel reservations, through the real Auth, HotelBookings and Payments modules on an
@@ -59,7 +59,7 @@ describe('PAY-01/02/03 hotel reservation payments', { concurrency: false }, () =
       checkOut: '2027-01-12',
       nights: 2,
       totalPrice: TOTAL,
-      currency: 'USD',
+      currency: 'EGP',
       status: 'PENDING',
       holdExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
       policySnapshot: {
@@ -114,7 +114,7 @@ describe('PAY-01/02/03 hotel reservation payments', { concurrency: false }, () =
       bookingType: 'hotel',
       bookingId,
       amount: 450.5,
-      currency: 'USD',
+      currency: 'EGP',
       policies: {
         cancellation: { tiers: [{ daysBeforeCheckIn: 7, refundPercentage: 100 }, { daysBeforeCheckIn: 1, refundPercentage: 50 }] },
         checkInOut: { checkInTime: '14:00', checkOutTime: '12:00' },
@@ -177,7 +177,7 @@ describe('PAY-01/02/03 hotel reservation payments', { concurrency: false }, () =
     const { paymentId, intentId } = await startPayment();
     const intent = stripe.intent(intentId);
     assert.equal(intent.amount, TOTAL);
-    assert.equal(intent.currency, 'usd');
+    assert.equal(intent.currency, 'egp');
     assert.equal(intent.metadata.bookingType, 'hotel');
     assert.equal((await reservation())?.status, 'PENDING');
 
@@ -243,7 +243,7 @@ describe('PAY-01/02/03 hotel reservation payments', { concurrency: false }, () =
     assert.equal(stripe.calls.createRefund, 1);
 
     const pending = await bookingPayments.getRefundStatus({ bookingType: 'HOTEL', bookingId });
-    assert.deepEqual(pending, { refundId: first.refundId, status: 'PENDING', amount: 22525, currency: 'USD' });
+    assert.deepEqual(pending, { refundId: first.refundId, status: 'PENDING', amount: 22525, currency: 'EGP' });
     // Stripe finishes the refund: the status read checks Stripe and stores the final status.
     const stored = await refunds().findOne({ _id: new Types.ObjectId(first.refundId) });
     stripe.setRefundStatus(stored!.stripeRefundId, 'succeeded');
