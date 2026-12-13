@@ -10,7 +10,7 @@ export const ITINERARY_HOTEL_BOOKINGS = 'ITINERARY_HOTEL_BOOKINGS';
  */
 export interface LinkableBooking {
   status: BookingStatus;
-  /** Integer minor units of `currency` (PAY-04: USD cents). */
+  /** Integer minor units of the booking currency (PAY-04). */
   amountMinor: number;
   currency: string;
   /** Present once the booking is CONFIRMED. */

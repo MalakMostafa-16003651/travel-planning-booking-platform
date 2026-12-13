@@ -74,7 +74,7 @@ export class PaymentsController {
   @Header('Cache-Control', 'no-store')
   @ApiCookieAuth('accessToken')
   @ApiOperation({ summary: 'PAY-01: view a payment (a PENDING one is checked with Stripe)', description: 'The owner or an ADMIN.' })
-  @ApiOkResponse({ type: PaymentResponseDto, description: 'The Payment. amount is in major units (dollars).' })
+  @ApiOkResponse({ type: PaymentResponseDto, description: 'The Payment. amount is in major units of the configured platform currency.' })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: 'Invalid id.' })
   @ApiUnauthorizedResponse({ type: ApiErrorDto, description: 'Missing, invalid or expired session.' })
   @ApiForbiddenResponse({ type: ApiErrorDto, description: 'Role not allowed.' })

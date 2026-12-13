@@ -24,7 +24,10 @@ export class FxRatesClient {
 
   async latest(base: string, symbols: string[]): Promise<FxRatesResult> {
     const apiKey = this.config.get<string>('FXRATES_API_KEY');
-    const url = `${FXRATES_URL}?base=${encodeURIComponent(base)}&currencies=${symbols.map(encodeURIComponent).join(',')}&format=json`;
+    // The evaluation can point this server-only setting at an unavailable local
+    // endpoint to demonstrate cached-rate fallback without exposing the API key.
+    const endpoint = this.config.get<string>('FXRATES_API_URL')?.trim() || FXRATES_URL;
+    const url = `${endpoint}?base=${encodeURIComponent(base)}&currencies=${symbols.map(encodeURIComponent).join(',')}&format=json`;
     let response: Response;
     try {
       response = await fetch(url, {

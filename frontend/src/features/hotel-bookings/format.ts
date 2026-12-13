@@ -1,7 +1,8 @@
 import { formatBookingCents } from '@/features/payments';
+import { PLATFORM_CURRENCY } from '@/config/currency';
 
 /** Hotel booking amounts are integer minor units (cents); Hicham's helper formats them (PAY-04). */
-export function money(minor: number, currency = 'USD'): string {
+export function money(minor: number, currency = PLATFORM_CURRENCY): string {
   return formatBookingCents(minor, currency);
 }
 

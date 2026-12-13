@@ -21,6 +21,8 @@ export const CITY_SEEDS = [
   { cityId: 'tokyo', name: 'Tokyo', countryCode: 'JP' },
   { cityId: 'riyadh', name: 'Riyadh', countryCode: 'SA' },
   { cityId: 'frankfurt', name: 'Frankfurt', countryCode: 'DE' },
+  // Added to the official Cities.csv before the December final evaluation.
+  { cityId: 'luxor', name: 'Luxor', countryCode: 'EG' },
 ] as const;
 
 // Attractions.csv from the same official workbook, read 2026-11-10.

@@ -2,10 +2,15 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { config as loadEnvironment } from 'dotenv';
+import { resolve } from 'node:path';
 import { configureApplication } from './configure-application';
 
 async function bootstrap(): Promise<void> {
+  // Feature modules and schema defaults read the platform currency at import time.
+  // Load the same root file as ConfigModule first; hosting-provided values retain priority.
+  loadEnvironment({ path: resolve(process.cwd(), '../.env'), override: false, quiet: true });
+  const { AppModule } = await import('./app.module');
   // rawBody: the Stripe webhook (PAY-01) verifies its signature against the exact request bytes.
   const app = await NestFactory.create(AppModule, { rawBody: true });
   try {

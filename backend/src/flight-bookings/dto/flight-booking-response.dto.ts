@@ -1,7 +1,7 @@
 import { FlightSeatSelectionDto } from './select-flight-seats.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { BookingStatus } from '../../common/enums/booking-status.enum';
-import { BOOKINGS_PAGE_SIZE } from '../flight-booking.rules';
+import { BOOKINGS_PAGE_SIZE, PLATFORM_CURRENCY } from '../flight-booking.rules';
 import { RefundState } from '../ports/booking-payments.port';
 import { CancelledBy, FlightBooking, FlightSegment, Passenger, PassengerType } from '../schemas/flight-booking.schema';
 
@@ -51,7 +51,7 @@ export class FlightBookingSummaryDto {
   @ApiProperty({ description: 'Adults and children; infants occupy no seat.' }) seatCount!: number;
   @ApiProperty({ description: 'Minor units.' }) baggageFee!: number;
   @ApiProperty({ description: 'Minor units, including baggage.' }) totalAmount!: number;
-  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty({ example: PLATFORM_CURRENCY }) currency!: string;
 }
 
 export class PassengerDetailsDto extends PassengerSummaryDto {
@@ -77,7 +77,7 @@ export class FlightRefundStatusDto {
   @ApiProperty() refundId!: string;
   @ApiProperty({ enum: ['PENDING', 'REFUNDED', 'FAILED'] }) status!: RefundState;
   @ApiProperty({ description: 'Minor units.' }) amount!: number;
-  @ApiProperty({ example: 'USD' }) currency!: string;
+  @ApiProperty({ example: PLATFORM_CURRENCY }) currency!: string;
 }
 
 export class FlightBookingDto {

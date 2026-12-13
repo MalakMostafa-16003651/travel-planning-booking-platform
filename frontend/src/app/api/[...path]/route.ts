@@ -1,21 +1,11 @@
 import type { NextRequest } from 'next/server';
+import { allowsBrowserWrite } from '@/lib/api/browser-origin';
 import { authCookies, backendUrl } from '@/lib/api/upstream';
 import type { AuthenticatedUser } from '@/types/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ path: string[] }> };
-
-function browserOrigin(request: NextRequest): string {
-  const configured = process.env.FRONTEND_ORIGIN;
-  if (!configured) return request.nextUrl.origin;
-
-  const url = new URL(configured);
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('FRONTEND_ORIGIN must be an HTTPS origin without credentials or a path');
-  }
-  return url.origin;
-}
 
 async function proxy(request: NextRequest, context: Context): Promise<Response> {
   const fail = (status: number, error: string, message: string) => Response.json(
@@ -25,7 +15,8 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
   try {
     // Validate against the public origin before adapting headers for the private hop.
-    if (write && (request.headers.get('origin') !== browserOrigin(request) || request.headers.get('sec-fetch-site') === 'cross-site')) {
+    if (write && !allowsBrowserWrite(request.headers.get('origin'), request.headers.get('sec-fetch-site'),
+      process.env.FRONTEND_ORIGIN, request.nextUrl.origin)) {
       return fail(403, 'Forbidden', 'Cross-origin request rejected');
     }
     const { path } = await context.params;

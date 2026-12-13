@@ -64,7 +64,7 @@ export class AdminAnalyticsService {
             ? receipt.booking?.segments?.map(segment => ({ id: segment.airlineId?.toString(), weight: segment.fare }))
             : receipt.booking?.hotelId ? [{ id: receipt.booking.hotelId.toString(), weight: 1 }] : undefined;
           if (!providers?.length || providers.some(provider => !/^[a-f\d]{24}$/i.test(provider.id ?? ''))) throw unavailable();
-          // Fix gross attribution once. Refund weights are these allocated gross cents, so
+          // Fix gross attribution once. Refund weights are these allocated gross minor units, so
           // gross stays stable, no provider goes negative and all columns reconcile exactly.
           let grossShares: Map<string, number>, refundShares: Map<string, number>;
           try { grossShares = allocateMinor(gross, providers); refundShares = allocateMinor(refunded, [...grossShares].map(([id, weight]) => ({ id, weight }))); }
@@ -94,7 +94,7 @@ export class AdminAnalyticsService {
       items.forEach(row => { row.name = (row.airlineId ? airlineNames.get(row.airlineId) : hotelNames.get(row.hotelId!)) ?? 'Unavailable provider'; });
       return { items, total: all.length };
     }, { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
-    return { from: query.from, to: query.to, generatedAt, basis: 'Paid confirmation-date cohort (UTC); completed refunds through generatedAt. Flight receipts (including applied fare differences) use the current canonical booking provider/fare weights; repeated charges count the same booking once per provider; refunds use allocated gross weights, both with largest-remainder cents. Provider payouts are not calculated; mixed-airline counts are not additive.', ...rows, page, pageSize: PAGE_SIZE };
+    return { from: query.from, to: query.to, generatedAt, basis: 'Paid confirmation-date cohort (UTC); completed refunds through generatedAt. Flight receipts (including applied fare differences) use the current canonical booking provider/fare weights; repeated charges count the same booking once per provider; refunds use allocated gross weights, both with largest-remainder allocation in integer minor units. Provider payouts are not calculated; mixed-airline counts are not additive.', ...rows, page, pageSize: PAGE_SIZE };
   }
 }
 function unavailable() { return new ServiceUnavailableException('Analytics source records need reconciliation; no partial totals were returned'); }

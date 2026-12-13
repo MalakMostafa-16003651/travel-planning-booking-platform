@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PLATFORM_CURRENCY } from "@/config/currency";
 import { ApiError, apiClient } from "@/lib/api/client";
 
 export interface RoomCreateFormProps {
@@ -63,7 +64,7 @@ export function RoomCreateForm({ hotelId }: RoomCreateFormProps) {
         <FormField id="rc-type" label="Type" hint="e.g. Deluxe, Suite, Standard" error={errors.type}><Input value={type} maxLength={80} onChange={e => setType(e.target.value)} required /></FormField>
         <FormField id="rc-beds" label="Beds" error={errors.beds}><Input type="number" min={1} step={1} inputMode="numeric" value={beds} onChange={e => setBeds(e.target.value)} /></FormField>
         <FormField id="rc-capacity" label="Max occupancy" error={errors.capacity}><Input type="number" min={1} step={1} inputMode="numeric" value={capacity} onChange={e => setCapacity(e.target.value)} /></FormField>
-        <FormField id="rc-price" label="Price per night (USD)" error={errors.price}><Input type="number" min={0.01} step={0.01} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
+        <FormField id="rc-price" label={`Price per night (${PLATFORM_CURRENCY})`} error={errors.price}><Input type="number" min={0.01} step={0.01} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></FormField>
       </div>
       <div><Button type="submit" disabled={saving}>{saving ? "Creating…" : "Add room"}</Button></div>
     </form>

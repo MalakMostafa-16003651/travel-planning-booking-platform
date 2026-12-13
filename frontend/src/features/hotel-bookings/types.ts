@@ -1,5 +1,5 @@
 // Wire types for backend/src/hotel-bookings (HotelBookingDto, HotelBookingPageDto, CreateHotelBookingDto).
-// Field names and units are the backend's own: every amount here is integer USD minor units (cents),
+// Field names and units are the backend's own: every amount here is integer platform-currency minor units,
 // and checkIn/checkOut are date-only YYYY-MM-DD with an exclusive check-out.
 
 import type { BookingStatus } from '@/components/booking/booking-status';

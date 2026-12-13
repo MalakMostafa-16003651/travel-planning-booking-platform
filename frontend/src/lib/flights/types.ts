@@ -15,7 +15,7 @@ export interface Airport {
 export interface FlightCabin {
   cabinId: string;
   cabinClass: CabinClass;
-  /** USD integer minor units (cents). Use formatMoneyMinorUnits. */
+  /** Integer platform-currency minor units. Use formatMoneyMinorUnits. */
   price: number;
   totalSeats: number;
   bookedSeats: number;

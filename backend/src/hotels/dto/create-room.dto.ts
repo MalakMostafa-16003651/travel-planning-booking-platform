@@ -12,7 +12,7 @@ export class CreateRoomDto {
   @IsInt() @Min(1) @Max(Number.MAX_SAFE_INTEGER)
   capacity!: number;
 
-  @ApiProperty({ example: 15000, description: "Integer minor units of PLATFORM_CURRENCY ('USD', PAY-04)." })
+  @ApiProperty({ example: 15000, description: "Integer minor units of the configured platform currency (PAY-04)." })
   @IsInt() @Min(1) @Max(Number.MAX_SAFE_INTEGER)
   pricePerNight!: number;
 
